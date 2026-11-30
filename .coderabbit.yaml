@@ -1,6 +1,6 @@
 reviews:
-  branches:
-    include:
-      - main
-      - develop
-      - release/**
+  auto_review:
+    base_branches:
+      - ^main$
+      - ^develop$
+      - ^release/.*
