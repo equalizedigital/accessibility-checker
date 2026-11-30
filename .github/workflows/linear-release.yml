@@ -14,6 +14,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: linear/linear-release-action@30f9ae77461ec29f07fffe0c52edd1909bfbb6f5 # v0
+      - uses: linear/linear-release-action@cfd42077dccdc0c26a38589934e2aa11046f57b7 # v0
         with:
           access_key: ${{ secrets.LINEAR_ACCESS_KEY }}
