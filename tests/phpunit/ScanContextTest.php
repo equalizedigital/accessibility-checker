@@ -81,6 +81,26 @@ class ScanContextTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An archive with no stand-in page names nothing, not the first post of its list.
+	 */
+	public function test_an_archive_without_a_stand_in_names_no_post(): void {
+		global $post;
+
+		$category = self::factory()->category->create();
+		$listed   = self::factory()->post->create( [ 'post_category' => [ $category ] ] );
+		$this->go_to( get_category_link( $category ) );
+		$_GET['edac_pageScanner'] = '1';
+
+		// WordPress points the global post at the first of the list, which the context must not pick up.
+		$this->assertSame( $listed, $post->ID );
+
+		Enqueue_Frontend::maybe_enqueue_scan_context();
+
+		$this->assertStringContainsString( '"postId":"0"', $this->printed_data() );
+		$this->assertStringContainsString( '"virtualItemId":"0"', $this->printed_data() );
+	}
+
+	/**
 	 * Nothing is added for a visitor.
 	 */
 	public function test_an_ordinary_request_gets_no_scan_context(): void {
