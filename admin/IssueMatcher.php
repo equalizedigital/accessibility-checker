@@ -89,7 +89,10 @@ class IssueMatcher {
 			return $skip;
 		}
 
-		$matches = $this->match( $rows, $findings );
+		// A vanished element that still answers to a saved issue's own selector is that issue's element, so
+		// no other element with the same markup may take the saved issue away from it.
+		$held    = $this->keep_approximate( $rows, [], $claimed, $approximate, true );
+		$matches = $this->match( array_diff_key( $rows, $held ), $findings );
 
 		// An issue nobody has dismissed has no decision to protect, so it stays with its selector
 		// even when the markup there has changed.
@@ -123,6 +126,19 @@ class IssueMatcher {
 
 		$kept      = $skip;
 		$kept_rows = $this->keep_approximate( $rows, $matches, $claimed, $approximate );
+
+		// Another approximate finding for the same rule and selector (combined rules report one rule twice)
+		// describes the same element, so it must not be saved over the row that was kept.
+		$held_pairs = [];
+		foreach ( $kept_rows as $row_index => $key ) {
+			$held_pairs[ $rows[ $row_index ]['rule'] . "\n" . Insert_Rule_Data::sanitize_selector( $approximate[ $key ]['selector'] ?? '' ) ] = true;
+		}
+
+		foreach ( $approximate as $key => $finding ) {
+			if ( isset( $held_pairs[ $finding['rule'] . "\n" . Insert_Rule_Data::sanitize_selector( $finding['selector'] ?? '' ) ] ) ) {
+				$kept[ $key ] = true;
+			}
+		}
 
 		foreach ( $rows as $row_index => $row ) {
 			$changes = [];
@@ -175,10 +191,11 @@ class IssueMatcher {
 	 * @param array $matches     Finding index keyed by row index, for the findings with markup.
 	 * @param array $claimed     Rule and selector pairs that findings with markup hold.
 	 * @param array $approximate Approximate findings, keyed as the caller knows them.
+	 * @param bool  $exact_only  Only compare the selector as reported, not the forms earlier versions saved.
 	 *
 	 * @return array Approximate finding key keyed by row index.
 	 */
-	private function keep_approximate( array $rows, array $matches, array $claimed, array $approximate ): array {
+	private function keep_approximate( array $rows, array $matches, array $claimed, array $approximate, bool $exact_only = false ): array {
 		$kept = [];
 
 		foreach ( $approximate as $key => $finding ) {
@@ -188,7 +205,7 @@ class IssueMatcher {
 				continue;
 			}
 
-			foreach ( [ false, true ] as $allow_aliases ) {
+			foreach ( $exact_only ? [ false ] : [ false, true ] as $allow_aliases ) {
 				$forms = $this->saved_forms( $selector, $allow_aliases );
 
 				foreach ( $rows as $row_index => $row ) {

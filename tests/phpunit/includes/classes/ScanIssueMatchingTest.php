@@ -698,6 +698,44 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 		$this->assertSame( [ '.a', '.b' ], wp_list_pluck( $this->rows(), 'selector' ) );
 	}
 
+	/** Combined rules report one rule twice for an element. Neither report may save shortened markup over the kept row. */
+	public function test_two_fallback_findings_for_one_element_keep_the_stored_markup() {
+		$full = '<div class="box" aria-hidden="true"><p>A long paragraph</p></div>';
+		$this->scan( [ $this->violation( '.box', $full ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$stored = $this->rows()[0]['object'];
+		$short  = '<div class="box" aria-hidden="true">';
+
+		// Both reports end up with the same final rule once combined rules are merged.
+		$this->scan(
+			[
+				$this->fallback_violation( '.box', $short ),
+				$this->fallback_violation( '.box', $short ),
+			]
+		);
+
+		$this->assertSame( $id, $this->assert_only_dismissed( '.box' )['id'] );
+		$this->assertSame( $stored, $this->rows()[0]['object'] );
+		$this->assertCount( 1, $this->rows() );
+	}
+
+	/** A vanished element still at a dismissed row's selector keeps it, even if a copy with identical markup appears. */
+	public function test_fallback_at_the_saved_selector_beats_an_identical_copy() {
+		$this->scan( [ $this->violation( '.orig' ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+
+		$this->scan(
+			[
+				$this->violation( '.copy' ),
+				$this->fallback_violation( '.orig', self::STAR ),
+			]
+		);
+
+		$this->assertSame( $id, $this->assert_only_dismissed( '.orig' )['id'] );
+	}
+
 	/** A vanished element must not keep, by an old selector form, a row another element now answers to. */
 	public function test_fallback_alias_does_not_hand_a_dismissal_to_a_replacement() {
 		$plain = 'a[href$="myfile.pdf"] > i';
