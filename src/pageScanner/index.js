@@ -8,7 +8,7 @@ import imgAnimated from './rules/img-animated';
 import { preScanAnimatedImages } from './checks/img-animated-check';
 import { getPageDensity } from './helpers/density';
 import { hideOverlaysDuringScan } from './helpers/hideOverlaysDuringScan';
-import { compareElementOrder, getDocumentTreeElement, getElementForSelector } from './helpers/getElementForSelector';
+import { compareElementOrder, getDocumentTreeElement, getElementForSelector, getViolationMarkup } from './helpers/getElementForSelector';
 
 const SCAN_TIMEOUT_IN_SECONDS = 30;
 
@@ -379,12 +379,13 @@ function processViolation( violation, item ) {
 	const landmark = getLandmarkForSelector( selector );
 	const ancestry = violation.node.ancestry || [];
 	const xpath = violation.node.xpath || [];
-	const html = getElementForSelector( selector )?.outerHTML;
+	const { html, htmlIsFallback } = getViolationMarkup( selector, violation.node.source );
 	return {
 		selector,
 		ancestry,
 		xpath,
 		html,
+		htmlIsFallback,
 		ruleId: item.id,
 		impact: item.impact,
 		tags: item.tags,

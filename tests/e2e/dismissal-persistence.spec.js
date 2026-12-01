@@ -225,3 +225,36 @@ test( 'rescanning with an issue selected does not save the highlighter styling',
 		await deletePage( page, fixture.id );
 	}
 } );
+
+test( 'an element removed during the scan does not cost the page its results', async ( { page } ) => {
+	const fixture = await createPage( page, {
+		title: 'Vanishing element',
+		content: html( '<div><i class="stays" aria-hidden="true"></i></div><div><i class="goes" aria-hidden="true"></i></div>' ),
+	} );
+
+	try {
+		await page.goto( fixture.link, { waitUntil: 'load' } );
+		await page.addScriptTag( { url: '/wp-content/plugins/accessibility-checker/build/pageScanner.bundle.js' } );
+		await page.waitForFunction( () => typeof window.runAccessibilityScan === 'function' );
+
+		const violations = await page.evaluate( async () => {
+			// Remove the element after axe has checked it and before the scanner reads it again.
+			const run = window.axe.run.bind( window.axe );
+			window.axe.run = ( ...args ) => run( ...args ).then( ( results ) => {
+				document.querySelector( 'i.goes' ).remove();
+				return results;
+			} );
+
+			const result = await window.runAccessibilityScan( {} );
+			return result.violations
+				.filter( ( item ) => item.ruleId === 'aria_hidden_validation' )
+				.map( ( { html: markup, htmlIsFallback } ) => ( { markup, htmlIsFallback } ) );
+		} );
+
+		expect( violations ).toHaveLength( 2 );
+		expect( violations.find( ( item ) => item.markup.includes( 'stays' ) ).htmlIsFallback ).toBe( false );
+		expect( violations.find( ( item ) => item.markup.includes( 'goes' ) ).htmlIsFallback ).toBe( true );
+	} finally {
+		await deletePage( page, fixture.id );
+	}
+} );

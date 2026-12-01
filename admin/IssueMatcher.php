@@ -40,14 +40,18 @@ class IssueMatcher {
 	 *
 	 * @since x.x.x
 	 *
-	 * @param object $post     The scanned post. Must have an ID and a post_type.
-	 * @param array  $findings Findings, each with `rule`, `selector`, `ancestry`, `xpath` and `object` (raw outer HTML).
+	 * A finding marked `approximate` has no markup, or only axe's shortened copy of it, because the
+	 * element had gone. It cannot be compared, so a saved issue at its selector is kept unchanged.
 	 *
-	 * @return void
+	 * @param object $post     The scanned post. Must have an ID and a post_type.
+	 * @param array  $findings Findings, each with `rule`, `selector`, `ancestry`, `xpath`, `object` (raw outer HTML)
+	 *                         and optionally `approximate`.
+	 *
+	 * @return array Keys of the approximate findings that kept a saved issue, which should not be saved over it.
 	 *
 	 * @throws \RuntimeException When a saved issue cannot be moved. Nothing should be saved after that.
 	 */
-	public function reconcile( object $post, array $findings ): void {
+	public function reconcile( object $post, array $findings ): array {
 		global $wpdb;
 		$table_name = $wpdb->prefix . 'accessibility_checker';
 
@@ -63,10 +67,11 @@ class IssueMatcher {
 		);
 
 		if ( ! $rows ) {
-			return;
+			return [];
 		}
 
-		$findings = $this->prepare_findings( $findings );
+		$approximate = array_filter( $findings, static fn( $finding ) => ! empty( $finding['approximate'] ) );
+		$findings    = $this->prepare_findings( array_diff_key( $findings, $approximate ) );
 
 		$matches = $this->match( $rows, $findings );
 		$claimed = [];
@@ -105,10 +110,18 @@ class IssueMatcher {
 			}
 		}
 
+		$kept      = [];
+		$kept_rows = $this->keep_approximate( $rows, $matches, $claimed, $approximate );
+
 		foreach ( $rows as $row_index => $row ) {
 			$changes = [];
 
-			if ( isset( $matches[ $row_index ] ) ) {
+			if ( isset( $kept_rows[ $row_index ] ) ) {
+				$kept[ $kept_rows[ $row_index ] ] = true;
+				$selector                         = $row['selector'];
+				// Checked off as still present, so the cleanup after the save leaves it.
+				$changes['recordcheck'] = 1;
+			} elseif ( isset( $matches[ $row_index ] ) ) {
 				$selector = $findings[ $matches[ $row_index ] ]['selector'];
 			} elseif ( isset( $claimed[ $row['rule'] . "\n" . $row['selector'] ] ) ) {
 				// Its element is gone but something else now answers to its selector. Take the
@@ -127,7 +140,7 @@ class IssueMatcher {
 			if ( $row['type'] !== $post->post_type ) {
 				$changes['type'] = $post->post_type;
 
-				if ( ! isset( $matches[ $row_index ] ) ) {
+				if ( ! isset( $matches[ $row_index ] ) && ! isset( $kept_rows[ $row_index ] ) ) {
 					$changes['recordcheck'] = 0;
 				}
 			}
@@ -140,6 +153,44 @@ class IssueMatcher {
 				}
 			}
 		}
+
+		return $kept;
+	}
+
+	/**
+	 * Pair each approximate finding with a saved issue at its selector that nothing else has taken.
+	 *
+	 * @param array $rows        Saved rows, dismissed ones first.
+	 * @param array $matches     Finding index keyed by row index, for the findings with markup.
+	 * @param array $claimed     Rule and selector pairs that findings with markup hold.
+	 * @param array $approximate Approximate findings, keyed as the caller knows them.
+	 *
+	 * @return array Approximate finding key keyed by row index.
+	 */
+	private function keep_approximate( array $rows, array $matches, array $claimed, array $approximate ): array {
+		$kept = [];
+
+		foreach ( $approximate as $key => $finding ) {
+			$selector = Insert_Rule_Data::sanitize_selector( $finding['selector'] ?? '' );
+
+			// A described element at the same selector takes precedence.
+			if ( '' === $selector || isset( $claimed[ $finding['rule'] . "\n" . $selector ] ) ) {
+				continue;
+			}
+
+			foreach ( [ false, true ] as $allow_aliases ) {
+				$forms = $this->saved_forms( $selector, $allow_aliases );
+
+				foreach ( $rows as $row_index => $row ) {
+					if ( ! isset( $matches[ $row_index ] ) && ! isset( $kept[ $row_index ] ) && $row['rule'] === $finding['rule'] && in_array( $row['selector'], $forms, true ) ) {
+						$kept[ $row_index ] = $key;
+						continue 3;
+					}
+				}
+			}
+		}
+
+		return $kept;
 	}
 
 	/**

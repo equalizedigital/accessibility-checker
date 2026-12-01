@@ -557,7 +557,7 @@ class REST_Api {
 			if ( is_array( $violations ) && count( $violations ) > 0 ) {
 
 				foreach ( $violations as $violation ) {
-					$rule_id = $violation['ruleId'];
+					$rule_id = is_array( $violation ) && is_string( $violation['ruleId'] ?? null ) ? $violation['ruleId'] : '';
 
 					// If this rule is a combined rule then map it to the actual reporting rule ID.
 					$actual_rule_id = array_key_exists( $rule_id, $combined_rule_ids ) ? $combined_rule_ids[ $rule_id ] : $rule_id;
@@ -566,8 +566,10 @@ class REST_Api {
 
 						// This rule is one that we've included in our js ruleset.
 
-						$html   = apply_filters( 'edac_filter_js_violation_html', $violation['html'], $rule_id, $violation );
-						$impact = $violation['impact']; // by default, use the impact setting from the js rule.
+						// The markup is only passed on as text: anything else would break the filter's callbacks.
+						$html   = is_string( $violation['html'] ?? null ) ? apply_filters( 'edac_filter_js_violation_html', $violation['html'], $rule_id, $violation ) : '';
+						$html   = is_string( $html ) ? $html : '';
+						$impact = $violation['impact'] ?? ''; // by default, use the impact setting from the js rule.
 
 						//phpcs:ignore Generic.Commenting.Todo.TaskFound
 						// TODO: setup a rules class for loading/filtering rules.
@@ -577,29 +579,38 @@ class REST_Api {
 							}
 						}
 
+						// Selectors arrive as lists, but accept a single string too.
+						$selectors = [];
+						foreach ( [ 'selector', 'ancestry', 'xpath' ] as $key ) {
+							$selectors[ $key ] = (array) ( $violation[ $key ] ?? [] );
+						}
+
 						$findings[] = [
 							'rule'              => $actual_rule_id,
-							'ruletype'          => $impact,
+							'ruletype'          => (string) $impact,
 							'object'            => $html,
-							'landmark'          => $violation['landmark'] ?? null,
-							'landmark_selector' => $violation['landmarkSelector'] ?? null,
-							'selectors'         => [
-								'selector' => $violation['selector'] ?? [],
-								'ancestry' => $violation['ancestry'] ?? [],
-								'xpath'    => $violation['xpath'] ?? [],
-							],
-							'selector'          => $violation['selector'][0] ?? null,
-							'ancestry'          => $violation['ancestry'][0] ?? null,
-							'xpath'             => $violation['xpath'][0] ?? null,
+							// The element had gone by the time the scanner went back for it.
+							'approximate'       => '' === $html || ! empty( $violation['htmlIsFallback'] ),
+							'landmark'          => is_string( $violation['landmark'] ?? null ) ? $violation['landmark'] : null,
+							'landmark_selector' => is_string( $violation['landmarkSelector'] ?? null ) ? $violation['landmarkSelector'] : null,
+							'selectors'         => $selectors,
+							'selector'          => $selectors['selector'][0] ?? null,
+							'ancestry'          => $selectors['ancestry'][0] ?? null,
+							'xpath'             => $selectors['xpath'][0] ?? null,
 						];
 					}
 				}
 			}
 
 			// Move saved issues, and their dismissals, to where their elements are in this scan.
-			( new IssueMatcher() )->reconcile( $post, $findings );
+			$kept = ( new IssueMatcher() )->reconcile( $post, $findings );
 
-			foreach ( $findings as $finding ) {
+			foreach ( $findings as $index => $finding ) {
+				// A saved issue kept as it was needs nothing more, and without any markup there is nothing to save.
+				if ( isset( $kept[ $index ] ) || '' === $finding['object'] ) {
+					continue;
+				}
+
 				//phpcs:ignore Generic.Commenting.Todo.TaskFound, Squiz.PHP.CommentedOutCode.Found
 				// TODO: add support storing $violation['tags'].
 

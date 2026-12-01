@@ -634,4 +634,65 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 
 		$this->assertSame( [ '1', '1' ], wp_list_pluck( $this->rows(), 'ignre' ) );
 	}
+
+	/**
+	 * Markup the scanner took from axe because the element had gone. axe shortens long markup.
+	 *
+	 * @param string $selector Selector.
+	 * @param string $html     Fallback markup.
+	 * @return array
+	 */
+	private function fallback_violation( $selector, $html ) {
+		return array_merge( $this->violation( $selector, $html ), [ 'htmlIsFallback' => true ] );
+	}
+
+	/** Shortened markup says nothing about whether the element changed. */
+	public function test_fallback_markup_keeps_the_stored_issue_as_it_was() {
+		$full = '<div class="box"><p>A long paragraph</p></div>';
+		$this->scan( [ $this->violation( '.box', $full ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$stored = $this->rows()[0]['object'];
+
+		$this->scan( [ $this->fallback_violation( '.box', '<div class="box">' ) ] );
+
+		$this->assertSame( $id, $this->assert_only_dismissed( '.box' )['id'] );
+		$this->assertSame( $stored, $this->rows()[0]['object'] );
+	}
+
+	/** With nothing stored yet, the shortened markup is better than losing the issue. */
+	public function test_fallback_markup_saves_a_new_issue() {
+		$this->scan( [ $this->fallback_violation( '.box', '<div class="box">' ) ] );
+
+		$this->assertCount( 1, $this->rows() );
+		$this->assertSame( '0', $this->rows()[0]['ignre'] );
+	}
+
+	/** A vanished element must not keep an issue that a described element has already taken. */
+	public function test_fallback_finding_does_not_override_a_described_one() {
+		$this->scan( [ $this->violation( '.slot' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan(
+			[
+				$this->violation( '.slot', self::TRASH ),
+				$this->fallback_violation( '.slot', self::STAR ),
+			]
+		);
+
+		$this->assertNotContains( '1', wp_list_pluck( $this->rows(), 'ignre' ) );
+	}
+
+	/** Badly formed violations are skipped instead of failing the whole save. */
+	public function test_malformed_violations_do_not_fail_the_save() {
+		$this->scan(
+			[
+				'not an array',
+				[ 'ruleId' => [ 'aria_hidden' ] ],
+				array_merge( $this->violation( '.a' ), [ 'landmark' => [ 'main' ] ] ),
+				array_merge( $this->violation( '.b' ), [ 'selector' => '.b' ] ),
+			]
+		);
+
+		$this->assertSame( [ '.a', '.b' ], wp_list_pluck( $this->rows(), 'selector' ) );
+	}
 }

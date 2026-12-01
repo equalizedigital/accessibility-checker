@@ -9,6 +9,7 @@ import {
 	getElementForSavedSelector,
 	getDocumentTreeElement,
 	getElementForSelector,
+	getViolationMarkup,
 } from '../../../../src/pageScanner/helpers/getElementForSelector';
 
 describe( 'getElementForSelector', () => {
@@ -75,5 +76,28 @@ describe( 'saved selectors, parents and order across shadow DOM', () => {
 		const sorted = [ null, inSecond, paragraph, inFirst, document.querySelector( 'x-a' ) ].sort( compareElementOrder );
 
 		expect( sorted ).toEqual( [ document.querySelector( 'x-a' ), inFirst, paragraph, inSecond, null ] );
+	} );
+} );
+
+describe( 'elements that cannot be looked up again', () => {
+	beforeEach( () => {
+		document.body.innerHTML = '<main><img id="here"></main>';
+	} );
+
+	test( 'a selector the browser rejects gives null instead of throwing', () => {
+		expect( getElementForSelector( 'div:::nope(' ) ).toBeNull();
+		expect( getElementForSelector( [ [ 'main', 'div:::nope(' ] ] ) ).toBeNull();
+		expect( getElementForSelector( undefined ) ).toBeNull();
+	} );
+
+	test( 'the markup of an element that is there is its own', () => {
+		expect( getViolationMarkup( [ '#here' ], '<img>' ) ).toEqual( { html: '<img id="here">', htmlIsFallback: false } );
+	} );
+
+	test( 'a removed element falls back to the copy axe took, and says so', () => {
+		document.getElementById( 'here' ).remove();
+
+		expect( getViolationMarkup( [ '#here' ], '<img id="here">' ) ).toEqual( { html: '<img id="here">', htmlIsFallback: true } );
+		expect( getViolationMarkup( [ '#here' ] ) ).toEqual( { html: '', htmlIsFallback: true } );
 	} );
 } );

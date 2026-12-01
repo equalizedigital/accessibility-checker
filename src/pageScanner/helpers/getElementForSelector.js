@@ -6,7 +6,9 @@
  * to querySelector() joins it with commas, which finds the host instead of the element.
  *
  * @param {string|Array} selector The selector from an axe result node.
- * @return {Element|null} The element, or null when it cannot be found.
+ * @return {Element|null} The element, or null when it cannot be found. Never throws: by the time a
+ *                        result is processed the element may be gone, and a selector may be one
+ *                        the browser rejects. Neither may cost the page its other results.
  */
 export function getElementForSelector( selector ) {
 	const steps = [ selector ].flat( Infinity ).filter( Boolean );
@@ -14,7 +16,11 @@ export function getElementForSelector( selector ) {
 	let element = null;
 
 	for ( const step of steps ) {
-		element = root?.querySelector( step ) ?? null;
+		try {
+			element = root?.querySelector( step ) ?? null;
+		} catch ( error ) {
+			return null;
+		}
 
 		if ( ! element ) {
 			return null;
@@ -99,4 +105,22 @@ export function compareElementOrder( a, b ) {
 
 	// One is a shadow host of the other.
 	return first.length - second.length;
+}
+
+/**
+ * The markup to save with a violation.
+ *
+ * When the element has gone, fall back to the copy axe took as it checked it. axe shortens long
+ * markup, so the copy is flagged: it must not be compared with, or replace, what is already saved.
+ *
+ * @param {string|Array} selector The selector from the axe result node.
+ * @param {string}       [source] The node's markup as axe recorded it.
+ * @return {{html: string, htmlIsFallback: boolean}} The markup and whether it is axe's copy.
+ */
+export function getViolationMarkup( selector, source ) {
+	const element = getElementForSelector( selector );
+
+	return element
+		? { html: element.outerHTML, htmlIsFallback: false }
+		: { html: source ?? '', htmlIsFallback: true };
 }
