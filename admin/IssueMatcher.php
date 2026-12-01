@@ -328,7 +328,7 @@ class IssueMatcher {
 				'/([?&]ver=)[^"\'&\s>]+/'                 => '$1',
 				// Lazy loading state, which depends on how far the page had loaded when scanned.
 				'/\s+data-ll-status=(["\'])[a-z]*\1/'     => '',
-				'/\blazyload(?:ed|ing)?\b(?=[^<>]*>)/'    => 'lazyload',
+				'/(\sclass=(["\'])(?:(?!\2)[^<>])*?(?<![\w-]))lazyload(?:ed|ing)(?![\w-])/' => '$1lazyload',
 				'/\s+/'                                   => ' ',
 			];
 
