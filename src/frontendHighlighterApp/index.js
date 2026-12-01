@@ -958,6 +958,9 @@ class AccessibilityCheckerHighlight {
 		// Get the issues for this page.
 		return this.highlightAjax().then(
 			( json ) => {
+				// Unstyle while the elements are still held: one inside shadow DOM cannot be found
+				// again once its issue is gone. The selected issue is shown again below.
+				this.removeSelectedClasses();
 
 				this.issues = json.issues;
 				this.fixes = json.fixes;

@@ -168,6 +168,27 @@ test( 'the highlighter selects and deselects an element inside shadow DOM', asyn
 		await marker( light ).dispatchEvent( 'click' );
 		await expect( page.locator( 'i.light' ) ).toHaveClass( /edac-highlight-element-selected/ );
 		await expect( inShadow ).not.toHaveClass( /edac-highlight-element-selected/ );
+
+		// A rescan that no longer reports the selected shadow element must still unstyle it.
+		await marker( shadow ).dispatchEvent( 'click' );
+		await expect( inShadow ).toHaveClass( /edac-highlight-element-selected/ );
+		await page.route( '**/admin-ajax.php*', async ( route ) => {
+			const response = await route.fetch();
+			const body = await response.json().catch( () => null );
+			const data = body?.success && JSON.parse( body.data );
+
+			if ( ! data?.issues ) {
+				return route.fulfill( { response } );
+			}
+
+			data.issues = data.issues.filter( ( issue ) => String( issue.id ) !== String( shadow.id ) );
+			await route.fulfill( { response, json: { ...body, data: JSON.stringify( data ) } } );
+		} );
+		await page.locator( '#edac-highlight-menu-button' ).click();
+		await page.locator( '#edac-highlight-rescan' ).click();
+
+		await expect( marker( shadow ) ).toHaveCount( 0, { timeout: 60_000 } );
+		await expect( inShadow ).not.toHaveClass( /edac-highlight-element-selected/ );
 	} finally {
 		await deletePage( page, fixture.id );
 	}
