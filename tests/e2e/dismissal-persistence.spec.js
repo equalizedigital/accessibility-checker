@@ -193,3 +193,35 @@ test( 'the highlighter selects and deselects an element inside shadow DOM', asyn
 		await deletePage( page, fixture.id );
 	}
 } );
+
+test( 'rescanning with an issue selected does not save the highlighter styling', async ( { page } ) => {
+	await trackScanSaveEvents( page );
+	const fixture = await createPage( page, {
+		title: 'Rescan while selected',
+		content: html( '<div><i class="light" aria-hidden="true"></i></div>' ),
+	} );
+
+	try {
+		const [ row ] = await scan( page, fixture.id, 'aria_hidden' );
+		await page.goto( fixture.link, { waitUntil: 'load' } );
+		await page.locator( '#edac-highlight-panel-toggle' ).click();
+		await page.locator( `.edac-highlight-btn[data-id="${ row.id }"]` ).dispatchEvent( 'click' );
+		await expect( page.locator( 'i.light' ) ).toHaveClass( /edac-highlight-element-selected/ );
+
+		// Dismiss it while it stays selected. rest() navigates, so it gets its own tab.
+		const other = await page.context().newPage();
+		await dismiss( other, row.id );
+		await other.close();
+
+		const saved = page.waitForResponse( ( res ) => res.url().includes( 'post-scan-results' ) );
+		await page.locator( '#edac-highlight-menu-button' ).click();
+		await page.locator( '#edac-highlight-rescan' ).click();
+		expect( ( await saved ).status() ).toBe( 200 );
+
+		const rows = ( await rest( page, `/edac-e2e/v1/issues/${ fixture.id }` ) ).filter( ( item ) => item.rule === 'aria_hidden' );
+		expect( JSON.stringify( rows ) ).not.toContain( 'edac-highlight' );
+		expect( dismissed( rows ).map( ( item ) => item.id ) ).toEqual( [ row.id ] );
+	} finally {
+		await deletePage( page, fixture.id );
+	}
+} );

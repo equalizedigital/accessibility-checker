@@ -1955,6 +1955,9 @@ class AccessibilityCheckerHighlight {
 	 * Kick off the accessibility scan.
 	 */
 	kickoffScan() {
+		// The scan saves each element's markup and selectors, so it must not see our selection styling.
+		this.removeSelectedClasses();
+
 		const getPageDensity = () => {
 			const elementCount = document.body.getElementsByTagName( '*' ).length;
 			const contentLength = document.body.innerText.length;

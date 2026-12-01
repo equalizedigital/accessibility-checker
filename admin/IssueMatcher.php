@@ -342,6 +342,10 @@ class IssueMatcher {
 				// Loading hints, which WordPress adds or removes as content above an image changes.
 				'/\s(?:loading|fetchpriority|decoding)=(["\'])[a-z]*\1/' => '',
 				'/(\ssizes=["\'])auto,\s*/'               => '$1',
+				// The highlighter's own selection styling, which earlier versions could save with an element.
+				'/\s*(?<![\w-])edac-(?:highlight-element-selected(?:-min-width|-min-height)?|landmark-highlight)(?![\w-])/' => '',
+				'/(\sclass=["\'])\s+/'                    => '$1',
+				'/\sclass=(["\'])\1/'                     => '',
 				// Lazy loading state, which depends on how far the page had loaded when scanned.
 				'/\s+data-ll-status=(["\'])[a-z]*\1/'     => '',
 				'/(\sclass=(["\'])(?:(?!\2)[^<>])*?(?<![\w-]))lazyload(?:ed|ing)(?![\w-])/' => '$1lazyload',

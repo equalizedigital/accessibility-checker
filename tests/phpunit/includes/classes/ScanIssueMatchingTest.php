@@ -618,4 +618,20 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 		$this->assertSame( $first_new[2], $row['ancestry'] );
 		$this->assertCount( 2, $this->rows() );
 	}
+
+	/** Rows saved while the highlighter had the element selected still match it afterwards. */
+	public function test_highlighter_classes_saved_by_earlier_scans_are_ignored() {
+		$classes = 'edac-highlight-element-selected edac-highlight-element-selected-min-width';
+		$this->scan(
+			[
+				$this->violation( '.one', '<i class="light ' . $classes . '"></i>' ),
+				$this->violation( '.two', '<b class="edac-highlight-element-selected"></b>' ),
+			]
+		);
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->dismiss( $this->rows()[1]['id'] );
+		$this->scan( [ $this->violation( '.one', '<i class="light"></i>' ), $this->violation( '.two', '<b></b>' ) ] );
+
+		$this->assertSame( [ '1', '1' ], wp_list_pluck( $this->rows(), 'ignre' ) );
+	}
 }
