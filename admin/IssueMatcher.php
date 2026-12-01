@@ -37,6 +37,8 @@ class IssueMatcher {
 	 * @param array  $findings Findings, each with `rule`, `selector`, `ancestry`, `xpath` and `object` (raw outer HTML).
 	 *
 	 * @return void
+	 *
+	 * @throws \RuntimeException When a saved issue cannot be moved. Nothing should be saved after that.
 	 */
 	public function reconcile( object $post, array $findings ): void {
 		global $wpdb;
@@ -122,7 +124,10 @@ class IssueMatcher {
 
 			if ( $changes ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Writing to the plugin's own table.
-				$wpdb->update( $table_name, $changes, [ 'id' => $row['id'] ] );
+				if ( false === $wpdb->update( $table_name, $changes, [ 'id' => $row['id'] ] ) ) {
+					// Saving over rows that have not been moved could put a dismissal on the wrong element.
+					throw new \RuntimeException( esc_html__( 'The saved issues could not be updated, so the scan results were not saved.', 'accessibility-checker' ) );
+				}
 			}
 		}
 	}
