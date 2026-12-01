@@ -22,6 +22,13 @@ use EDAC\Admin\Insert_Rule_Data;
 class IssueMatcher {
 
 	/**
+	 * Cached result of the signature patterns filter.
+	 *
+	 * @var array|null
+	 */
+	private $signature_patterns;
+
+	/**
 	 * Move saved issues to the selectors their elements have in this scan.
 	 *
 	 * @since x.x.x
@@ -61,14 +68,24 @@ class IssueMatcher {
 
 		// An issue nobody has dismissed has no decision to protect, so it stays with its selector
 		// even when the markup there has changed.
-		$used = array_flip( $matches );
+		$used        = array_flip( $matches );
+		$by_selector = [];
+
+		foreach ( $findings as $finding_index => $finding ) {
+			if ( ! isset( $used[ $finding_index ] ) ) {
+				foreach ( $this->saved_forms( $finding['selector'] ) as $selector ) {
+					$by_selector[ $finding['rule'] . "\n" . $selector ][] = $finding_index;
+				}
+			}
+		}
+
 		foreach ( $rows as $row_index => $row ) {
 			if ( isset( $matches[ $row_index ] ) || '1' === (string) $row['ignre'] ) {
 				continue;
 			}
 
-			foreach ( $findings as $finding_index => $finding ) {
-				if ( ! isset( $used[ $finding_index ] ) && $row['rule'] === $finding['rule'] && $this->is_same_value( $row['selector'], $finding['selector'] ) ) {
+			foreach ( $by_selector[ $row['rule'] . "\n" . $row['selector'] ] ?? [] as $finding_index ) {
+				if ( ! isset( $used[ $finding_index ] ) ) {
 					$matches[ $row_index ]  = $finding_index;
 					$used[ $finding_index ] = true;
 					break;
@@ -143,7 +160,8 @@ class IssueMatcher {
 	 * Pair saved rows with findings. Both must be for the same rule and the same element markup.
 	 *
 	 * The passes run from the strongest evidence to the weakest, and each row and finding is used
-	 * once. Rows arrive with dismissed ones first so they get the first choice.
+	 * once. Rows arrive with dismissed ones first so they get the first choice. Findings are
+	 * indexed by what each pass compares, because a page can have thousands of issues.
 	 *
 	 * @param array $rows     Saved rows.
 	 * @param array $findings Prepared findings.
@@ -151,67 +169,95 @@ class IssueMatcher {
 	 * @return array Finding index keyed by row index.
 	 */
 	private function match( array $rows, array $findings ): array {
-		$candidates     = [];
-		$finding_groups = [];
-
-		foreach ( $findings as $index => $finding ) {
-			$finding_groups[ $finding['rule'] . "\n" . $finding['signature'] ][] = $index;
-		}
-
+		$groups = [];
 		foreach ( $rows as $row_index => $row ) {
-			$rows[ $row_index ]['group'] = $row['rule'] . "\n" . $this->signature( (string) $row['object'] );
-			$candidates[ $row_index ]    = $finding_groups[ $rows[ $row_index ]['group'] ] ?? [];
+			$groups[ $row_index ] = $row['rule'] . "\n" . $this->signature( (string) $row['object'] );
 		}
 
 		$passes = [
-			// Same selector and same place in the document.
-			function ( $row, $finding ) {
-				return $this->is_same_value( $row['selector'], $finding['selector'] )
-					&& ( $this->is_same_value( $row['ancestry'], $finding['ancestry'] ) || $this->is_same_value( $row['xpath'], $finding['xpath'] ) );
-			},
-			// Same selector.
-			function ( $row, $finding ) {
-				return $this->is_same_value( $row['selector'], $finding['selector'] );
-			},
-			// Same place in the document, under a new selector.
-			function ( $row, $finding ) {
-				return $this->is_same_value( $row['ancestry'], $finding['ancestry'] ) && $this->is_same_value( $row['xpath'], $finding['xpath'] );
-			},
+			[ 'selector', 'ancestry' ], // Same selector and same place in the document.
+			[ 'selector', 'xpath' ],
+			[ 'selector' ],             // Same selector.
+			[ 'ancestry', 'xpath' ],    // Same place in the document, under a new selector.
 		];
 
 		$matches = [];
 		$used    = [];
 
-		foreach ( $passes as $is_match ) {
-			foreach ( $candidates as $row_index => $finding_indexes ) {
+		foreach ( $passes as $fields ) {
+			$index = [];
+
+			foreach ( $findings as $finding_index => $finding ) {
+				if ( isset( $used[ $finding_index ] ) ) {
+					continue;
+				}
+
+				$keys = [ $finding['rule'] . "\n" . $finding['signature'] ];
+				foreach ( $fields as $field ) {
+					$longer = [];
+					foreach ( $keys as $key ) {
+						foreach ( $this->saved_forms( $finding[ $field ] ) as $value ) {
+							$longer[] = $key . "\n" . $value;
+						}
+					}
+					$keys = $longer;
+				}
+
+				foreach ( $keys as $key ) {
+					$index[ $key ][] = $finding_index;
+				}
+			}
+
+			// How far into each list has been handed out, so no entry is looked at twice.
+			$next = [];
+
+			foreach ( $rows as $row_index => $row ) {
 				if ( isset( $matches[ $row_index ] ) ) {
 					continue;
 				}
 
-				foreach ( $finding_indexes as $finding_index ) {
-					if ( ! isset( $used[ $finding_index ] ) && $is_match( $rows[ $row_index ], $findings[ $finding_index ] ) ) {
-						$matches[ $row_index ]  = $finding_index;
-						$used[ $finding_index ] = true;
-						break;
-					}
+				$key = $groups[ $row_index ];
+				foreach ( $fields as $field ) {
+					$key .= "\n" . $row[ $field ];
 				}
+
+				$list     = $index[ $key ] ?? [];
+				$position = $next[ $key ] ?? 0;
+
+				while ( isset( $list[ $position ], $used[ $list[ $position ] ] ) ) {
+					++$position;
+				}
+
+				if ( isset( $list[ $position ] ) ) {
+					$matches[ $row_index ]      = $list[ $position ];
+					$used[ $list[ $position ] ] = true;
+					++$position;
+				}
+
+				$next[ $key ] = $position;
 			}
 		}
 
 		// Last resort, for an element that has moved: only when it is the one row and the one finding
 		// left with this markup. With more than one of either there is no telling which is which.
-		$remaining_rows = [];
-		foreach ( array_keys( $candidates ) as $row_index ) {
+		$free_rows     = [];
+		$free_findings = [];
+
+		foreach ( $groups as $row_index => $group ) {
 			if ( ! isset( $matches[ $row_index ] ) ) {
-				$remaining_rows[ $rows[ $row_index ]['group'] ][] = $row_index;
+				$free_rows[ $group ][] = $row_index;
 			}
 		}
 
-		foreach ( $remaining_rows as $group => $row_indexes ) {
-			$free = array_values( array_diff( $finding_groups[ $group ] ?? [], array_keys( $used ) ) );
+		foreach ( $findings as $finding_index => $finding ) {
+			if ( ! isset( $used[ $finding_index ] ) ) {
+				$free_findings[ $finding['rule'] . "\n" . $finding['signature'] ][] = $finding_index;
+			}
+		}
 
-			if ( 1 === count( $row_indexes ) && 1 === count( $free ) ) {
-				$matches[ $row_indexes[0] ] = $free[0];
+		foreach ( $free_rows as $group => $row_indexes ) {
+			if ( 1 === count( $row_indexes ) && 1 === count( $free_findings[ $group ] ?? [] ) ) {
+				$matches[ $row_indexes[0] ] = $free_findings[ $group ][0];
 			}
 		}
 
@@ -219,21 +265,20 @@ class IssueMatcher {
 	}
 
 	/**
-	 * Whether a saved selector, ancestry or XPath is the one in a finding.
+	 * The values a saved row may hold for a selector, ancestry or XPath found in this scan.
 	 *
 	 * Rows saved by earlier versions hold the sanitize_text_field() form of the value.
 	 *
-	 * @param string|null $saved The saved value.
-	 * @param string      $found The value in the finding.
+	 * @param string $found The value in the finding.
 	 *
-	 * @return bool
+	 * @return array Empty when there is nothing to compare.
 	 */
-	private function is_same_value( ?string $saved, string $found ): bool {
-		if ( null === $saved || '' === $saved || '' === $found ) {
-			return false;
+	private function saved_forms( string $found ): array {
+		if ( '' === $found ) {
+			return [];
 		}
 
-		return $saved === $found || sanitize_text_field( $found ) === $saved;
+		return array_unique( array_filter( [ $found, sanitize_text_field( $found ) ] ) );
 	}
 
 	/**
@@ -247,28 +292,31 @@ class IssueMatcher {
 	 * @return string
 	 */
 	private function signature( string $stored_object ): string {
-		$html     = html_entity_decode( $stored_object, ENT_QUOTES | ENT_HTML5 );
-		$patterns = [
-			// Block layout and element style classes, which end in a hash or counter.
-			'/\b(wp-container-[a-z0-9-]*?is-layout|wp-container|wp-elements)-[0-9a-f]+\b/' => '$1',
-			// Nonces in hidden fields, data attributes and query strings.
-			'/(name=["\'][^"\']*nonce[^"\']*["\'][^>]*?value=["\'])[0-9a-f]{10}(?=["\'])/i' => '$1',
-			'/(nonce[a-z_-]*=["\']?)[0-9a-f]{10}\b/i' => '$1',
-			// Asset version query arguments.
-			'/([?&]ver=)[^"\'&\s>]+/'                 => '$1',
-			'/\s+/'                                   => ' ',
-		];
+		$html = html_entity_decode( $stored_object, ENT_QUOTES | ENT_HTML5 );
 
-		/**
-		 * Filters the patterns removed from element HTML before two scans of it are compared.
-		 *
-		 * @since x.x.x
-		 *
-		 * @param array $patterns Replacements keyed by regular expression.
-		 */
-		$patterns = (array) apply_filters( 'edac_issue_signature_patterns', $patterns );
+		if ( null === $this->signature_patterns ) {
+			$patterns = [
+				// Block layout and element style classes, which end in a hash or counter.
+				'/\b(wp-container-[a-z0-9-]*?is-layout|wp-container|wp-elements)-[0-9a-f]+\b/' => '$1',
+				// Nonces in hidden fields, data attributes and query strings.
+				'/(name=["\'][^"\']*nonce[^"\']*["\'][^>]*?value=["\'])[0-9a-f]{10}(?=["\'])/i' => '$1',
+				'/(nonce[a-z_-]*=["\']?)[0-9a-f]{10}\b/i' => '$1',
+				// Asset version query arguments.
+				'/([?&]ver=)[^"\'&\s>]+/'                 => '$1',
+				'/\s+/'                                   => ' ',
+			];
 
-		foreach ( $patterns as $pattern => $replacement ) {
+			/**
+			 * Filters the patterns removed from element HTML before two scans of it are compared.
+			 *
+			 * @since x.x.x
+			 *
+			 * @param array $patterns Replacements keyed by regular expression.
+			 */
+			$this->signature_patterns = (array) apply_filters( 'edac_issue_signature_patterns', $patterns );
+		}
+
+		foreach ( $this->signature_patterns as $pattern => $replacement ) {
 			$html = preg_replace( $pattern, $replacement, $html ) ?? $html;
 		}
 
