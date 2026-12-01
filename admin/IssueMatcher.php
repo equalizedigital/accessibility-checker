@@ -77,6 +77,8 @@ class IssueMatcher {
 		}
 
 		foreach ( $rows as $row_index => $row ) {
+			$changes = [];
+
 			if ( isset( $matches[ $row_index ] ) ) {
 				$selector = $findings[ $matches[ $row_index ] ]['selector'];
 			} elseif ( isset( $claimed[ $row['rule'] . "\n" . $row['selector'] ] ) ) {
@@ -84,15 +86,26 @@ class IssueMatcher {
 				// selector away so that element cannot pick up this row or its dismissal.
 				$selector = 'stale-id-' . $row['id'];
 			} else {
-				continue;
+				$selector = $row['selector'];
 			}
 
-			if ( $row['selector'] === $selector ) {
-				continue;
+			if ( $row['selector'] !== $selector ) {
+				$changes['selector'] = $selector;
 			}
 
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Writing to the plugin's own table.
-			$wpdb->update( $table_name, [ 'selector' => $selector ], [ 'id' => $row['id'] ], [ '%s' ], [ '%d' ] );
+			// Rows are looked up and cleared by post type, so they have to follow a change of type.
+			if ( $row['type'] !== $post->post_type ) {
+				$changes['type'] = $post->post_type;
+
+				if ( ! isset( $matches[ $row_index ] ) ) {
+					$changes['recordcheck'] = 0;
+				}
+			}
+
+			if ( $changes ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Writing to the plugin's own table.
+				$wpdb->update( $table_name, $changes, [ 'id' => $row['id'] ] );
+			}
 		}
 	}
 

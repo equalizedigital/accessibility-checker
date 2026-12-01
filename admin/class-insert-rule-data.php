@@ -86,7 +86,7 @@ class Insert_Rule_Data {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Using direct query for adding data to database, caching not required for one time operation.
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT postid, ignre FROM %i where type = %s and postid = %d and rule = %s and selector = %s and siteid = %d',
+				'SELECT postid, ignre FROM %i where type = %s and postid = %d and rule = %s and BINARY selector = %s and siteid = %d',
 				$table_name,
 				$rule_data['type'],
 				$rule_data['postid'],
@@ -111,7 +111,7 @@ class Insert_Rule_Data {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Using direct query for adding data to database, caching not required for one time operation.
 				$wpdb->query(
 					$wpdb->prepare(
-						'UPDATE %i SET recordcheck = %d, landmark = %s, landmark_selector = %s, object = %s, ancestry = %s, xpath = %s, ignre = %d  WHERE siteid = %d and postid = %d and rule = %s and selector = %s and type = %s',
+						'UPDATE %i SET recordcheck = %d, landmark = %s, landmark_selector = %s, object = %s, ancestry = %s, xpath = %s, ignre = %d  WHERE siteid = %d and postid = %d and rule = %s and BINARY selector = %s and type = %s',
 						$table_name,
 						1,
 						$rule_data['landmark'],
@@ -208,6 +208,11 @@ class Insert_Rule_Data {
 	 * @return string
 	 */
 	public static function sanitize_selector( $selector ): string {
+		// Elements inside shadow DOM are reported as a list: each host, then the element itself.
+		if ( is_array( $selector ) ) {
+			return implode( ' >>> ', array_filter( array_map( [ self::class, 'sanitize_selector' ], $selector ) ) );
+		}
+
 		if ( ! is_string( $selector ) ) {
 			return '';
 		}
