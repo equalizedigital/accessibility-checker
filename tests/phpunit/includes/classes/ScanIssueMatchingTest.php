@@ -362,4 +362,22 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 		$this->assert_only_dismissed( '.new > i' );
 		$this->assertCount( 2, $this->rows() );
 	}
+
+	/** Edge: lazy loading state depends on how far a page had loaded when it was scanned. */
+	public function test_lazy_loading_state_does_not_reopen() {
+		$this->scan( [ $this->violation( '.hero', '<img class="hero lazyload" data-ll-status="loading" src="a.png">' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( [ $this->violation( '.hero', '<img class="hero lazyloaded" data-ll-status="loaded" src="a.png">' ) ] );
+
+		$this->assert_only_dismissed( '.hero' );
+	}
+
+	/** The normalisation of generated values must not hide a real change. */
+	public function test_changed_image_source_reopens() {
+		$this->scan( [ $this->violation( '.hero', '<img class="hero lazyloaded" src="a.png?ver=1">' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( [ $this->violation( '.hero', '<img class="hero lazyloaded" src="b.png?ver=1">' ) ] );
+
+		$this->assertSame( [ '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
+	}
 }

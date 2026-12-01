@@ -303,6 +303,9 @@ class IssueMatcher {
 				'/(nonce[a-z_-]*=["\']?)[0-9a-f]{10}\b/i' => '$1',
 				// Asset version query arguments.
 				'/([?&]ver=)[^"\'&\s>]+/'                 => '$1',
+				// Lazy loading state, which depends on how far the page had loaded when scanned.
+				'/\s+data-ll-status=(["\'])[a-z]*\1/'     => '',
+				'/\blazyload(?:ed|ing)?\b(?=[^<>]*>)/'    => 'lazyload',
 				'/\s+/'                                   => ' ',
 			];
 
