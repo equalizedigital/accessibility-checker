@@ -464,4 +464,87 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 
 		$this->assertSame( [ '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
 	}
+
+	/**
+	 * Markup that changes between scans although nobody edited the element.
+	 *
+	 * @return array
+	 */
+	public function provide_unedited_elements() {
+		return [
+			'page body'          => [ 'missing_headings', 'body', '<body class="page logged-in"><script>var s={"nonce":"aaaaaaaaaa"};</script><p>Posted 1 hour ago</p></body>', '<body class="page"><script>var s={"nonce":"bbbbbbbbbb"};</script><p>Posted 3 hours ago</p></body>' ],
+			'carousel state'     => [ 'slider_present', '.slider', '<div class="slider slick-slider" style="width:900px"><div class="slick-active" aria-hidden="false">1</div></div>', '<div class="slider slick-slider slick-initialized" style="width:600px"><div class="slick-active" aria-hidden="true">1</div></div>' ],
+			'table rows'         => [ 'missing_table_header', '.prices', '<table class="prices"><tr><td>1</td></tr></table>', '<table class="prices"><tr><td>2</td></tr></table>' ],
+			'core image loading' => [ 'img_alt_redundant', '.wp-image-12', '<img class="wp-image-12" src="a.png" alt="a" sizes="auto, 100vw">', '<img fetchpriority="high" decoding="async" loading="lazy" class="wp-image-12" src="a.png" alt="a" sizes="100vw">' ],
+		];
+	}
+
+	/**
+	 * Review: none of these should reopen.
+	 *
+	 * @dataProvider provide_unedited_elements
+	 *
+	 * @param string $rule     Rule.
+	 * @param string $selector Selector.
+	 * @param string $before   Markup when dismissed.
+	 * @param string $after    Markup at the next scan.
+	 * @return void
+	 */
+	public function test_unedited_element_stays_dismissed( $rule, $selector, $before, $after ) {
+		$this->scan( [ $this->violation( $selector, $before, '', $rule ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( [ $this->violation( $selector, $after, '', $rule ) ] );
+
+		$this->assert_only_dismissed( $selector );
+	}
+
+	/**
+	 * Different elements that must stay different after normalising.
+	 *
+	 * @return array
+	 */
+	public function provide_different_elements() {
+		return [
+			'link to another version of a file' => [ 'link_pdf', '<a href="/report.pdf?ver=2023">Report</a>', '<a href="/report.pdf?ver=2024">Report</a>' ],
+			'another table'                     => [ 'missing_table_header', '<table class="prices"></table>', '<table class="staff"></table>' ],
+			'another video inside the player'   => [ 'video_present', '<video class="player"><source src="a.mp4"></video>', '<video class="player"><source src="b.mp4"></video>' ],
+			'another video frame'               => [ 'video_present', '<iframe src="https://example.com/embed/a"></iframe>', '<iframe src="https://example.com/embed/b"></iframe>' ],
+		];
+	}
+
+	/**
+	 * Review: these must reopen.
+	 *
+	 * @dataProvider provide_different_elements
+	 *
+	 * @param string $rule   Rule.
+	 * @param string $before Markup when dismissed.
+	 * @param string $after  Markup at the next scan.
+	 * @return void
+	 */
+	public function test_different_element_reopens( $rule, $before, $after ) {
+		$this->scan( [ $this->violation( '.spot', $before, 'html > body > one', $rule ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( [ $this->violation( '.spot', $after, 'html > body > one', $rule ) ] );
+
+		$this->assertSame( [ '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
+	}
+
+	/** A site wide dismissal applied on insert, as Pro does, survives a moved element. */
+	public function test_dismissal_applied_by_the_insert_filter_survives_a_move() {
+		$ignore = static function ( $data ) {
+			$data['ignre']        = 1;
+			$data['ignre_global'] = 1;
+			return $data;
+		};
+		add_filter( 'edac_filter_insert_rule_data', $ignore );
+		$this->scan( [ $this->violation( '.one' ) ] );
+		remove_filter( 'edac_filter_insert_rule_data', $ignore );
+		$id = $this->rows()[0]['id'];
+		$this->scan( [ $this->violation( '.two' ) ] );
+
+		$this->assertSame( [ $id ], wp_list_pluck( $this->rows(), 'id' ) );
+		$this->assertSame( '1', $this->rows()[0]['ignre_global'] );
+		$this->assertSame( '1', $this->rows()[0]['ignre'] );
+	}
 }
