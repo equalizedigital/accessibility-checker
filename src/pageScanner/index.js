@@ -8,6 +8,7 @@ import imgAnimated from './rules/img-animated';
 import { preScanAnimatedImages } from './checks/img-animated-check';
 import { getPageDensity } from './helpers/density';
 import { hideOverlaysDuringScan } from './helpers/hideOverlaysDuringScan';
+import { getElementForSelector } from './helpers/getElementForSelector';
 
 const SCAN_TIMEOUT_IN_SECONDS = 30;
 
@@ -32,7 +33,7 @@ const CONDITIONAL_LANDMARK_TAGS = Array.isArray( window?.scanOptions?.conditiona
 const CONDITIONAL_LANDMARK_ROLES = Array.isArray( window?.scanOptions?.conditionalLandmarkRoles ) ? window.scanOptions.conditionalLandmarkRoles : [ 'region', 'article', 'form' ];
 
 function getLandmarkForSelector( selector ) {
-	const el = document.querySelector( selector );
+	const el = getElementForSelector( selector );
 	if ( ! el ) {
 		return { type: null, selector: null };
 	}
@@ -268,10 +269,10 @@ const scan = async (
 
 			//Sort the violations by order they appear in the document
 			violations.sort( function( a, b ) {
-				a = document.querySelector( a.selector );
-				b = document.querySelector( b.selector );
+				a = getElementForSelector( a.selector );
+				b = getElementForSelector( b.selector );
 
-				if ( a === b ) {
+				if ( a === b || ! a || ! b ) {
 					return 0;
 				}
 
@@ -389,7 +390,7 @@ function processViolation( violation, item ) {
 	const landmark = getLandmarkForSelector( selector );
 	const ancestry = violation.node.ancestry || [];
 	const xpath = violation.node.xpath || [];
-	const html = document.querySelector( selector )?.outerHTML;
+	const html = getElementForSelector( selector )?.outerHTML;
 	return {
 		selector,
 		ancestry,
