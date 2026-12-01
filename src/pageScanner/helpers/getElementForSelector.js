@@ -25,3 +25,72 @@ export function getElementForSelector( selector ) {
 
 	return element;
 }
+
+/**
+ * Find the element for a selector as it is saved with an issue.
+ *
+ * The server joins a shadow DOM selector into one string: each host, then the element,
+ * separated by " >>> ".
+ *
+ * @param {string} saved The saved selector or ancestry.
+ * @return {Element|null} The element, or null when it cannot be found.
+ */
+export function getElementForSavedSelector( saved ) {
+	return saved.includes( ' >>> ' )
+		? getElementForSelector( [ saved.split( ' >>> ' ) ] )
+		: document.querySelector( saved );
+}
+
+/**
+ * The parent of an element, carrying on out of a shadow root to its host.
+ *
+ * @param {Element} element The element.
+ * @return {Element|null} The parent, or null at the top of the document.
+ */
+export function getParentAcrossShadow( element ) {
+	return element.parentElement ?? element.getRootNode().host ?? null;
+}
+
+/**
+ * Compare two elements by where they appear in the page, including inside shadow DOM.
+ *
+ * compareDocumentPosition() means nothing for elements in different trees, so compare the
+ * hosts leading to each element, outermost first. Missing elements go last.
+ *
+ * @param {Element|null} a First element.
+ * @param {Element|null} b Second element.
+ * @return {number} Negative when a comes first, positive when b does, 0 when neither.
+ */
+export function compareElementOrder( a, b ) {
+	if ( a === b ) {
+		return 0;
+	}
+
+	if ( ! a || ! b ) {
+		return a ? -1 : 1;
+	}
+
+	const path = ( element ) => {
+		const steps = [ element ];
+
+		while ( steps[ 0 ].getRootNode().host ) {
+			steps.unshift( steps[ 0 ].getRootNode().host );
+		}
+
+		return steps;
+	};
+
+	const first = path( a );
+	const second = path( b );
+	const length = Math.min( first.length, second.length );
+
+	for ( let i = 0; i < length; i++ ) {
+		if ( first[ i ] !== second[ i ] ) {
+			// eslint-disable-next-line no-bitwise
+			return first[ i ].compareDocumentPosition( second[ i ] ) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1;
+		}
+	}
+
+	// One is a shadow host of the other.
+	return first.length - second.length;
+}

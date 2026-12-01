@@ -9,6 +9,7 @@ import { saveFixSettings } from '../common/saveFixSettingsRest';
 import { fillFixesModal, fixSettingsModalInit, openFixesModal } from './fixesModal';
 import { getLandmarkType as getLandmarkTypeUtil } from './getLandmarkType';
 import { setupElementorSaveListener } from './setupElementorSaveListener';
+import { getElementForSavedSelector } from '../pageScanner/helpers/getElementForSelector';
 import { buildDescriptionTitle } from './descriptionTitle';
 import { applyDismissToIssues, buildDismissMarkup, DISMISS_COMMENT_ID, isIssueGloballyDismissed, requestDismiss } from './dismissIssue';
 
@@ -276,7 +277,7 @@ class AccessibilityCheckerHighlight {
 		// Try selector first (most stable - IDs/classes don't change with DOM structure)
 		if ( value.selector ) {
 			try {
-				const element = document.querySelector( value.selector );
+				const element = getElementForSavedSelector( value.selector );
 				if ( element ) {
 					const tooltip = this.addTooltip( element, value, index, this.issues.length );
 					this.issues[ index ].tooltip = tooltip.tooltip;
@@ -291,7 +292,7 @@ class AccessibilityCheckerHighlight {
 		// Try ancestry selector (more specific than selector but less stable)
 		if ( value.ancestry ) {
 			try {
-				const element = document.querySelector( value.ancestry );
+				const element = getElementForSavedSelector( value.ancestry );
 				if ( element ) {
 					const tooltip = this.addTooltip( element, value, index, this.issues.length );
 					this.issues[ index ].tooltip = tooltip.tooltip;
