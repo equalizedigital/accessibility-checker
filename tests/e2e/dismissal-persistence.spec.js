@@ -95,6 +95,23 @@ const CASES = [
 		keptOn: /beta/,
 	},
 	{
+		name: 'an identical icon is added after the only one',
+		rule: 'aria_hidden',
+		before: '<div class="beta"><i class="fa fa-star" aria-hidden="true"></i></div>',
+		pick: 'fa-star',
+		after: '<div class="beta"><i class="fa fa-star" aria-hidden="true"></i></div><div class="gamma"><i class="fa fa-star" aria-hidden="true"></i></div>',
+		keptOn: /beta/,
+	},
+	{
+		// The same markup in the same place: the dismissal moves to the copy that comes first, and is not lost.
+		name: 'an identical icon is added before the only one',
+		rule: 'aria_hidden',
+		before: '<div class="beta"><i class="fa fa-star" aria-hidden="true"></i></div>',
+		pick: 'fa-star',
+		after: '<div class="gamma"><i class="fa fa-star" aria-hidden="true"></i></div><div class="beta"><i class="fa fa-star" aria-hidden="true"></i></div>',
+		keptOn: /gamma/,
+	},
+	{
 		name: 'content is removed above a PDF link (PRO-1437)',
 		rule: 'link_pdf',
 		before: '<h3></h3><p></p><p>Intro</p><p><a href="https://example.com/files/open-house-map.pdf">event map (PDF)</a></p><p><a href="https://example.com/other.pdf">other (PDF)</a></p>',

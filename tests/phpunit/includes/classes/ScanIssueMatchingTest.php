@@ -246,10 +246,11 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 		$this->assertSame( $id, $this->assert_only_dismissed( '.fa-star' )['id'] );
 	}
 
-	/** Safety: when identical elements cannot be told apart, nothing is guessed. */
-	public function test_ambiguous_identical_elements_are_left_open() {
+	/** When identical elements cannot be told apart, the dismissal goes to the first one and the rest are open. */
+	public function test_identical_elements_that_cannot_be_told_apart_give_the_first_the_dismissal() {
 		$this->scan( [ $this->violation( '.fa-star' ) ] );
-		$this->dismiss( $this->rows()[0]['id'] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
 		$this->scan(
 			[
 				$this->violation( '.x > i', self::STAR, 'html > body > div:nth-child(7) > i' ),
@@ -257,7 +258,8 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 			]
 		);
 
-		$this->assertSame( [ '0', '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
+		$this->assertSame( $id, $this->assert_only_dismissed( '.x > i' )['id'] );
+		$this->assertCount( 2, $this->rows() );
 	}
 
 	/** Edge: MySQL's default collation must not treat selectors differing by case as one. */
@@ -743,5 +745,69 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $this->rows() );
 		$this->assertSame( esc_attr( $full ), $this->rows()[0]['object'] );
 		$this->assertSame( $saved ? '1' : '0', $this->rows()[0]['ignre'] );
+	}
+
+	/**
+	 * Saved paths and selectors, and the identical copy added next to the dismissed one.
+	 *
+	 * Axe numbers a step of a path only when the element has a sibling of the same type, so adding
+	 * a copy changes the dismissed element's path even though it has not moved.
+	 *
+	 * @return array
+	 */
+	public function provide_a_copy_added_next_to_a_lone_element() {
+		$old = [ 'i', 'html > body > main > div > i' ];
+
+		return [
+			'added after'  => [
+				$old,
+				[ [ '.beta > i', 'html > body > main > div:nth-child(1) > i' ], [ '.gamma > i', 'html > body > main > div:nth-child(2) > i' ] ],
+				'.beta > i',
+			],
+			'added before' => [
+				$old,
+				[ [ '.new > i', 'html > body > main > div:nth-child(1) > i' ], [ '.beta > i', 'html > body > main > div:nth-child(2) > i' ] ],
+				'.new > i',
+			],
+		];
+	}
+
+	/**
+	 * An identical copy added beside a dismissed element must not cost it the dismissal or its comment.
+	 *
+	 * @dataProvider provide_a_copy_added_next_to_a_lone_element
+	 *
+	 * @param array  $old      Selector and path saved with the dismissed element.
+	 * @param array  $next      Selector and path of each element in the next scan, in page order.
+	 * @param string $dismissed Selector that ends up dismissed.
+	 * @return void
+	 */
+	public function test_copy_added_beside_a_lone_element_keeps_the_dismissal( $old, $next, $dismissed ) {
+		$this->scan( [ $this->violation( $old[0], self::STAR, $old[1] ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$this->scan( array_map( fn( $found ) => $this->violation( $found[0], self::STAR, $found[1] ), $next ) );
+
+		$this->assertSame( $id, $this->assert_only_dismissed( $dismissed )['id'] );
+		$this->assertCount( 2, $this->rows() );
+	}
+
+	/** Without a new copy, an element that cannot be placed is not given a dismissal. */
+	public function test_no_extra_copy_means_no_guessing() {
+		$this->scan(
+			[
+				$this->violation( '.a', self::STAR, 'html > body > a' ),
+				$this->violation( '.b', self::STAR, 'html > body > b' ),
+			]
+		);
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan(
+			[
+				$this->violation( '.c', self::STAR, 'html > body > c' ),
+				$this->violation( '.d', self::STAR, 'html > body > d' ),
+			]
+		);
+
+		$this->assertSame( [ '0', '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
 	}
 }

@@ -333,9 +333,9 @@ class IssueMatcher {
 			}
 		}
 
-		// Last resort, for an element that has moved: only when there was one saved row with this
-		// markup and there is one finding with it. With more than one of either there is no telling
-		// which is which, even if the earlier passes have since paired some of them off.
+		// Last resorts, for an element that has moved. First, only when there was one saved row with this
+		// markup and there is one finding with it: with more of either there is no telling which is which,
+		// even if the earlier passes have since paired some of them off.
 		$group_rows     = [];
 		$group_findings = [];
 
@@ -354,6 +354,24 @@ class IssueMatcher {
 
 			if ( ! isset( $matches[ $row_indexes[0] ] ) && ! isset( $used[ $group_findings[ $group ][0] ] ) ) {
 				$matches[ $row_indexes[0] ] = $group_findings[ $group ][0];
+			}
+		}
+
+		// More identical elements than there were saved issues means copies were added, and nothing stored
+		// says which one a dismissal belongs to. It is the same markup and the same problem, so the first
+		// copy on the page keeps it and the others are open: the dismissal and its comment are not lost.
+		foreach ( $group_rows as $group => $row_indexes ) {
+			if ( count( $group_findings[ $group ] ?? [] ) <= count( $row_indexes ) ) {
+				continue;
+			}
+
+			$free = array_values( array_filter( $group_findings[ $group ], static fn( $finding_index ) => ! isset( $used[ $finding_index ] ) ) );
+
+			foreach ( $row_indexes as $row_index ) {
+				if ( ! isset( $matches[ $row_index ] ) && '1' === (string) $rows[ $row_index ]['ignre'] && $free ) {
+					$matches[ $row_index ]          = array_shift( $free );
+					$used[ $matches[ $row_index ] ] = true;
+				}
 			}
 		}
 
