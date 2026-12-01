@@ -47,7 +47,8 @@ class IssueMatcher {
 	 * @param array  $findings Findings, each with `rule`, `selector`, `ancestry`, `xpath`, `object` (raw outer HTML)
 	 *                         and optionally `approximate`.
 	 *
-	 * @return array Keys of the approximate findings that kept a saved issue, which should not be saved over it.
+	 * @return array Keys of the approximate findings that should not be saved: they kept a saved issue, or the
+	 *               same element is also described in this scan.
 	 *
 	 * @throws \RuntimeException When a saved issue cannot be moved. Nothing should be saved after that.
 	 */
@@ -66,19 +67,29 @@ class IssueMatcher {
 			ARRAY_A
 		);
 
-		if ( ! $rows ) {
-			return [];
-		}
-
 		$approximate = array_filter( $findings, static fn( $finding ) => ! empty( $finding['approximate'] ) );
 		$findings    = $this->prepare_findings( array_diff_key( $findings, $approximate ) );
-
-		$matches = $this->match( $rows, $findings );
-		$claimed = [];
+		$claimed     = [];
 
 		foreach ( $findings as $finding ) {
 			$claimed[ $finding['rule'] . "\n" . $finding['selector'] ] = true;
 		}
+
+		// Shortened markup must not be saved over the full markup of the same element.
+		$skip = [];
+
+		foreach ( $approximate as $key => $finding ) {
+			if ( isset( $claimed[ $finding['rule'] . "\n" . Insert_Rule_Data::sanitize_selector( $finding['selector'] ?? '' ) ] ) ) {
+				$skip[ $key ] = true;
+				unset( $approximate[ $key ] );
+			}
+		}
+
+		if ( ! $rows ) {
+			return $skip;
+		}
+
+		$matches = $this->match( $rows, $findings );
 
 		// An issue nobody has dismissed has no decision to protect, so it stays with its selector
 		// even when the markup there has changed.
@@ -110,7 +121,7 @@ class IssueMatcher {
 			}
 		}
 
-		$kept      = [];
+		$kept      = $skip;
 		$kept_rows = $this->keep_approximate( $rows, $matches, $claimed, $approximate );
 
 		foreach ( $rows as $row_index => $row ) {
@@ -173,8 +184,7 @@ class IssueMatcher {
 		foreach ( $approximate as $key => $finding ) {
 			$selector = Insert_Rule_Data::sanitize_selector( $finding['selector'] ?? '' );
 
-			// A described element at the same selector takes precedence.
-			if ( '' === $selector || isset( $claimed[ $finding['rule'] . "\n" . $selector ] ) ) {
+			if ( '' === $selector ) {
 				continue;
 			}
 
@@ -182,7 +192,13 @@ class IssueMatcher {
 				$forms = $this->saved_forms( $selector, $allow_aliases );
 
 				foreach ( $rows as $row_index => $row ) {
-					if ( ! isset( $matches[ $row_index ] ) && ! isset( $kept[ $row_index ] ) && $row['rule'] === $finding['rule'] && in_array( $row['selector'], $forms, true ) ) {
+					// A row whose own selector a described element now holds is not available, even when the
+					// vanished element reaches it through the older, altered form.
+					if ( isset( $matches[ $row_index ] ) || isset( $kept[ $row_index ] ) || isset( $claimed[ $row['rule'] . "\n" . $row['selector'] ] ) ) {
+						continue;
+					}
+
+					if ( $row['rule'] === $finding['rule'] && in_array( $row['selector'], $forms, true ) ) {
 						$kept[ $row_index ] = $key;
 						continue 3;
 					}

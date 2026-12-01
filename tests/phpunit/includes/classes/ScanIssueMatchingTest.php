@@ -695,4 +695,53 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 
 		$this->assertSame( [ '.a', '.b' ], wp_list_pluck( $this->rows(), 'selector' ) );
 	}
+
+	/** A vanished element must not keep, by an old selector form, a row another element now answers to. */
+	public function test_fallback_alias_does_not_hand_a_dismissal_to_a_replacement() {
+		$plain = 'a[href$="myfile.pdf"] > i';
+		$this->scan( [ $this->violation( $plain ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan(
+			[
+				$this->violation( $plain, self::TRASH ),
+				$this->fallback_violation( 'a[href$="my%20file.pdf"] > i', self::STAR ),
+			]
+		);
+
+		$this->assertNotContains( '1', wp_list_pluck( $this->rows(), 'ignre' ) );
+	}
+
+	/**
+	 * Whether the element already has a saved, dismissed issue when the scan reports it twice.
+	 *
+	 * @return array
+	 */
+	public function provide_saved_or_new() {
+		return [
+			'saved and dismissed' => [ true ],
+			'new'                 => [ false ],
+		];
+	}
+
+	/**
+	 * Shortened markup must not replace the full markup reported for the same element in the same scan.
+	 *
+	 * @dataProvider provide_saved_or_new
+	 *
+	 * @param bool $saved Whether it is saved and dismissed first.
+	 * @return void
+	 */
+	public function test_fallback_does_not_overwrite_the_described_element( $saved ) {
+		$full = '<div class="box"><p>A long paragraph</p></div>';
+		if ( $saved ) {
+			$this->scan( [ $this->violation( '.box', $full ) ] );
+			$this->dismiss( $this->rows()[0]['id'] );
+		}
+
+		$this->scan( [ $this->violation( '.box', $full ), $this->fallback_violation( '.box', '<div class="box">' ) ] );
+
+		$this->assertCount( 1, $this->rows() );
+		$this->assertSame( esc_attr( $full ), $this->rows()[0]['object'] );
+		$this->assertSame( $saved ? '1' : '0', $this->rows()[0]['ignre'] );
+	}
 }
