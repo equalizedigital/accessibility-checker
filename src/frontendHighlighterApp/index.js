@@ -9,7 +9,7 @@ import { saveFixSettings } from '../common/saveFixSettingsRest';
 import { fillFixesModal, fixSettingsModalInit, openFixesModal } from './fixesModal';
 import { getLandmarkType as getLandmarkTypeUtil } from './getLandmarkType';
 import { setupElementorSaveListener } from './setupElementorSaveListener';
-import { getElementForSavedSelector } from '../pageScanner/helpers/getElementForSelector';
+import { compareElementOrder, getElementForSavedSelector } from '../pageScanner/helpers/getElementForSelector';
 import { buildDescriptionTitle } from './descriptionTitle';
 import { applyDismissToIssues, buildDismissMarkup, DISMISS_COMMENT_ID, isIssueGloballyDismissed, requestDismiss } from './dismissIssue';
 
@@ -969,39 +969,16 @@ class AccessibilityCheckerHighlight {
 					}
 				}.bind( this ) );
 
-				// Sort issues by DOM order using native compareDocumentPosition
+				// Sort issues by page order, including inside shadow DOM. Unfound ones go last.
 				this.issues.sort( ( a, b ) => {
-					// If elements weren't found, push to end
-					if ( ! a.element && b.element ) {
-						return 1;
-					}
-					if ( a.element && ! b.element ) {
-						return -1;
-					}
-					if ( ! a.element && ! b.element ) {
-						return 0;
+					const order = compareElementOrder( a.element ?? null, b.element ?? null );
+
+					if ( order !== 0 || ! a.element ) {
+						return order;
 					}
 
-					// Use DOM compareDocumentPosition for accurate ordering
-					const position = a.element.compareDocumentPosition( b.element );
-
-					// DOCUMENT_POSITION_FOLLOWING (4) means b comes after a in DOM
-					// eslint-disable-next-line no-bitwise
-					if ( position & Node.DOCUMENT_POSITION_FOLLOWING ) {
-						return -1;
-					}
-					// DOCUMENT_POSITION_PRECEDING (2) means b comes before a in DOM
-					// eslint-disable-next-line no-bitwise
-					if ( position & Node.DOCUMENT_POSITION_PRECEDING ) {
-						return 1;
-					}
-
-					// Elements are the same (or in different documents)
-					// When elements are the same, sort by issue ID for consistent ordering
-					// This ensures multiple issues on the same element appear in predictable order
-					const idA = parseInt( a.id, 10 );
-					const idB = parseInt( b.id, 10 );
-					return idA - idB;
+					// Several issues on one element: sort by issue ID so the order is predictable.
+					return parseInt( a.id, 10 ) - parseInt( b.id, 10 );
 				} );
 
 				// Update tooltip aria-labels to reflect sorted order

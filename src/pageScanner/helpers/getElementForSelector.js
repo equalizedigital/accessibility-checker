@@ -42,13 +42,19 @@ export function getElementForSavedSelector( saved ) {
 }
 
 /**
- * The parent of an element, carrying on out of a shadow root to its host.
+ * The element in the document tree that holds an element: itself, or its outermost shadow host.
  *
  * @param {Element} element The element.
- * @return {Element|null} The parent, or null at the top of the document.
+ * @return {Element} An element that document.querySelector() can reach.
  */
-export function getParentAcrossShadow( element ) {
-	return element.parentElement ?? element.getRootNode().host ?? null;
+export function getDocumentTreeElement( element ) {
+	let current = element;
+
+	while ( current.getRootNode().host ) {
+		current = current.getRootNode().host;
+	}
+
+	return current;
 }
 
 /**

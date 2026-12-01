@@ -7,8 +7,8 @@
 import {
 	compareElementOrder,
 	getElementForSavedSelector,
+	getDocumentTreeElement,
 	getElementForSelector,
-	getParentAcrossShadow,
 } from '../../../../src/pageScanner/helpers/getElementForSelector';
 
 describe( 'getElementForSelector', () => {
@@ -60,13 +60,14 @@ describe( 'saved selectors, parents and order across shadow DOM', () => {
 		expect( getElementForSavedSelector( 'x-a >>> .gone' ) ).toBeNull();
 	} );
 
-	test( 'walks out of a shadow root to the landmark around its host', () => {
-		const tags = [];
-		for ( let el = inFirst; el && el !== document.body; el = getParentAcrossShadow( el ) ) {
-			tags.push( el.tagName );
-		}
+	test( 'gives the outermost host for an element in shadow DOM, and others unchanged', () => {
+		const paragraph = document.querySelector( 'p' );
+		inFirst.parentElement.innerHTML = '<nav><x-c></x-c></nav>';
+		const nestedHost = getElementForSavedSelector( 'x-a >>> x-c' );
+		nestedHost.attachShadow( { mode: 'open' } ).innerHTML = '<i></i>';
 
-		expect( tags ).toEqual( [ 'I', 'DIV', 'X-A', 'MAIN' ] );
+		expect( getDocumentTreeElement( nestedHost.shadowRoot.querySelector( 'i' ) ).tagName ).toBe( 'X-A' );
+		expect( getDocumentTreeElement( paragraph ) ).toBe( paragraph );
 	} );
 
 	test( 'orders elements across shadow roots, with missing ones last', () => {

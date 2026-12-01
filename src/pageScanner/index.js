@@ -8,7 +8,7 @@ import imgAnimated from './rules/img-animated';
 import { preScanAnimatedImages } from './checks/img-animated-check';
 import { getPageDensity } from './helpers/density';
 import { hideOverlaysDuringScan } from './helpers/hideOverlaysDuringScan';
-import { compareElementOrder, getElementForSelector, getParentAcrossShadow } from './helpers/getElementForSelector';
+import { compareElementOrder, getDocumentTreeElement, getElementForSelector } from './helpers/getElementForSelector';
 
 const SCAN_TIMEOUT_IN_SECONDS = 30;
 
@@ -37,7 +37,9 @@ function getLandmarkForSelector( selector ) {
 	if ( ! el ) {
 		return { type: null, selector: null };
 	}
-	let current = el;
+	// A landmark inside shadow DOM has no selector the highlighter could use later, so look for
+	// one from the shadow host outwards.
+	let current = getDocumentTreeElement( el );
 	while ( current && current !== document.body ) {
 		// Check unconditional landmark tags
 		if ( LANDMARK_TAGS.includes( current.tagName ) ) {
@@ -70,7 +72,7 @@ function getLandmarkForSelector( selector ) {
 			}
 		}
 
-		current = getParentAcrossShadow( current );
+		current = current.parentElement;
 	}
 	return { type: null, selector: null };
 }
