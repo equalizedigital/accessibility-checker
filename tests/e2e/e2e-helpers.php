@@ -43,6 +43,22 @@ add_action(
 	function () {
 		register_rest_route(
 			'edac-e2e/v1',
+			'/issues/(?P<id>\d+)',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => function () {
+					return current_user_can( 'manage_options' );
+				},
+				'callback'            => function ( $request ) {
+					global $wpdb;
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Test-only read of the plugin's table.
+					return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE postid = %d ORDER BY id', $wpdb->prefix . 'accessibility_checker', $request['id'] ), ARRAY_A );
+				},
+			]
+		);
+
+		register_rest_route(
+			'edac-e2e/v1',
 			'/reset-opt-in',
 			[
 				'methods'             => 'POST',

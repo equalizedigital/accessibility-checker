@@ -1,0 +1,142 @@
+/**
+ * Dismissals stay with their element across rescans made by the real scanner in a real editor.
+ *
+ * Each case saves a page, lets the block editor scan it, dismisses an issue, changes the page and
+ * lets it scan again. The unit tests cover the matching rules with hand-written scan results;
+ * these cover the selectors and markup that axe actually reports.
+ */
+const { test, expect } = require( '@playwright/test' );
+const {
+	createPage,
+	deletePage,
+	getRestNonce,
+	openBlockEditor,
+	trackScanSaveEvents,
+	waitForScanSaveEvents,
+} = require( './helpers' );
+
+const html = ( markup ) => `<!-- wp:html -->${ markup }<!-- /wp:html -->`;
+
+/**
+ * Call a REST route as the logged-in admin.
+ *
+ * @param {Object} page   Playwright page.
+ * @param {string} route  Route below /wp-json.
+ * @param {Object} [body] Body to POST. Omit to GET.
+ * @return {Promise<*>} Response data.
+ */
+async function rest( page, route, body ) {
+	const nonce = await getRestNonce( page );
+	const result = await page.evaluate( async ( args ) => {
+		const res = await fetch( `/wp-json${ args.route }`, {
+			method: args.body ? 'POST' : 'GET',
+			headers: { 'X-WP-Nonce': args.nonce, 'Content-Type': 'application/json' },
+			body: args.body ? JSON.stringify( args.body ) : undefined,
+		} );
+		return { ok: res.ok, status: res.status, data: await res.json() };
+	}, { route, body, nonce } );
+
+	expect( result.ok, `${ route } returned ${ result.status }` ).toBe( true );
+	return result.data;
+}
+
+/**
+ * Scan a page in the block editor and return its saved issues for one rule.
+ *
+ * @param {Object} page   Playwright page.
+ * @param {number} postId Post id.
+ * @param {string} rule   Rule slug.
+ * @return {Promise<Array>} Issue rows.
+ */
+async function scan( page, postId, rule ) {
+	await openBlockEditor( page, postId );
+	await waitForScanSaveEvents( page );
+	const rows = await rest( page, `/edac-e2e/v1/issues/${ postId }` );
+	return rows.filter( ( row ) => row.rule === rule );
+}
+
+const dismiss = ( page, id ) => rest( page, `/accessibility-checker/v1/dismiss-issue/${ id }`, {
+	action: 'dismiss',
+	reason: 'false_positive',
+	comment: 'e2e reviewed',
+} );
+
+const dismissed = ( rows ) => rows.filter( ( row ) => row.ignre === '1' );
+
+const CASES = [
+	{
+		name: 'a second identical icon changes the original selector',
+		rule: 'aria_hidden',
+		before: '<div class="alpha"><i class="fa fa-check" aria-hidden="true"></i></div><div class="beta"><i class="fa fa-star" aria-hidden="true"></i></div>',
+		pick: 'fa-star',
+		after: '<div class="alpha"><i class="fa fa-check" aria-hidden="true"></i></div><div class="beta"><i class="fa fa-star" aria-hidden="true"></i></div><div class="gamma"><i class="fa fa-star" aria-hidden="true"></i></div>',
+		keptOn: /beta/,
+	},
+	{
+		name: 'content is removed above a PDF link (PRO-1437)',
+		rule: 'link_pdf',
+		before: '<h3></h3><p></p><p>Intro</p><p><a href="https://example.com/files/open-house-map.pdf">event map (PDF)</a></p><p><a href="https://example.com/other.pdf">other (PDF)</a></p>',
+		pick: 'open-house-map',
+		after: '<p>Intro</p><p><a href="https://example.com/files/open-house-map.pdf">event map (PDF)</a></p><p><a href="https://example.com/other.pdf">other (PDF)</a></p>',
+		keptOn: /open-house-map/,
+	},
+	{
+		name: 'the selector holds percent encoded characters',
+		rule: 'link_pdf',
+		before: '<p><a href="/my%20file.pdf">mine</a></p><p><a href="/other.pdf">other</a></p>',
+		pick: 'mine',
+		after: '<p><a href="/my%20file.pdf">mine</a></p><p><a href="/other.pdf">other</a></p><p>More</p>',
+		keptOn: /my%20file/,
+	},
+	{
+		name: 'a different element takes the dismissed element place',
+		rule: 'aria_hidden',
+		before: '<div class="slot"><i class="fa fa-star" aria-hidden="true"></i></div>',
+		pick: 'fa-star',
+		after: '<div class="slot"><i class="fa fa-trash" aria-hidden="true"></i></div>',
+		keptOn: null,
+	},
+	{
+		name: 'the element is inside shadow DOM',
+		rule: 'aria_hidden',
+		before: '<div><template shadowrootmode="open"><div><i class="one" aria-hidden="true"></i></div><div><i class="two" aria-hidden="true"></i></div></template></div>',
+		pick: 'two',
+		after: '<div><template shadowrootmode="open"><div><i class="one" aria-hidden="true"></i></div><div><i class="two" aria-hidden="true"></i></div></template></div><p>More</p>',
+		keptOn: />>>.*two/,
+	},
+];
+
+test.describe( 'dismissals across rescans', () => {
+	for ( const scenario of CASES ) {
+		test( scenario.name, async ( { page } ) => {
+			await trackScanSaveEvents( page );
+			const fixture = await createPage( page, { title: scenario.name, content: html( scenario.before ) } );
+
+			try {
+				const first = await scan( page, fixture.id, scenario.rule );
+				const target = first.find( ( row ) => row.object.includes( scenario.pick ) );
+				expect( target, JSON.stringify( first ) ).toBeTruthy();
+				await dismiss( page, target.id );
+
+				// Control: nothing changed, so the same row stays dismissed.
+				const unchanged = await scan( page, fixture.id, scenario.rule );
+				expect( dismissed( unchanged ).map( ( row ) => row.id ) ).toEqual( [ target.id ] );
+
+				await rest( page, `/wp/v2/pages/${ fixture.id }`, { content: html( scenario.after ) } );
+				const rows = await scan( page, fixture.id, scenario.rule );
+
+				if ( scenario.keptOn ) {
+					expect( dismissed( rows ), JSON.stringify( rows ) ).toHaveLength( 1 );
+					expect( dismissed( rows )[ 0 ].id ).toBe( target.id );
+					expect( `${ dismissed( rows )[ 0 ].selector } ${ dismissed( rows )[ 0 ].object }` ).toMatch( scenario.keptOn );
+					expect( dismissed( rows )[ 0 ].ignre_comment ).toBe( 'e2e reviewed' );
+				} else {
+					expect( dismissed( rows ), JSON.stringify( rows ) ).toHaveLength( 0 );
+					expect( rows ).toHaveLength( 1 );
+				}
+			} finally {
+				await deletePage( page, fixture.id );
+			}
+		} );
+	}
+} );
