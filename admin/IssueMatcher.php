@@ -29,6 +29,13 @@ class IssueMatcher {
 	private $signature_patterns;
 
 	/**
+	 * Cached result of the region rules filter.
+	 *
+	 * @var array|null
+	 */
+	private $region_rules;
+
+	/**
 	 * Move saved issues to the selectors their elements have in this scan.
 	 *
 	 * @since x.x.x
@@ -355,16 +362,18 @@ class IssueMatcher {
 			$html = preg_replace( $pattern, $replacement, $html ) ?? $html;
 		}
 
-		/**
-		 * Filters the rules that flag a region whose contents are expected to change.
-		 *
-		 * @since x.x.x
-		 *
-		 * @param array $rules Rule slugs.
-		 */
-		$region_rules = (array) apply_filters( 'edac_issue_region_rules', [ 'missing_headings', 'slider_present', 'video_present', 'missing_table_header', 'aria_broken_reference' ] );
+		if ( null === $this->region_rules ) {
+			/**
+			 * Filters the rules that flag a region whose contents are expected to change.
+			 *
+			 * @since x.x.x
+			 *
+			 * @param array $rules Rule slugs.
+			 */
+			$this->region_rules = (array) apply_filters( 'edac_issue_region_rules', [ 'missing_headings', 'slider_present', 'video_present', 'missing_table_header', 'aria_broken_reference' ] );
+		}
 
-		if ( in_array( $rule, $region_rules, true ) ) {
+		if ( in_array( $rule, $this->region_rules, true ) ) {
 			return $this->region_signature( $rule, $html );
 		}
 
