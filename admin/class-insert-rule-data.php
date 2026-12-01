@@ -60,9 +60,9 @@ class Insert_Rule_Data {
 			'type'              => $post->post_type,
 			'landmark'          => $landmark,
 			'landmark_selector' => $landmark_selector,
-			'selector'          => $selectors['selector'][0] ?? null,
-			'ancestry'          => $selectors['ancestry'][0] ?? null,
-			'xpath'             => $selectors['xpath'][0] ?? null,
+			'selector'          => self::sanitize_selector( $selectors['selector'][0] ?? null ),
+			'ancestry'          => self::sanitize_selector( $selectors['ancestry'][0] ?? null ),
+			'xpath'             => self::sanitize_selector( $selectors['xpath'][0] ?? null ),
 			'rule'              => $rule,
 			'ruletype'          => $ruletype,
 			'object'            => esc_attr( $rule_obj ),
@@ -154,9 +154,9 @@ class Insert_Rule_Data {
 				'type'              => sanitize_text_field( $rule_data['type'] ),
 				'landmark'          => isset( $rule_data['landmark'] ) ? sanitize_text_field( $rule_data['landmark'] ) : null,
 				'landmark_selector' => isset( $rule_data['landmark_selector'] ) ? sanitize_text_field( $rule_data['landmark_selector'] ) : null,
-				'selector'          => sanitize_text_field( $rule_data['selector'] ?? '' ),
-				'ancestry'          => sanitize_text_field( $rule_data['ancestry'] ?? '' ),
-				'xpath'             => sanitize_text_field( $rule_data['xpath'] ?? '' ),
+				'selector'          => self::sanitize_selector( $rule_data['selector'] ?? '' ),
+				'ancestry'          => self::sanitize_selector( $rule_data['ancestry'] ?? '' ),
+				'xpath'             => self::sanitize_selector( $rule_data['xpath'] ?? '' ),
 				'rule'              => sanitize_text_field( $rule_data['rule'] ),
 				'ruletype'          => sanitize_text_field( $rule_data['ruletype'] ),
 				'object'            => esc_attr( $rule_data['object'] ),
@@ -191,5 +191,29 @@ class Insert_Rule_Data {
 			// Return insert id or error.
 			return $wpdb->insert_id;
 		}
+	}
+
+	/**
+	 * Clean a selector, ancestry or XPath without changing what it points at.
+	 *
+	 * These strings are what a rescan uses to find the same issue again, and what the front-end
+	 * highlighter uses to find the element, so sanitize_text_field() is not suitable: it removes
+	 * percent-encoded characters, collapses whitespace and encodes "<". The value is only ever
+	 * written through prepared statements and must be escaped by whatever outputs it.
+	 *
+	 * @since x.x.x
+	 *
+	 * @param mixed $selector The value reported by the scanner.
+	 *
+	 * @return string
+	 */
+	public static function sanitize_selector( $selector ): string {
+		if ( ! is_string( $selector ) ) {
+			return '';
+		}
+
+		$selector = wp_check_invalid_utf8( $selector );
+
+		return trim( (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $selector ) );
 	}
 }
