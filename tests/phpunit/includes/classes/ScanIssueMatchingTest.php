@@ -547,4 +547,75 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 		$this->assertSame( '1', $this->rows()[0]['ignre_global'] );
 		$this->assertSame( '1', $this->rows()[0]['ignre'] );
 	}
+
+	/**
+	 * Save a scan in which one of the row relocations fails.
+	 *
+	 * @param array $violations Violations.
+	 * @param int   $failing    Which relocation fails, counting from 1.
+	 * @return void
+	 */
+	private function scan_failing_relocation( array $violations, $failing ) {
+		global $wpdb;
+		$seen  = 0;
+		$break = static function ( $query ) use ( &$seen, $failing ) {
+			if ( preg_match( '/^UPDATE `?\w*accessibility_checker`? SET `selector`/', $query ) && ++$seen === $failing ) {
+				return 'SELECT * FROM edac_no_such_table';
+			}
+			return $query;
+		};
+		add_filter( 'query', $break );
+		$suppress = $wpdb->suppress_errors( true );
+		$request  = new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . $this->post_id );
+		$request->set_header( 'content-type', 'application/json' );
+		$request->set_body( wp_json_encode( [ 'violations' => $violations ] ) );
+		$status = rest_get_server()->dispatch( $request )->get_status();
+		$wpdb->suppress_errors( $suppress );
+		remove_filter( 'query', $break );
+
+		$this->assertSame( 500, $status );
+		$this->assertGreaterThanOrEqual( $failing, $seen );
+	}
+
+	/**
+	 * Scans where two rows both move: first the elements, then what the next scan reports.
+	 *
+	 * @return array
+	 */
+	public function provide_partial_relocations() {
+		$one = 'html > body > one';
+		$two = 'html > body > two';
+
+		return [
+			'different elements swap selectors' => [ [ '.a', self::STAR, $one ], [ '.b', self::TRASH, $two ], [ '.b', self::STAR, $one ], [ '.a', self::TRASH, $two ] ],
+			'identical elements both renamed'   => [ [ '.a', self::STAR, $one ], [ '.b', self::STAR, $two ], [ '.x', self::STAR, $one ], [ '.y', self::STAR, $two ] ],
+			'each takes over the next name'     => [ [ '.a', self::STAR, $one ], [ '.b', self::TRASH, $two ], [ '.b', self::STAR, $one ], [ '.c', self::TRASH, $two ] ],
+		];
+	}
+
+	/**
+	 * After one relocation succeeds and the next fails, a retry still finds the right element.
+	 *
+	 * @dataProvider provide_partial_relocations
+	 *
+	 * @param array $first_old  Dismissed element in the first scan.
+	 * @param array $second_old Open element in the first scan.
+	 * @param array $first_new  The dismissed element in the next scan.
+	 * @param array $second_new The open element in the next scan.
+	 * @return void
+	 */
+	public function test_retry_after_partial_relocation( $first_old, $second_old, $first_new, $second_new ) {
+		$this->scan( [ $this->violation( ...$first_old ), $this->violation( ...$second_old ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$next = [ $this->violation( ...$first_new ), $this->violation( ...$second_new ) ];
+
+		$this->scan_failing_relocation( $next, 2 );
+		$this->scan( $next );
+
+		$row = $this->assert_only_dismissed( $first_new[0] );
+		$this->assertSame( $id, $row['id'] );
+		$this->assertSame( $first_new[2], $row['ancestry'] );
+		$this->assertCount( 2, $this->rows() );
+	}
 }
