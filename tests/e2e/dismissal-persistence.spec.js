@@ -140,3 +140,35 @@ test.describe( 'dismissals across rescans', () => {
 		} );
 	}
 } );
+
+test( 'the highlighter selects and deselects an element inside shadow DOM', async ( { page } ) => {
+	await trackScanSaveEvents( page );
+	const fixture = await createPage( page, {
+		title: 'Shadow highlighter',
+		content: html( '<div id="host"><template shadowrootmode="open"><div><i class="two" aria-hidden="true"></i></div></template></div><div><i class="light" aria-hidden="true"></i></div>' ),
+	} );
+
+	try {
+		const rows = await scan( page, fixture.id, 'aria_hidden' );
+		const shadow = rows.find( ( row ) => row.selector.includes( ' >>> ' ) );
+		const light = rows.find( ( row ) => row.object.includes( 'light' ) );
+		expect( shadow && light, JSON.stringify( rows ) ).toBeTruthy();
+
+		await page.goto( fixture.link, { waitUntil: 'load' } );
+		await page.locator( '#edac-highlight-panel-toggle' ).click();
+
+		// Playwright's CSS locators reach into open shadow roots.
+		const inShadow = page.locator( '#host i.two' );
+		const marker = ( row ) => page.locator( `.edac-highlight-btn[data-id="${ row.id }"]` );
+
+		// The markers are small and can sit under the panel, so click them from script.
+		await marker( shadow ).dispatchEvent( 'click' );
+		await expect( inShadow ).toHaveClass( /edac-highlight-element-selected/ );
+
+		await marker( light ).dispatchEvent( 'click' );
+		await expect( page.locator( 'i.light' ) ).toHaveClass( /edac-highlight-element-selected/ );
+		await expect( inShadow ).not.toHaveClass( /edac-highlight-element-selected/ );
+	} finally {
+		await deletePage( page, fixture.id );
+	}
+} );

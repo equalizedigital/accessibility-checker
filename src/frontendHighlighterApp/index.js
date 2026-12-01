@@ -1138,7 +1138,13 @@ class AccessibilityCheckerHighlight {
 			selectedButton.classList.remove( 'edac-highlight-btn-selected' );
 		} );
 		//remove selected class from previously selected elements
-		const selectedElements = document.querySelectorAll( '.edac-highlight-element-selected' );
+		// document queries do not look inside shadow DOM, so add the elements found for issues.
+		const selectedElements = new Set( document.querySelectorAll( '.edac-highlight-element-selected' ) );
+		( this.issues ?? [] ).forEach( ( { element } ) => {
+			if ( element?.classList.contains( 'edac-highlight-element-selected' ) ) {
+				selectedElements.add( element );
+			}
+		} );
 		selectedElements.forEach( ( selectedElement ) => {
 			selectedElement.classList.remove(
 				'edac-highlight-element-selected',
