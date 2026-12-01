@@ -259,26 +259,27 @@ class IssueMatcher {
 			}
 		}
 
-		// Last resort, for an element that has moved: only when it is the one row and the one finding
-		// left with this markup. With more than one of either there is no telling which is which.
-		$free_rows     = [];
-		$free_findings = [];
+		// Last resort, for an element that has moved: only when there was one saved row with this
+		// markup and there is one finding with it. With more than one of either there is no telling
+		// which is which, even if the earlier passes have since paired some of them off.
+		$group_rows     = [];
+		$group_findings = [];
 
 		foreach ( $groups as $row_index => $group ) {
-			if ( ! isset( $matches[ $row_index ] ) ) {
-				$free_rows[ $group ][] = $row_index;
-			}
+			$group_rows[ $group ][] = $row_index;
 		}
 
 		foreach ( $findings as $finding_index => $finding ) {
-			if ( ! isset( $used[ $finding_index ] ) ) {
-				$free_findings[ $finding['rule'] . "\n" . $finding['signature'] ][] = $finding_index;
-			}
+			$group_findings[ $finding['rule'] . "\n" . $finding['signature'] ][] = $finding_index;
 		}
 
-		foreach ( $free_rows as $group => $row_indexes ) {
-			if ( 1 === count( $row_indexes ) && 1 === count( $free_findings[ $group ] ?? [] ) ) {
-				$matches[ $row_indexes[0] ] = $free_findings[ $group ][0];
+		foreach ( $group_rows as $group => $row_indexes ) {
+			if ( 1 !== count( $row_indexes ) || 1 !== count( $group_findings[ $group ] ?? [] ) ) {
+				continue;
+			}
+
+			if ( ! isset( $matches[ $row_indexes[0] ] ) && ! isset( $used[ $group_findings[ $group ][0] ] ) ) {
+				$matches[ $row_indexes[0] ] = $group_findings[ $group ][0];
 			}
 		}
 
