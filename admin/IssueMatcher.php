@@ -101,7 +101,8 @@ class IssueMatcher {
 			} elseif ( isset( $claimed[ $row['rule'] . "\n" . $row['selector'] ] ) ) {
 				// Its element is gone but something else now answers to its selector. Take the
 				// selector away so that element cannot pick up this row or its dismissal.
-				$selector = 'stale-id-' . $row['id'];
+				// Control characters are stripped from every finding, so none can ever equal this.
+				$selector = "\x01stale-id-" . $row['id'];
 			} else {
 				$selector = $row['selector'];
 			}
