@@ -380,4 +380,88 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 
 		$this->assertSame( [ '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
 	}
+
+	/** A retired row must not be reachable by any selector a scan can report. */
+	public function test_retired_row_cannot_be_claimed_by_a_finding() {
+		$this->scan( [ $this->violation( '.slot' ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+
+		$this->scan(
+			[
+				$this->violation( '.slot', self::TRASH ),
+				$this->violation( 'stale-id-' . $id, '<b></b>' ),
+			]
+		);
+
+		$this->assertSame( [ '0', '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
+		$this->assertNotContains( $id, wp_list_pluck( $this->rows(), 'id' ) );
+	}
+
+	/** If a saved row cannot be moved, nothing is saved over it. */
+	public function test_failed_relocation_stops_the_save() {
+		$this->scan( [ $this->violation( '.slot' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$before = $this->rows();
+
+		$break = static function ( $query ) {
+			return preg_match( '/^UPDATE `?\w*accessibility_checker`? SET `selector`/', $query ) ? 'SELECT * FROM edac_no_such_table' : $query;
+		};
+		add_filter( 'query', $break );
+		global $wpdb;
+		$suppress = $wpdb->suppress_errors( true );
+		$request  = new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . $this->post_id );
+		$request->set_header( 'content-type', 'application/json' );
+		$request->set_body( wp_json_encode( [ 'violations' => [ $this->violation( '.slot', self::TRASH ) ] ] ) );
+		$response = rest_get_server()->dispatch( $request );
+		$wpdb->suppress_errors( $suppress );
+		remove_filter( 'query', $break );
+
+		$this->assertSame( 500, $response->get_status() );
+		$this->assertCount( 1, $this->rows() );
+		$this->assertSame( $before[0]['object'], $this->rows()[0]['object'] );
+		$this->assertSame( '1', $this->rows()[0]['ignre'] );
+	}
+
+	/** An exact selector wins over one that only matches after the old sanitising. */
+	public function test_exact_selector_is_preferred_over_a_sanitised_alias() {
+		$this->scan( [ $this->violation( 'a[href$="myfile.pdf"] > i' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan(
+			[
+				$this->violation( 'a[href$="my%20file.pdf"] > i', self::STAR, 'html > body > x1' ),
+				$this->violation( 'a[href$="myfile.pdf"] > i', self::STAR, 'html > body > x2' ),
+			]
+		);
+
+		$this->assert_only_dismissed( 'a[href$="myfile.pdf"] > i' );
+	}
+
+	/** One of several identical elements disappearing must not hand its dismissal to a new one. */
+	public function test_removed_dismissed_copy_does_not_pass_to_a_new_copy() {
+		$this->scan(
+			[
+				$this->violation( '.a', self::STAR, 'html > body > a' ),
+				$this->violation( '.b', self::STAR, 'html > body > b' ),
+			]
+		);
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan(
+			[
+				$this->violation( '.b', self::STAR, 'html > body > b' ),
+				$this->violation( '.c', self::STAR, 'html > body > c' ),
+			]
+		);
+
+		$this->assertSame( [ '0', '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
+	}
+
+	/** Lazy loading words in a URL are part of the element. */
+	public function test_lazy_loading_words_in_a_source_are_not_ignored() {
+		$this->scan( [ $this->violation( '.hero', '<img class="hero" src="/lazyloading.png">' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( [ $this->violation( '.hero', '<img class="hero" src="/lazyloaded.png">' ) ] );
+
+		$this->assertSame( [ '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
+	}
 }
