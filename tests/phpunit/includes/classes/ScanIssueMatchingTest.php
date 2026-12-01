@@ -326,4 +326,40 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 
 		$this->assertSame( [ '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
 	}
+
+	/** An open issue keeps its row when its element is edited in place. */
+	public function test_open_issue_keeps_its_row_when_the_element_is_edited() {
+		$this->scan( [ $this->violation( '.box', '<p>One</p>' ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->scan( [ $this->violation( '.box', '<p>Two</p>' ) ] );
+
+		$this->assertSame( [ $id ], wp_list_pluck( $this->rows(), 'id' ) );
+	}
+
+	/** A dismissed element that is edited needs reviewing again. */
+	public function test_dismissed_issue_reopens_when_the_element_is_edited() {
+		$this->scan( [ $this->violation( '.box', '<p>One</p>' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( [ $this->violation( '.box', '<p>Two</p>' ) ] );
+
+		$this->assertSame( [ '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
+	}
+
+	/**
+	 * Known limitation: identical markup inserted at exactly the dismissed element's old place
+	 * cannot be told apart from it, so the place wins. The other copy is still reported as open.
+	 */
+	public function test_identical_element_inserted_at_the_same_place_takes_the_dismissal() {
+		$this->scan( [ $this->violation( '.fa-star', self::STAR, 'html > body > div:nth-child(1) > i' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan(
+			[
+				$this->violation( '.new > i', self::STAR, 'html > body > div:nth-child(1) > i' ),
+				$this->violation( '.old > i', self::STAR, 'html > body > div:nth-child(2) > i' ),
+			]
+		);
+
+		$this->assert_only_dismissed( '.new > i' );
+		$this->assertCount( 2, $this->rows() );
+	}
 }

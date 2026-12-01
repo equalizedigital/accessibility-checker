@@ -52,9 +52,40 @@ class IssueMatcher {
 
 		$findings = $this->prepare_findings( $findings );
 
-		foreach ( $this->match( $rows, $findings ) as $row_index => $finding_index ) {
-			$row      = $rows[ $row_index ];
-			$selector = $findings[ $finding_index ]['selector'];
+		$matches = $this->match( $rows, $findings );
+		$claimed = [];
+
+		foreach ( $findings as $finding ) {
+			$claimed[ $finding['rule'] . "\n" . $finding['selector'] ] = true;
+		}
+
+		// An issue nobody has dismissed has no decision to protect, so it stays with its selector
+		// even when the markup there has changed.
+		$used = array_flip( $matches );
+		foreach ( $rows as $row_index => $row ) {
+			if ( isset( $matches[ $row_index ] ) || '1' === (string) $row['ignre'] ) {
+				continue;
+			}
+
+			foreach ( $findings as $finding_index => $finding ) {
+				if ( ! isset( $used[ $finding_index ] ) && $row['rule'] === $finding['rule'] && $this->is_same_value( $row['selector'], $finding['selector'] ) ) {
+					$matches[ $row_index ]  = $finding_index;
+					$used[ $finding_index ] = true;
+					break;
+				}
+			}
+		}
+
+		foreach ( $rows as $row_index => $row ) {
+			if ( isset( $matches[ $row_index ] ) ) {
+				$selector = $findings[ $matches[ $row_index ] ]['selector'];
+			} elseif ( isset( $claimed[ $row['rule'] . "\n" . $row['selector'] ] ) ) {
+				// Its element is gone but something else now answers to its selector. Take the
+				// selector away so that element cannot pick up this row or its dismissal.
+				$selector = 'stale-id-' . $row['id'];
+			} else {
+				continue;
+			}
 
 			if ( $row['selector'] === $selector ) {
 				continue;
@@ -195,11 +226,39 @@ class IssueMatcher {
 	/**
 	 * What identifies an element's markup.
 	 *
+	 * Values that WordPress and other tools generate afresh are removed, so that they do not
+	 * make an unchanged element look like a new one.
+	 *
 	 * @param string $stored_object The element HTML, escaped as it is saved.
 	 *
 	 * @return string
 	 */
 	private function signature( string $stored_object ): string {
-		return trim( (string) preg_replace( '/\s+/', ' ', $stored_object ) );
+		$html     = html_entity_decode( $stored_object, ENT_QUOTES | ENT_HTML5 );
+		$patterns = [
+			// Block layout and element style classes, which end in a hash or counter.
+			'/\b(wp-container-[a-z0-9-]*?is-layout|wp-container|wp-elements)-[0-9a-f]+\b/' => '$1',
+			// Nonces in hidden fields, data attributes and query strings.
+			'/(name=["\'][^"\']*nonce[^"\']*["\'][^>]*?value=["\'])[0-9a-f]{10}(?=["\'])/i' => '$1',
+			'/(nonce[a-z_-]*=["\']?)[0-9a-f]{10}\b/i' => '$1',
+			// Asset version query arguments.
+			'/([?&]ver=)[^"\'&\s>]+/'                 => '$1',
+			'/\s+/'                                   => ' ',
+		];
+
+		/**
+		 * Filters the patterns removed from element HTML before two scans of it are compared.
+		 *
+		 * @since x.x.x
+		 *
+		 * @param array $patterns Replacements keyed by regular expression.
+		 */
+		$patterns = (array) apply_filters( 'edac_issue_signature_patterns', $patterns );
+
+		foreach ( $patterns as $pattern => $replacement ) {
+			$html = preg_replace( $pattern, $replacement, $html ) ?? $html;
+		}
+
+		return trim( $html );
 	}
 }
