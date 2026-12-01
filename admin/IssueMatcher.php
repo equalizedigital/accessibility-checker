@@ -70,27 +70,30 @@ class IssueMatcher {
 
 		// An issue nobody has dismissed has no decision to protect, so it stays with its selector
 		// even when the markup there has changed.
-		$used        = array_flip( $matches );
-		$by_selector = [];
+		$used = array_flip( $matches );
 
-		foreach ( $findings as $finding_index => $finding ) {
-			if ( ! isset( $used[ $finding_index ] ) ) {
-				foreach ( $this->saved_forms( $finding['selector'] ) as $selector ) {
-					$by_selector[ $finding['rule'] . "\n" . $selector ][] = $finding_index;
+		foreach ( [ false, true ] as $allow_aliases ) {
+			$by_selector = [];
+
+			foreach ( $findings as $finding_index => $finding ) {
+				if ( ! isset( $used[ $finding_index ] ) ) {
+					foreach ( $this->saved_forms( $finding['selector'], $allow_aliases ) as $selector ) {
+						$by_selector[ $finding['rule'] . "\n" . $selector ][] = $finding_index;
+					}
 				}
 			}
-		}
 
-		foreach ( $rows as $row_index => $row ) {
-			if ( isset( $matches[ $row_index ] ) || '1' === (string) $row['ignre'] ) {
-				continue;
-			}
+			foreach ( $rows as $row_index => $row ) {
+				if ( isset( $matches[ $row_index ] ) || '1' === (string) $row['ignre'] ) {
+					continue;
+				}
 
-			foreach ( $by_selector[ $row['rule'] . "\n" . $row['selector'] ] ?? [] as $finding_index ) {
-				if ( ! isset( $used[ $finding_index ] ) ) {
-					$matches[ $row_index ]  = $finding_index;
-					$used[ $finding_index ] = true;
-					break;
+				foreach ( $by_selector[ $row['rule'] . "\n" . $row['selector'] ] ?? [] as $finding_index ) {
+					if ( ! isset( $used[ $finding_index ] ) ) {
+						$matches[ $row_index ]  = $finding_index;
+						$used[ $finding_index ] = true;
+						break;
+					}
 				}
 			}
 		}
@@ -190,7 +193,14 @@ class IssueMatcher {
 		$matches = [];
 		$used    = [];
 
+		// Each pass first compares values as reported, then the forms earlier versions saved.
+		$attempts = [];
 		foreach ( $passes as $fields ) {
+			$attempts[] = [ $fields, false ];
+			$attempts[] = [ $fields, true ];
+		}
+
+		foreach ( $attempts as list( $fields, $allow_aliases ) ) {
 			$index = [];
 
 			foreach ( $findings as $finding_index => $finding ) {
@@ -202,7 +212,7 @@ class IssueMatcher {
 				foreach ( $fields as $field ) {
 					$longer = [];
 					foreach ( $keys as $key ) {
-						foreach ( $this->saved_forms( $finding[ $field ] ) as $value ) {
+						foreach ( $this->saved_forms( $finding[ $field ], $allow_aliases ) as $value ) {
 							$longer[] = $key . "\n" . $value;
 						}
 					}
@@ -232,6 +242,11 @@ class IssueMatcher {
 
 				while ( isset( $list[ $position ], $used[ $list[ $position ] ] ) ) {
 					++$position;
+				}
+
+				// An altered form can stand for several values, so it has to point at just one.
+				if ( $allow_aliases && count( array_diff( $list, array_keys( $used ) ) ) > 1 ) {
+					continue;
 				}
 
 				if ( isset( $list[ $position ] ) ) {
@@ -275,16 +290,17 @@ class IssueMatcher {
 	 *
 	 * Rows saved by earlier versions hold the sanitize_text_field() form of the value.
 	 *
-	 * @param string $found The value in the finding.
+	 * @param string $found         The value in the finding.
+	 * @param bool   $allow_aliases Whether to include the altered form.
 	 *
 	 * @return array Empty when there is nothing to compare.
 	 */
-	private function saved_forms( string $found ): array {
+	private function saved_forms( string $found, bool $allow_aliases ): array {
 		if ( '' === $found ) {
 			return [];
 		}
 
-		return array_unique( array_filter( [ $found, sanitize_text_field( $found ) ] ) );
+		return $allow_aliases ? array_unique( array_filter( [ $found, sanitize_text_field( $found ) ] ) ) : [ $found ];
 	}
 
 	/**
