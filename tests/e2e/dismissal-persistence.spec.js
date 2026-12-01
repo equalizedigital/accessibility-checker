@@ -1,21 +1,26 @@
 /**
- * Dismissals stay with their element across rescans made by the real scanner in a real editor.
+ * Dismissals stay with their element across rescans made by the real scanner.
  *
- * Each case saves a page, lets the block editor scan it, dismisses an issue, changes the page and
- * lets it scan again. The unit tests cover the matching rules with hand-written scan results;
- * these cover the selectors and markup that axe actually reports.
+ * Each case publishes a page, scans it, dismisses an issue, changes the page and scans it again.
+ * The unit tests cover the matching rules with hand-written scan results; these cover the
+ * selectors and markup that axe actually reports.
+ *
+ * Scans run on the published page, saving the way the highlighter does. That is several times
+ * faster than waiting for the block editor, whose own rescan on save is covered by
+ * gutenberg.spec.js.
  */
 const { test, expect } = require( '@playwright/test' );
 const {
+	PLUGIN_SLUG,
 	createPage,
 	deletePage,
 	getRestNonce,
-	openBlockEditor,
-	trackScanSaveEvents,
-	waitForScanSaveEvents,
 } = require( './helpers' );
 
 const html = ( markup ) => `<!-- wp:html -->${ markup }<!-- /wp:html -->`;
+
+// One nonce per tab, so only the first call has to load an admin page to read it.
+const nonces = new WeakMap();
 
 /**
  * Call a REST route as the logged-in admin.
@@ -26,7 +31,10 @@ const html = ( markup ) => `<!-- wp:html -->${ markup }<!-- /wp:html -->`;
  * @return {Promise<*>} Response data.
  */
 async function rest( page, route, body ) {
-	const nonce = await getRestNonce( page );
+	if ( ! nonces.has( page ) ) {
+		nonces.set( page, await getRestNonce( page ) );
+	}
+
 	const result = await page.evaluate( async ( args ) => {
 		const res = await fetch( `/wp-json${ args.route }`, {
 			method: args.body ? 'POST' : 'GET',
@@ -34,24 +42,38 @@ async function rest( page, route, body ) {
 			body: args.body ? JSON.stringify( args.body ) : undefined,
 		} );
 		return { ok: res.ok, status: res.status, data: await res.json() };
-	}, { route, body, nonce } );
+	}, { route, body, nonce: nonces.get( page ) } );
 
 	expect( result.ok, `${ route } returned ${ result.status }` ).toBe( true );
 	return result.data;
 }
 
 /**
- * Scan a page in the block editor and return its saved issues for one rule.
+ * Scan a published page, save the results, and return its saved issues for one rule.
  *
- * @param {Object} page   Playwright page.
- * @param {number} postId Post id.
- * @param {string} rule   Rule slug.
+ * @param {Object} page    Playwright page.
+ * @param {Object} fixture The page from createPage().
+ * @param {string} rule    Rule slug.
  * @return {Promise<Array>} Issue rows.
  */
-async function scan( page, postId, rule ) {
-	await openBlockEditor( page, postId );
-	await waitForScanSaveEvents( page );
-	const rows = await rest( page, `/edac-e2e/v1/issues/${ postId }` );
+async function scan( page, fixture, rule ) {
+	await page.goto( fixture.link, { waitUntil: 'load' } );
+	await page.addScriptTag( { url: `/wp-content/plugins/${ PLUGIN_SLUG }/build/pageScanner.bundle.js` } );
+	await page.waitForFunction( () => typeof window.runAccessibilityScan === 'function' );
+
+	const status = await page.evaluate( async () => {
+		const { violations } = await window.runAccessibilityScan( {} );
+		const { restUrl, postID, restNonce } = window.edacFrontendHighlighterApp;
+		const res = await fetch( `${ restUrl }/post-scan-results/${ postID }`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+			body: JSON.stringify( { violations, isSkipped: false, isFailure: false } ),
+		} );
+		return res.status;
+	} );
+	expect( status ).toBe( 200 );
+
+	const rows = await rest( page, `/edac-e2e/v1/issues/${ fixture.id }` );
 	return rows.filter( ( row ) => row.rule === rule );
 }
 
@@ -109,21 +131,20 @@ const CASES = [
 test.describe( 'dismissals across rescans', () => {
 	for ( const scenario of CASES ) {
 		test( scenario.name, async ( { page } ) => {
-			await trackScanSaveEvents( page );
 			const fixture = await createPage( page, { title: scenario.name, content: html( scenario.before ) } );
 
 			try {
-				const first = await scan( page, fixture.id, scenario.rule );
+				const first = await scan( page, fixture, scenario.rule );
 				const target = first.find( ( row ) => row.object.includes( scenario.pick ) );
 				expect( target, JSON.stringify( first ) ).toBeTruthy();
 				await dismiss( page, target.id );
 
 				// Control: nothing changed, so the same row stays dismissed.
-				const unchanged = await scan( page, fixture.id, scenario.rule );
+				const unchanged = await scan( page, fixture, scenario.rule );
 				expect( dismissed( unchanged ).map( ( row ) => row.id ) ).toEqual( [ target.id ] );
 
 				await rest( page, `/wp/v2/pages/${ fixture.id }`, { content: html( scenario.after ) } );
-				const rows = await scan( page, fixture.id, scenario.rule );
+				const rows = await scan( page, fixture, scenario.rule );
 
 				if ( scenario.keptOn ) {
 					expect( dismissed( rows ), JSON.stringify( rows ) ).toHaveLength( 1 );
@@ -142,14 +163,13 @@ test.describe( 'dismissals across rescans', () => {
 } );
 
 test( 'the highlighter selects and deselects an element inside shadow DOM', async ( { page } ) => {
-	await trackScanSaveEvents( page );
 	const fixture = await createPage( page, {
 		title: 'Shadow highlighter',
 		content: html( '<div id="host"><template shadowrootmode="open"><div><i class="two" aria-hidden="true"></i></div></template></div><div><i class="light" aria-hidden="true"></i></div>' ),
 	} );
 
 	try {
-		const rows = await scan( page, fixture.id, 'aria_hidden' );
+		const rows = await scan( page, fixture, 'aria_hidden' );
 		const shadow = rows.find( ( row ) => row.selector.includes( ' >>> ' ) );
 		const light = rows.find( ( row ) => row.object.includes( 'light' ) );
 		expect( shadow && light, JSON.stringify( rows ) ).toBeTruthy();
@@ -195,14 +215,13 @@ test( 'the highlighter selects and deselects an element inside shadow DOM', asyn
 } );
 
 test( 'rescanning with an issue selected does not save the highlighter styling', async ( { page } ) => {
-	await trackScanSaveEvents( page );
 	const fixture = await createPage( page, {
 		title: 'Rescan while selected',
 		content: html( '<div><i class="light" aria-hidden="true"></i></div>' ),
 	} );
 
 	try {
-		const [ row ] = await scan( page, fixture.id, 'aria_hidden' );
+		const [ row ] = await scan( page, fixture, 'aria_hidden' );
 		await page.goto( fixture.link, { waitUntil: 'load' } );
 		await page.locator( '#edac-highlight-panel-toggle' ).click();
 		await page.locator( `.edac-highlight-btn[data-id="${ row.id }"]` ).dispatchEvent( 'click' );
