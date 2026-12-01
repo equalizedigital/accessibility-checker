@@ -11,6 +11,7 @@ use EDAC\Admin\Insert_Rule_Data;
 use EDAC\Admin\Scans_Stats;
 use EDAC\Admin\Settings;
 use EDAC\Admin\Purge_Post_Data;
+use EqualizeDigital\AccessibilityChecker\Admin\IssueMatcher;
 use EqualizeDigital\AccessibilityChecker\MyDot\ConnectionStatus;
 use EqualizeDigital\AccessibilityChecker\MyDot\Connector;
 
@@ -551,6 +552,8 @@ class REST_Api {
 			// set record check flag on previous error records.
 			edac_remove_corrected_posts( $post_id, $post->post_type, $pre = 1, 'js' );
 
+			$findings = [];
+
 			if ( is_array( $violations ) && count( $violations ) > 0 ) {
 
 				foreach ( $violations as $violation ) {
@@ -574,47 +577,59 @@ class REST_Api {
 							}
 						}
 
-						//phpcs:ignore Generic.Commenting.Todo.TaskFound, Squiz.PHP.CommentedOutCode.Found
-						// TODO: add support storing $violation['selector'], $violation['tags'].
-
-						/**
-						 * Fires before a rule is run against the content.
-						 *
-						 * This is only running in the JS check context.
-						 *
-						 * @since 1.5.0
-						 *
-						 * @param int    $post_id The post ID.
-						 * @param string $rule_id The rule ID.
-						 * @param string $type    The type of validation which is always 'js' in this path.
-						 */
-						do_action( 'edac_before_rule', $post_id, $actual_rule_id, 'js' );
-
-						$landmark          = $violation['landmark'] ?? null;
-						$landmark_selector = $violation['landmarkSelector'] ?? null;
-
-						$selectors = [
-							'selector' => $violation['selector'] ?? [],
-							'ancestry' => $violation['ancestry'] ?? [],
-							'xpath'    => $violation['xpath'] ?? [],
+						$findings[] = [
+							'rule'              => $actual_rule_id,
+							'ruletype'          => $impact,
+							'object'            => $html,
+							'landmark'          => $violation['landmark'] ?? null,
+							'landmark_selector' => $violation['landmarkSelector'] ?? null,
+							'selectors'         => [
+								'selector' => $violation['selector'] ?? [],
+								'ancestry' => $violation['ancestry'] ?? [],
+								'xpath'    => $violation['xpath'] ?? [],
+							],
+							'selector'          => $violation['selector'][0] ?? null,
+							'ancestry'          => $violation['ancestry'][0] ?? null,
+							'xpath'             => $violation['xpath'][0] ?? null,
 						];
-						( new Insert_Rule_Data() )->insert( $post, $actual_rule_id, $impact, $html, $landmark, $landmark_selector, $selectors );
-
-						/**
-						 * Fires after a rule is run against the content.
-						 *
-						 * This is only running in the JS check context.
-						 *
-						 * @since 1.5.0
-						 *
-						 * @param int    $post_id The post ID.
-						 * @param string $rule_id The rule ID.
-						 * @param string $type    The type of validation which is always 'js' in this path.
-						 */
-						do_action( 'edac_after_rule', $post_id, $actual_rule_id, 'js' );
-
 					}
 				}
+			}
+
+			// Move saved issues, and their dismissals, to where their elements are in this scan.
+			( new IssueMatcher() )->reconcile( $post, $findings );
+
+			foreach ( $findings as $finding ) {
+				//phpcs:ignore Generic.Commenting.Todo.TaskFound, Squiz.PHP.CommentedOutCode.Found
+				// TODO: add support storing $violation['tags'].
+
+				/**
+				 * Fires before a rule is run against the content.
+				 *
+				 * This is only running in the JS check context.
+				 *
+				 * @since 1.5.0
+				 *
+				 * @param int    $post_id The post ID.
+				 * @param string $rule_id The rule ID.
+				 * @param string $type    The type of validation which is always 'js' in this path.
+				 */
+				do_action( 'edac_before_rule', $post_id, $finding['rule'], 'js' );
+
+				( new Insert_Rule_Data() )->insert( $post, $finding['rule'], $finding['ruletype'], $finding['object'], $finding['landmark'], $finding['landmark_selector'], $finding['selectors'] );
+
+				/**
+				 * Fires after a rule is run against the content.
+				 *
+				 * This is only running in the JS check context.
+				 *
+				 * @since 1.5.0
+				 *
+				 * @param int    $post_id The post ID.
+				 * @param string $rule_id The rule ID.
+				 * @param string $type    The type of validation which is always 'js' in this path.
+				 */
+				do_action( 'edac_after_rule', $post_id, $finding['rule'], 'js' );
 			}
 
 			/**
