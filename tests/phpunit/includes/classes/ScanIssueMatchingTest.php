@@ -1,0 +1,329 @@
+<?php
+/**
+ * Tests that dismissals stay with their element across rescans.
+ *
+ * @package Accessibility_Checker
+ */
+
+/**
+ * Drives the real scan-results and dismiss endpoints, then inspects the issues table.
+ *
+ * @group rest
+ */
+class ScanIssueMatchingTest extends WP_UnitTestCase {
+
+	private const STAR  = '<i class="fa fa-star" aria-hidden="true"></i>';
+	private const TRASH = '<i class="fa fa-trash" aria-hidden="true"></i>';
+
+	/**
+	 * Post being scanned.
+	 *
+	 * @var int
+	 */
+	private $post_id;
+
+	/**
+	 * Set up the table, routes, user and post.
+	 *
+	 * @return void
+	 */
+	public function setUp(): void {
+		parent::setUp();
+		update_option( 'edac_post_types', [ 'post', 'page' ] );
+		( new \EDAC\Admin\Update_Database() )->edac_update_database();
+		do_action( 'init' );
+		do_action( 'rest_api_init' );
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+		$this->post_id = self::factory()->post->create();
+	}
+
+	/**
+	 * Build one violation the way the page scanner reports it.
+	 *
+	 * @param string $selector CSS selector.
+	 * @param string $html     Element outer HTML.
+	 * @param string $ancestry Full nth-child path.
+	 * @param string $rule     Rule slug.
+	 * @return array
+	 */
+	private function violation( $selector, $html = self::STAR, $ancestry = '', $rule = 'aria_hidden' ) {
+		$ancestry = '' === $ancestry ? 'html > body > ' . ( is_string( $selector ) ? $selector : 'x-host' ) : $ancestry;
+
+		return [
+			'ruleId'   => $rule,
+			'html'     => $html,
+			'impact'   => 'warning',
+			'selector' => [ $selector ],
+			'ancestry' => [ $ancestry ],
+			'xpath'    => [ '/' . str_replace( ' > ', '/', $ancestry ) ],
+		];
+	}
+
+	/**
+	 * Save a scan result for the post.
+	 *
+	 * @param array $violations Violations.
+	 * @return void
+	 */
+	private function scan( array $violations ) {
+		$request = new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . $this->post_id );
+		$request->set_header( 'content-type', 'application/json' );
+		$request->set_body( wp_json_encode( [ 'violations' => $violations ] ) );
+		$response = rest_get_server()->dispatch( $request );
+		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+	}
+
+	/**
+	 * All issue rows for the post, oldest first.
+	 *
+	 * @return array
+	 */
+	private function rows() {
+		global $wpdb;
+		return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE postid = %d ORDER BY id', $wpdb->prefix . 'accessibility_checker', $this->post_id ), ARRAY_A ); // phpcs:ignore WordPress.DB
+	}
+
+	/**
+	 * Dismiss an issue with a comment.
+	 *
+	 * @param int $id Issue row ID.
+	 * @return void
+	 */
+	private function dismiss( $id ) {
+		$request = new WP_REST_Request( 'POST', '/accessibility-checker/v1/dismiss-issue/' . $id );
+		$request->set_param( 'action', 'dismiss' );
+		$request->set_param( 'reason', 'false_positive' );
+		$request->set_param( 'comment', 'Reviewed <em>decorative</em> icon' );
+		$this->assertSame( 200, rest_get_server()->dispatch( $request )->get_status() );
+	}
+
+	/**
+	 * Assert exactly one row is dismissed, with its comment, on the expected selector.
+	 *
+	 * @param string $selector Expected selector of the dismissed row.
+	 * @return array The dismissed row.
+	 */
+	private function assert_only_dismissed( $selector ) {
+		$dismissed = array_values( wp_list_filter( $this->rows(), [ 'ignre' => '1' ] ) );
+		$this->assertCount( 1, $dismissed, 'Expected exactly one dismissed issue.' );
+		$this->assertSame( $selector, $dismissed[0]['selector'] );
+		$this->assertSame( 'false_positive', $dismissed[0]['ignre_reason'] );
+		$this->assertStringContainsString( 'decorative', $dismissed[0]['ignre_comment'] );
+		return $dismissed[0];
+	}
+
+	/** Control: an unchanged rescan keeps the dismissal on the same row. */
+	public function test_unchanged_rescan_keeps_dismissal() {
+		$scan = [ $this->violation( '.fa-star' ) ];
+		$this->scan( $scan );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$this->scan( $scan );
+
+		$this->assertSame( $id, $this->assert_only_dismissed( '.fa-star' )['id'] );
+	}
+
+	/** Problem 1: adding an identical element changes the original's selector. */
+	public function test_selector_shift_keeps_dismissal_on_the_original_element() {
+		$this->scan( [ $this->violation( '.fa-star', self::STAR, 'html > body > div:nth-child(2) > i' ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$this->scan(
+			[
+				$this->violation( '.beta > .fa-star', self::STAR, 'html > body > div:nth-child(2) > i' ),
+				$this->violation( '.gamma > .fa-star', self::STAR, 'html > body > div:nth-child(3) > i' ),
+			]
+		);
+
+		$this->assertSame( $id, $this->assert_only_dismissed( '.beta > .fa-star' )['id'] );
+		$this->assertCount( 2, $this->rows() );
+	}
+
+	/** PRO-1437: content removed above a link changes its position but not the element. */
+	public function test_removing_content_above_keeps_dismissal() {
+		$link = '<a href="https://example.com/open-house-map.pdf">event map (PDF)</a>';
+		$this->scan( [ $this->violation( 'p:nth-child(8) > a', $link, 'html > body > p:nth-child(8) > a', 'link_pdf' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( [ $this->violation( 'p:nth-child(6) > a', $link, 'html > body > p:nth-child(6) > a', 'link_pdf' ) ] );
+
+		$this->assert_only_dismissed( 'p:nth-child(6) > a' );
+	}
+
+	/** Problem 2: a different element taking over the selector must not inherit the dismissal. */
+	public function test_different_element_at_same_selector_is_not_dismissed() {
+		$this->scan( [ $this->violation( 'li:nth-child(1) > i' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( [ $this->violation( 'li:nth-child(1) > i', self::TRASH ) ] );
+
+		$rows = $this->rows();
+		$this->assertCount( 1, $rows );
+		$this->assertSame( '0', $rows[0]['ignre'] );
+		$this->assertEmpty( $rows[0]['ignre_comment'] );
+	}
+
+	/** Problem 2: the dismissal follows its element when another takes its old selector. */
+	public function test_dismissal_follows_element_when_another_takes_its_selector() {
+		$this->scan( [ $this->violation( 'li:nth-child(1) > i' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan(
+			[
+				$this->violation( 'li:nth-child(1) > i', self::TRASH ),
+				$this->violation( 'li:nth-child(2) > i' ),
+			]
+		);
+
+		$this->assert_only_dismissed( 'li:nth-child(2) > i' );
+		$this->assertCount( 2, $this->rows() );
+	}
+
+	/**
+	 * Selectors that sanitize_text_field() would alter.
+	 *
+	 * @return array
+	 */
+	public function provide_selectors_sanitizing_alters() {
+		return [
+			'percent encoded' => [ 'a[href$="my%20file.pdf"] > i' ],
+			'double space'    => [ 'a[aria-label="Read  more"] > i' ],
+			'angle bracket'   => [ 'i[title="a<b"]' ],
+		];
+	}
+
+	/**
+	 * Problem 3: the selector is stored as reported and the dismissal survives.
+	 *
+	 * @dataProvider provide_selectors_sanitizing_alters
+	 *
+	 * @param string $selector Selector.
+	 * @return void
+	 */
+	public function test_selector_is_not_mangled_on_save( $selector ) {
+		$this->scan( [ $this->violation( $selector ) ] );
+		$this->assertSame( $selector, $this->rows()[0]['selector'] );
+		$this->assertSame( 'html > body > ' . $selector, $this->rows()[0]['ancestry'] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$this->scan( [ $this->violation( $selector ) ] );
+
+		$this->assertSame( $id, $this->assert_only_dismissed( $selector )['id'] );
+	}
+
+	/** Problem 3: rows already saved with a mangled selector keep their dismissal. */
+	public function test_previously_mangled_selector_keeps_dismissal() {
+		global $wpdb;
+		$selector = 'a[href$="my%20file.pdf"] > i';
+		$this->scan( [ $this->violation( $selector ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$wpdb->update( // phpcs:ignore WordPress.DB
+			$wpdb->prefix . 'accessibility_checker',
+			[
+				'selector' => sanitize_text_field( $selector ),
+				'ancestry' => '',
+				'xpath'    => '',
+			],
+			[ 'id' => $id ] 
+		); // phpcs:ignore WordPress.DB
+		$this->scan( [ $this->violation( $selector ), $this->violation( '.other > i' ) ] );
+
+		$this->assertSame( $id, $this->assert_only_dismissed( $selector )['id'] );
+	}
+
+	/** Problem 4: a pre-selector row, put through the real 1.0.5 migration, keeps its dismissal. */
+	public function test_legacy_placeholder_selector_keeps_dismissal() {
+		global $wpdb;
+		$table = $wpdb->prefix . 'accessibility_checker';
+		$this->scan( [ $this->violation( '.fa-star' ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET selector = NULL, ancestry = NULL, xpath = NULL WHERE id = %d', $table, $id ) ); // phpcs:ignore WordPress.DB
+		update_option( 'edac_db_version', '1.0.4' );
+		( new \EDAC\Admin\Update_Database() )->edac_update_database();
+		$this->assertSame( 'legacy-id-' . $id, $this->rows()[0]['selector'] );
+
+		$this->scan( [ $this->violation( '.fa-star' ) ] );
+
+		$this->assertSame( $id, $this->assert_only_dismissed( '.fa-star' )['id'] );
+	}
+
+	/** Safety: when identical elements cannot be told apart, nothing is guessed. */
+	public function test_ambiguous_identical_elements_are_left_open() {
+		$this->scan( [ $this->violation( '.fa-star' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan(
+			[
+				$this->violation( '.x > i', self::STAR, 'html > body > div:nth-child(7) > i' ),
+				$this->violation( '.y > i', self::STAR, 'html > body > div:nth-child(8) > i' ),
+			]
+		);
+
+		$this->assertSame( [ '0', '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
+	}
+
+	/** Edge: MySQL's default collation must not treat selectors differing by case as one. */
+	public function test_selectors_differing_only_by_case_are_separate_issues() {
+		$scan = [ $this->violation( '.Icon', self::STAR ), $this->violation( '.icon', self::TRASH ) ];
+		$this->scan( $scan );
+		$this->assertCount( 2, $this->rows() );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( $scan );
+
+		$this->assert_only_dismissed( '.Icon' );
+		$this->assertCount( 2, $this->rows() );
+	}
+
+	/** Edge: shadow DOM selectors arrive as a nested array. */
+	public function test_shadow_dom_selectors_are_distinct_and_stable() {
+		$scan = [
+			$this->violation( [ 'x-card', '.one' ], self::STAR, 'html > body > x-card:nth-child(1)' ),
+			$this->violation( [ 'x-card', '.two' ], self::TRASH, 'html > body > x-card:nth-child(2)' ),
+		];
+		$this->scan( $scan );
+		$this->assertCount( 2, $this->rows() );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( $scan );
+
+		$this->assert_only_dismissed( 'x-card >>> .one' );
+		$this->assertCount( 2, $this->rows() );
+	}
+
+	/** Edge: changing a post's type must not drop dismissals or strand old rows. */
+	public function test_post_type_change_keeps_dismissal() {
+		$this->scan( [ $this->violation( '.fa-star' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		set_post_type( $this->post_id, 'page' );
+		$this->scan( [ $this->violation( '.fa-star' ) ] );
+
+		$this->assertSame( 'page', $this->assert_only_dismissed( '.fa-star' )['type'] );
+		$this->assertCount( 1, $this->rows() );
+	}
+
+	/** Edge: generated hashes in markup change between renders without the element changing. */
+	public function test_generated_markup_tokens_do_not_reopen() {
+		$html = '<div class="wp-container-core-group-is-layout-%s wp-elements-%s"><input type="hidden" name="_wpnonce" value="%s"><img src="a.png?ver=%s"></div>';
+		$this->scan( [ $this->violation( '.box', sprintf( $html, 'ec1e7a1e', '11aa22bb', 'aaaaaaaaaa', '1.0' ) ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( [ $this->violation( '.box', sprintf( $html, '9f8e7d6c', '33cc44dd', 'bbbbbbbbbb', '1.1' ) ) ] );
+
+		$this->assert_only_dismissed( '.box' );
+	}
+
+	/** Edge: the same element reported twice in one scan (combined rules) stays one issue. */
+	public function test_duplicate_violations_in_one_scan_make_one_issue() {
+		$this->scan( [ $this->violation( '.fa-star' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( [ $this->violation( '.new > i' ), $this->violation( '.new > i' ) ] );
+
+		$this->assert_only_dismissed( '.new > i' );
+		$this->assertCount( 1, $this->rows() );
+	}
+
+	/** Edge: a dismissal never moves between rules. */
+	public function test_dismissal_does_not_cross_rules() {
+		$this->scan( [ $this->violation( '.fa-star' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+		$this->scan( [ $this->violation( '.fa-star', self::STAR, '', 'empty_link' ) ] );
+
+		$this->assertSame( [ '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
+	}
+}
