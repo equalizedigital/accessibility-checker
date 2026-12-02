@@ -112,6 +112,40 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 		return $dismissed[0];
 	}
 
+	/** Two elements with the same markup and the same problem are two issues, on the first scan and after. */
+	public function test_identical_markup_at_two_places_is_two_issues() {
+		$scan = [
+			$this->violation( '.first > i', self::STAR, 'html > body > div:nth-child(1) > i' ),
+			$this->violation( '.second > i', self::STAR, 'html > body > div:nth-child(2) > i' ),
+		];
+
+		$this->scan( $scan );
+		$first = $this->rows();
+		$this->assertSame( [ '.first > i', '.second > i' ], wp_list_pluck( $first, 'selector' ) );
+		$this->assertSame( $first[0]['object'], $first[1]['object'] );
+
+		$this->scan( $scan );
+		$this->assertSame( wp_list_pluck( $first, 'id' ), wp_list_pluck( $this->rows(), 'id' ) );
+
+		// Dismissing one leaves the other open, and a rescan does not swap or merge them.
+		$this->dismiss( $first[1]['id'] );
+		$this->scan( $scan );
+		$this->assertSame( $first[1]['id'], $this->assert_only_dismissed( '.second > i' )['id'] );
+		$this->assertCount( 2, $this->rows() );
+	}
+
+	/** A second identical element appearing later gets an issue of its own. */
+	public function test_identical_element_added_later_is_a_new_issue() {
+		$first = $this->violation( '.first > i', self::STAR, 'html > body > div:nth-child(1) > i' );
+		$this->scan( [ $first ] );
+		$id = $this->rows()[0]['id'];
+
+		$this->scan( [ $first, $this->violation( '.second > i', self::STAR, 'html > body > div:nth-child(2) > i' ) ] );
+
+		$this->assertSame( [ '.first > i', '.second > i' ], wp_list_pluck( $this->rows(), 'selector' ) );
+		$this->assertSame( $id, $this->rows()[0]['id'] );
+	}
+
 	/** Control: an unchanged rescan keeps the dismissal on the same row. */
 	public function test_unchanged_rescan_keeps_dismissal() {
 		$scan = [ $this->violation( '.fa-star' ) ];
