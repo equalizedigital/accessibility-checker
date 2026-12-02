@@ -281,8 +281,20 @@ class IssueMatcher {
 			[ 'ancestry', 'xpath' ],    // Same place in the document, under a new selector.
 		];
 
-		$matches = [];
-		$used    = [];
+		$group_rows     = [];
+		$group_findings = [];
+
+		foreach ( $groups as $row_index => $group ) {
+			$group_rows[ $group ][] = $row_index;
+		}
+
+		foreach ( $findings as $finding_index => $finding ) {
+			$group_findings[ $finding['rule'] . "\n" . $finding['signature'] ][] = $finding_index;
+		}
+
+		// Identical elements need settling first, because one's new position can be another's old one.
+		$matches = $this->match_identical( $rows, $findings, $group_rows, $group_findings );
+		$used    = array_fill_keys( $matches, true );
 
 		// Each pass first compares values as reported, then the forms earlier versions saved.
 		$attempts = [];
@@ -353,17 +365,6 @@ class IssueMatcher {
 		// Last resorts, for an element that has moved. First, only when there was one saved row with this
 		// markup and there is one finding with it: with more of either there is no telling which is which,
 		// even if the earlier passes have since paired some of them off.
-		$group_rows     = [];
-		$group_findings = [];
-
-		foreach ( $groups as $row_index => $group ) {
-			$group_rows[ $group ][] = $row_index;
-		}
-
-		foreach ( $findings as $finding_index => $finding ) {
-			$group_findings[ $finding['rule'] . "\n" . $finding['signature'] ][] = $finding_index;
-		}
-
 		foreach ( $group_rows as $group => $row_indexes ) {
 			if ( 1 !== count( $row_indexes ) || 1 !== count( $group_findings[ $group ] ?? [] ) ) {
 				continue;
@@ -393,6 +394,121 @@ class IssueMatcher {
 		}
 
 		return $matches;
+	}
+
+	/**
+	 * Pair identical elements where comparing them one value at a time would go wrong.
+	 *
+	 * When there are as many as before and only their position tells them apart, they are paired in
+	 * page order. When there are fewer, nothing says which one went, so dismissed issues choose
+	 * first: it is the same markup and the same problem, and the dismissal and comment are kept.
+	 *
+	 * @param array $rows           Saved rows, dismissed ones first.
+	 * @param array $findings       Prepared findings, in page order.
+	 * @param array $group_rows     Row indexes keyed by rule and markup.
+	 * @param array $group_findings Finding indexes keyed by rule and markup.
+	 *
+	 * @return array Finding index keyed by row index.
+	 */
+	private function match_identical( array $rows, array $findings, array $group_rows, array $group_findings ): array {
+		$matches = [];
+
+		foreach ( $group_rows as $group => $row_indexes ) {
+			$finding_indexes = $group_findings[ $group ] ?? [];
+
+			if ( count( $row_indexes ) < 2 || ! $finding_indexes ) {
+				continue;
+			}
+
+			if ( count( $row_indexes ) > count( $finding_indexes ) ) {
+				$matches += $this->match_dismissed_survivors( $rows, $findings, $row_indexes, $finding_indexes );
+				continue;
+			}
+
+			if ( count( $row_indexes ) < count( $finding_indexes ) ) {
+				continue;
+			}
+
+			$paths   = [];
+			$shapes  = [];
+			$current = [];
+
+			foreach ( $finding_indexes as $finding_index ) {
+				$finding   = $findings[ $finding_index ];
+				$shapes[]  = $this->without_positions( $finding['selector'] );
+				$current[] = $finding['selector'] . "\n" . $finding['ancestry'];
+			}
+
+			foreach ( $row_indexes as $row_index ) {
+				$shapes[]            = $this->without_positions( (string) $rows[ $row_index ]['selector'] );
+				$paths[ $row_index ] = (string) $rows[ $row_index ]['ancestry'];
+			}
+
+			$saved = array_map( static fn( $row_index ) => $rows[ $row_index ]['selector'] . "\n" . $rows[ $row_index ]['ancestry'], $row_indexes );
+
+			// Distinct selectors identify their elements, an unchanged set needs no help, and without a
+			// saved path there is no order to go by.
+			if ( 1 !== count( array_unique( $shapes ) ) || ! array_diff( $saved, $current ) || in_array( '', $paths, true ) ) {
+				continue;
+			}
+
+			// Natural order puts the paths in page order, as only the sibling numbers differ.
+			uasort( $paths, 'strnatcmp' );
+			$matches += array_combine( array_keys( $paths ), $finding_indexes );
+		}
+
+		return $matches;
+	}
+
+	/**
+	 * Give each dismissed issue one of the identical elements that remain.
+	 *
+	 * The one at its own selector and position is preferred, then its selector, then the first.
+	 *
+	 * @param array $rows            Saved rows.
+	 * @param array $findings        Prepared findings.
+	 * @param array $row_indexes     Rows with this markup.
+	 * @param array $finding_indexes Findings with this markup, in page order.
+	 *
+	 * @return array Finding index keyed by row index.
+	 */
+	private function match_dismissed_survivors( array $rows, array $findings, array $row_indexes, array $finding_indexes ): array {
+		$matches   = [];
+		$free      = array_fill_keys( $finding_indexes, true );
+		$dismissed = array_filter( $row_indexes, static fn( $row_index ) => '1' === (string) $rows[ $row_index ]['ignre'] );
+
+		foreach ( [ [ 'selector', 'ancestry' ], [ 'selector' ], [] ] as $fields ) {
+			foreach ( $dismissed as $row_index ) {
+				if ( isset( $matches[ $row_index ] ) ) {
+					continue;
+				}
+
+				foreach ( array_keys( $free ) as $finding_index ) {
+					foreach ( $fields as $field ) {
+						if ( (string) $rows[ $row_index ][ $field ] !== $findings[ $finding_index ][ $field ] ) {
+							continue 2;
+						}
+					}
+
+					$matches[ $row_index ] = $finding_index;
+					unset( $free[ $finding_index ] );
+					break;
+				}
+			}
+		}
+
+		return $matches;
+	}
+
+	/**
+	 * A selector with the sibling numbers taken out.
+	 *
+	 * @param string $selector CSS selector.
+	 *
+	 * @return string
+	 */
+	private function without_positions( string $selector ): string {
+		return (string) preg_replace( '/:nth-(?:child|of-type)\(\d+\)/', '', $selector );
 	}
 
 	/**

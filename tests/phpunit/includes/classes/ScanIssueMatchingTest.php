@@ -146,6 +146,48 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 		$this->assertSame( $id, $this->rows()[0]['id'] );
 	}
 
+	/**
+	 * Identical elements that only position tells apart, with the selectors axe reports for them.
+	 * Each case is: positions before, which one is dismissed, positions after, where it should end up.
+	 *
+	 * @return array
+	 */
+	public function provide_identical_siblings() {
+		return [
+			'text added above, first dismissed'  => [ [ 1, 2 ], 0, [ 2, 3 ], 2 ],
+			'text added above, second dismissed' => [ [ 1, 2 ], 1, [ 2, 3 ], 3 ],
+			'text added between'                 => [ [ 1, 2 ], 1, [ 1, 3 ], 3 ],
+			'other copy removed'                 => [ [ 1, 2 ], 1, [ 0 ], 0 ],
+			'the dismissed copy removed'         => [ [ 1, 2 ], 0, [ 0 ], 0 ],
+			'text removed above'                 => [ [ 2, 3 ], 1, [ 1, 2 ], 2 ],
+			'ten or more siblings stay in order' => [ [ 9, 10 ], 1, [ 10, 11 ], 11 ],
+		];
+	}
+
+	/**
+	 * Positions shifting, or a copy going, must not delete or move a dismissal.
+	 *
+	 * @dataProvider provide_identical_siblings
+	 *
+	 * @param int[] $before   Child positions in the first scan.
+	 * @param int   $dismiss  Index of the issue to dismiss.
+	 * @param int[] $after    Child positions in the second scan; 0 is an only child, which gets no position.
+	 * @param int   $expected Position that should hold the dismissal.
+	 * @return void
+	 */
+	public function test_identical_siblings_keep_their_dismissal( $before, $dismiss, $after, $expected ) {
+		$selector = static fn( $position ) => $position ? "i:nth-child($position)" : 'i';
+		$scan     = fn( $positions ) => $this->scan(
+			array_map( fn( $position ) => $this->violation( $selector( $position ), self::STAR, 'html > body > div > ' . $selector( $position ) ), $positions )
+		);
+
+		$scan( $before );
+		$this->dismiss( $this->rows()[ $dismiss ]['id'] );
+		$scan( $after );
+
+		$this->assert_only_dismissed( $selector( $expected ) );
+	}
+
 	/** Control: an unchanged rescan keeps the dismissal on the same row. */
 	public function test_unchanged_rescan_keeps_dismissal() {
 		$scan = [ $this->violation( '.fa-star' ) ];
