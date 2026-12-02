@@ -13,7 +13,7 @@ const { expect } = require( '@playwright/test' );
 const PLUGIN_SLUG = 'accessibility-checker';
 
 /**
- * Marker global-setup.js writes when this run booted the Playground instance
+ * Marker global-setup.js writes when this run started the site
  * itself, and removes when it reused one that was already running.
  *
  * A marker rather than a check for the pid file: the pid file can be left behind
@@ -308,7 +308,7 @@ async function waitForEditorChrome( page ) {
  * Switch off the block editor's onboarding guide, and say whether the page it was found
  * on has to be reloaded to clear it.
  *
- * On a site whose admin has never dismissed it — every fresh Playground instance, so
+ * On a site whose admin has never dismissed it — every fresh test site, so
  * every CI run — the guide opens over the canvas as soon as the editor is up. It is a
  * modal: its overlay swallows pointer events and the editor behind it is inert, so the
  * editor's own controls (the "Meta Boxes" pane toggle, the Accessibility Checker header

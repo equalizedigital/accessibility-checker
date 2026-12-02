@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: E2E helpers
- * Description: Test-only REST routes for the Playwright suite. Installed into the Playground instance by global-setup.js; never ships with the plugin.
+ * Description: Test-only REST routes for the Playwright suite. Mapped into the test site by .wp-env.json; never ships with the plugin.
  *
  * @package accessibility-checker
  */

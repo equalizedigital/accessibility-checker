@@ -2,7 +2,7 @@
  * Settings page — values persist across a save, and the ones that gate editor behaviour
  * actually do.
  *
- * Every test restores what it changed in `finally`: the Playground instance is reused
+ * Every test restores what it changed in `finally`: the site is reused
  * across specs (and across runs locally), so leaked options would skew later tests.
  * Restoring a value is not always enough to undo the change, though — see the post-type
  * test, which is only run against an instance this run booted itself.
@@ -22,7 +22,7 @@ const {
 } = require( './helpers' );
 
 /**
- * Did this run boot the Playground instance itself, rather than reuse a running one?
+ * Did this run start the site itself, rather than reuse a running one?
  *
  * global-setup.js writes the marker for the instance it starts and removes it when it
  * finds one already up. Tests that are destructive past their own fixture (unchecking a
