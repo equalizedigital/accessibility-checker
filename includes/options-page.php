@@ -134,7 +134,7 @@ function edac_capability_metadata(): array {
 	$legacy = apply_filters_deprecated(
 		'edac_capability_bundle',
 		[ [] ],
-		'1.xx.x',
+		'1.48.0',
 		'edac_capabilities'
 	);
 	foreach ( (array) $legacy as $slug ) {
