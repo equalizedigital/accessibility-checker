@@ -276,4 +276,32 @@ class SimplifiedSummaryBlockTest extends WP_UnitTestCase {
 		$output = $this->block->render( [], '', $block );
 		$this->assertStringContainsString( 'Prompt none summary.', $output );
 	}
+
+	/**
+	 * Tests that an anonymous visitor gets no summary for a private post that is the queried post.
+	 *
+	 * @return void
+	 */
+	public function test_render_does_not_render_queried_private_post_for_anonymous_visitor() {
+		wp_set_current_user( 0 );
+
+		$post_id = self::factory()->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'private',
+			]
+		);
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Private summary.' );
+
+		global $wp_query;
+		$wp_query->queried_object    = get_post( $post_id );
+		$wp_query->queried_object_id = $post_id;
+
+		$block = new WP_Block(
+			[ 'blockName' => SimplifiedSummaryBlock::BLOCK_NAME ],
+			[ 'postId' => $post_id ]
+		);
+
+		$this->assertSame( '', $this->block->render( [], '', $block ) );
+	}
 }

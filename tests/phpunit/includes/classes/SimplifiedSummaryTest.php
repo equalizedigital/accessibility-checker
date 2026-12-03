@@ -327,4 +327,36 @@ class SimplifiedSummaryTest extends WP_UnitTestCase {
 
 		$this->assertStringNotContainsString( 'edac-simplified-summary', $output );
 	}
+
+	/**
+	 * Tests that an anonymous visitor gets no summary for a private post that is the queried post.
+	 *
+	 * Being the queried object does not prove the visitor may read the post.
+	 *
+	 * @return void
+	 */
+	public function test_output_simplified_summary_skipped_for_anonymous_visitor_on_queried_private_post() {
+		wp_set_current_user( 0 );
+
+		$post_id = self::factory()->post->create(
+			[
+				'post_type'    => 'page',
+				'post_status'  => 'private',
+				'post_content' => 'Post content.',
+			]
+		);
+		update_post_meta( $post_id, '_edac_simplified_summary', 'This is a simplified summary.' );
+		update_option( 'edac_simplified_summary_prompt', 'always' );
+		update_option( 'edac_simplified_summary_position', 'after' );
+
+		global $post, $wp_query;
+		$post                        = get_post( $post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Rendering a secondary loop.
+		$wp_query->queried_object    = $post;
+		$wp_query->queried_object_id = $post_id;
+		setup_postdata( $post );
+
+		$output = $this->simplified_summary->output_simplified_summary( 'Post content.' );
+
+		$this->assertStringNotContainsString( 'edac-simplified-summary', $output );
+	}
 }

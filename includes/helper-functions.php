@@ -468,6 +468,24 @@ function edac_get_simplified_summary( $post = null ) {
 		return;
 	}
 
+	$post_id = (int) ( $post instanceof \WP_Post ? $post->ID : $post );
+
+	// The summary comes from post meta, so core's password and visibility gates
+	// never see it. Apply the same rules as the_content filter and the block so
+	// a theme calling this helper cannot print a protected or private summary.
+	if ( ! $post_id || post_password_required( $post_id ) ) {
+		return;
+	}
+
+	// The queried object is only this post on a singular request, which keeps
+	// previews of drafts working. It does not prove the visitor may read the
+	// post, so also require read access.
+	$queried_object  = get_queried_object();
+	$is_queried_post = $queried_object instanceof \WP_Post && $queried_object->ID === $post_id && current_user_can( 'read_post', $post_id );
+	if ( ! $is_queried_post && ! is_post_publicly_viewable( $post_id ) ) {
+		return;
+	}
+
 	echo wp_kses_post(
 		( new \EDAC\Inc\Simplified_Summary() )->simplified_summary_markup( $post )
 	);

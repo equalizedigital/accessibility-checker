@@ -175,7 +175,7 @@ class SimplifiedSummaryBlock {
 		// archive it is a term or user object, so an ID comparison alone can
 		// match by coincidence and skip the visibility check.
 		$queried_object  = get_queried_object();
-		$is_queried_post = $queried_object instanceof \WP_Post && $queried_object->ID === $post_id;
+		$is_queried_post = $queried_object instanceof \WP_Post && $queried_object->ID === $post_id && current_user_can( 'read_post', $post_id );
 		if ( ! $is_queried_post && ! is_post_publicly_viewable( $post_id ) ) {
 			return '';
 		}
