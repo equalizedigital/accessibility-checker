@@ -44,6 +44,7 @@ class SimplifiedSummaryTest extends WP_UnitTestCase {
 	public function tearDown(): void {
 		global $_wp_current_template_content;
 		$_wp_current_template_content = null;
+		unset( $_COOKIE[ 'wp-postpass_' . COOKIEHASH ] ); // phpcs:ignore WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___COOKIE -- Clearing the test-only password cookie so it does not leak into other tests.
 		parent::tearDown();
 	}
 
@@ -183,5 +184,104 @@ class SimplifiedSummaryTest extends WP_UnitTestCase {
 		remove_filter( 'edac_filter_simplified_summary_is_manually_placed', '__return_true' );
 
 		$this->assertStringNotContainsString( 'edac-simplified-summary', $output );
+	}
+
+	/**
+	 * Tests that the summary is not output for a password protected post.
+	 *
+	 * The summary comes from post meta, so it is not covered by core's own
+	 * password gate in get_the_content(). A visitor without the password must
+	 * not be able to read it.
+	 *
+	 * @return void
+	 */
+	public function test_output_simplified_summary_skipped_for_password_protected_post() {
+		$post_id = $this->create_post_in_loop();
+		wp_update_post(
+			[
+				'ID'            => $post_id,
+				'post_password' => 'letmein',
+			]
+		);
+
+		$output = $this->simplified_summary->output_simplified_summary( 'Post content.' );
+
+		$this->assertStringNotContainsString( 'edac-simplified-summary', $output );
+		$this->assertSame( 'Post content.', $output );
+	}
+
+	/**
+	 * Tests that the summary is still output once the password is supplied.
+	 *
+	 * Mirrors post_password_required(): supplying the cookie that core checks
+	 * for makes the post readable, so the summary has to come back.
+	 *
+	 * @return void
+	 */
+	public function test_output_simplified_summary_output_when_password_supplied() {
+		$post_id = $this->create_post_in_loop();
+		wp_update_post(
+			[
+				'ID'            => $post_id,
+				'post_password' => 'letmein',
+			]
+		);
+		$_COOKIE[ 'wp-postpass_' . COOKIEHASH ] = $this->get_post_password_cookie( 'letmein' ); // phpcs:ignore WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___COOKIE -- Test request only; stands in for a visitor who has entered the password.
+
+		$output = $this->simplified_summary->output_simplified_summary( 'Post content.' );
+
+		$this->assertStringContainsString( 'edac-simplified-summary', $output );
+	}
+
+	/**
+	 * Builds the cookie value core checks in post_password_required().
+	 *
+	 * Core expects a phpass hash prefixed with $P$B, not a value from
+	 * wp_hash_password(), so it has to be made with the same hasher.
+	 *
+	 * @param string $password The post password.
+	 * @return string
+	 */
+	private function get_post_password_cookie( $password ) {
+		require_once ABSPATH . WPINC . '/class-phpass.php';
+		$hasher = new PasswordHash( 8, true );
+
+		return $hasher->HashPassword( $password );
+	}
+
+	/**
+	 * Tests that the summary is not output for posts that are not publicly viewable.
+	 *
+	 * @param string $post_status The status of the post.
+	 *
+	 * @dataProvider not_publicly_viewable_post_statuses
+	 *
+	 * @return void
+	 */
+	public function test_output_simplified_summary_skipped_for_non_public_post( $post_status ) {
+		$post_id = $this->create_post_in_loop();
+		wp_update_post(
+			[
+				'ID'          => $post_id,
+				'post_status' => $post_status,
+			]
+		);
+
+		$output = $this->simplified_summary->output_simplified_summary( 'Post content.' );
+
+		$this->assertStringNotContainsString( 'edac-simplified-summary', $output );
+		$this->assertSame( 'Post content.', $output );
+	}
+
+	/**
+	 * Provides the post statuses that are not publicly viewable.
+	 *
+	 * @return array
+	 */
+	public function not_publicly_viewable_post_statuses() {
+		return [
+			[ 'draft' ],
+			[ 'private' ],
+		];
 	}
 }
