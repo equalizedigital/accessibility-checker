@@ -40,10 +40,24 @@ class Simplified_Summary {
 		if ( 'none' === $simplified_summary_prompt ) {
 			return $content;
 		}
-		if ( $this->is_manually_placed( get_the_ID() ) ) {
+
+		$post_id = (int) get_the_ID();
+
+		// The summary comes from post meta, so core's own password and
+		// visibility gates never see it. Match the block and shortcode
+		// behaviour and leave the content alone when the post is not
+		// readable by the current visitor.
+		if ( ! $post_id || post_password_required( $post_id ) ) {
 			return $content;
 		}
-		$simplified_summary          = $this->simplified_summary_markup( get_the_ID() );
+		if ( get_queried_object_id() !== $post_id && ! is_post_publicly_viewable( $post_id ) ) {
+			return $content;
+		}
+
+		if ( $this->is_manually_placed( $post_id ) ) {
+			return $content;
+		}
+		$simplified_summary          = $this->simplified_summary_markup( $post_id );
 		$simplified_summary_position = get_option( 'edac_simplified_summary_position', $default = false );
 
 		if ( $simplified_summary ) {
