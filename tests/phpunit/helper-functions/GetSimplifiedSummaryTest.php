@@ -127,4 +127,47 @@ class GetSimplifiedSummaryTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<h2>Custom Heading</h2>', $output );
 		$this->assertStringNotContainsString( '<h2>Simplified Summary</h2>', $output );
 	}
+
+	/**
+	 * A password-protected post prints no summary for a visitor without the password.
+	 */
+	public function test_outputs_nothing_for_a_password_protected_post(): void {
+		$post_id = self::factory()->post->create( [ 'post_password' => 'secret' ] );
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Protected summary.' );
+
+		$this->assertSame( '', $this->capture_output( $post_id ) );
+	}
+
+	/**
+	 * A private post that is not the queried post prints no summary.
+	 */
+	public function test_outputs_nothing_for_a_post_that_is_not_publicly_viewable(): void {
+		$post_id = self::factory()->post->create( [ 'post_status' => 'private' ] );
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Private summary.' );
+
+		$this->assertSame( '', $this->capture_output( $post_id ) );
+	}
+
+	/**
+	 * A non-public post still prints its summary when it is the queried post,
+	 * such as an editor previewing a draft.
+	 */
+	public function test_outputs_the_summary_for_the_queried_post_even_when_not_public(): void {
+		$post_id = self::factory()->post->create( [ 'post_status' => 'draft' ] );
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Draft summary.' );
+
+		$this->go_to(
+			add_query_arg(
+				[
+					'p'       => $post_id,
+					'preview' => 'true',
+				],
+				home_url( '/' ) 
+			) 
+		);
+		$GLOBALS['wp_query']->queried_object    = get_post( $post_id );
+		$GLOBALS['wp_query']->queried_object_id = $post_id;
+
+		$this->assertStringContainsString( 'Draft summary.', $this->capture_output( $post_id ) );
+	}
 }
