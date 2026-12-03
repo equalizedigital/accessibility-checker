@@ -108,4 +108,54 @@ class SimplifiedSummaryShortcodeTest extends WP_UnitTestCase {
 		$output = do_shortcode( '[edac_simplified_summary]' );
 		$this->assertSame( '', $output );
 	}
+
+	/**
+	 * Tests that the implicit (no post_id) form also refuses a password-protected post.
+	 *
+	 * The post_id attribute is optional, so the checks cannot depend on it being set.
+	 *
+	 * @return void
+	 */
+	public function test_shortcode_does_not_render_password_protected_current_post() {
+		$post_id = self::factory()->post->create( [ 'post_password' => 'secret' ] );
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Protected summary.' );
+
+		global $post;
+		$post = get_post( $post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Setting up the loop for the test.
+		setup_postdata( $post );
+
+		$this->assertSame( '', do_shortcode( '[edac_simplified_summary]' ) );
+	}
+
+	/**
+	 * Tests that the implicit (no post_id) form also refuses non-public posts.
+	 *
+	 * @param string $post_status The status of the post.
+	 *
+	 * @dataProvider not_publicly_viewable_post_statuses
+	 *
+	 * @return void
+	 */
+	public function test_shortcode_does_not_render_non_public_current_post( $post_status ) {
+		$post_id = self::factory()->post->create( [ 'post_status' => $post_status ] );
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Current post summary.' );
+
+		global $post;
+		$post = get_post( $post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Setting up the loop for the test.
+		setup_postdata( $post );
+
+		$this->assertSame( '', do_shortcode( '[edac_simplified_summary]' ) );
+	}
+
+	/**
+	 * Provides the post statuses that are not publicly viewable.
+	 *
+	 * @return array
+	 */
+	public function not_publicly_viewable_post_statuses() {
+		return [
+			[ 'draft' ],
+			[ 'private' ],
+		];
+	}
 }
