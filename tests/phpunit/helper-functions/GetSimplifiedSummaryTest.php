@@ -153,6 +153,8 @@ class GetSimplifiedSummaryTest extends WP_UnitTestCase {
 	 * such as an editor previewing a draft.
 	 */
 	public function test_outputs_the_summary_for_the_queried_post_even_when_not_public(): void {
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+
 		$post_id = self::factory()->post->create( [ 'post_status' => 'draft' ] );
 		update_post_meta( $post_id, '_edac_simplified_summary', 'Draft summary.' );
 
@@ -169,5 +171,26 @@ class GetSimplifiedSummaryTest extends WP_UnitTestCase {
 		$GLOBALS['wp_query']->queried_object_id = $post_id;
 
 		$this->assertStringContainsString( 'Draft summary.', $this->capture_output( $post_id ) );
+	}
+
+	/**
+	 * An anonymous visitor gets no summary for a private post even when it is
+	 * set as the queried object.
+	 */
+	public function test_outputs_nothing_for_an_anonymous_visitor_when_a_private_post_is_queried(): void {
+		wp_set_current_user( 0 );
+
+		$post_id = self::factory()->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'private',
+			]
+		);
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Private page summary.' );
+
+		$GLOBALS['wp_query']->queried_object    = get_post( $post_id );
+		$GLOBALS['wp_query']->queried_object_id = $post_id;
+
+		$this->assertSame( '', $this->capture_output( $post_id ) );
 	}
 }

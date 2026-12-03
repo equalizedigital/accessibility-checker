@@ -478,9 +478,10 @@ function edac_get_simplified_summary( $post = null ) {
 	}
 
 	// The queried object is only this post on a singular request, which keeps
-	// previews of drafts working for users who can already see the post.
+	// previews of drafts working. It does not prove the visitor may read the
+	// post, so also require read access.
 	$queried_object  = get_queried_object();
-	$is_queried_post = $queried_object instanceof \WP_Post && $queried_object->ID === $post_id;
+	$is_queried_post = $queried_object instanceof \WP_Post && $queried_object->ID === $post_id && current_user_can( 'read_post', $post_id );
 	if ( ! $is_queried_post && ! is_post_publicly_viewable( $post_id ) ) {
 		return;
 	}
