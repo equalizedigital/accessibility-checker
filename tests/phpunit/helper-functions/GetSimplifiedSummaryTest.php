@@ -48,6 +48,19 @@ class GetSimplifiedSummaryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The post object form works the same as the ID form.
+	 *
+	 * The settings page documents both forms, so a theme passing $post must not
+	 * silently print nothing.
+	 */
+	public function test_outputs_the_summary_when_passed_a_post_object(): void {
+		$post_id = self::factory()->post->create();
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Object summary.' );
+
+		$this->assertStringContainsString( 'Object summary.', $this->capture_output( get_post( $post_id ) ) );
+	}
+
+	/**
 	 * A zero post ID produces no output rather than a PHP notice.
 	 */
 	public function test_outputs_nothing_for_a_zero_post_id(): void {

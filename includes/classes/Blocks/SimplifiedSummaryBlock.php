@@ -167,19 +167,6 @@ class SimplifiedSummaryBlock {
 			return '';
 		}
 
-		if ( post_password_required( $post_id ) ) {
-			return '';
-		}
-
-		// The queried object is only this post on a singular request. On an
-		// archive it is a term or user object, so an ID comparison alone can
-		// match by coincidence and skip the visibility check.
-		$queried_object  = get_queried_object();
-		$is_queried_post = $queried_object instanceof \WP_Post && $queried_object->ID === $post_id && current_user_can( 'read_post', $post_id );
-		if ( ! $is_queried_post && ! is_post_publicly_viewable( $post_id ) ) {
-			return '';
-		}
-
 		$markup = ( new Simplified_Summary() )->simplified_summary_markup( $post_id );
 
 		if ( ! $markup ) {

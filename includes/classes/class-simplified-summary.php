@@ -42,22 +42,7 @@ class Simplified_Summary {
 		}
 
 		$post_id = (int) get_the_ID();
-
-		// The summary comes from post meta, so core's own password and
-		// visibility gates never see it. Match the block and shortcode
-		// behaviour and leave the content alone when the post is not
-		// readable by the current visitor.
-		if ( ! $post_id || post_password_required( $post_id ) ) {
-			return $content;
-		}
-
-		// The queried object is only the post itself on a singular request.
-		// On an archive get_queried_object_id() is a term or user ID, so
-		// comparing IDs alone can match by coincidence and skip the
-		// visibility check below.
-		$queried_object  = get_queried_object();
-		$is_queried_post = $queried_object instanceof \WP_Post && $queried_object->ID === $post_id && current_user_can( 'read_post', $post_id );
-		if ( ! $is_queried_post && ! is_post_publicly_viewable( $post_id ) ) {
+		if ( ! $post_id ) {
 			return $content;
 		}
 
@@ -133,12 +118,36 @@ class Simplified_Summary {
 	/**
 	 * Simplified summary markup
 	 *
-	 * @param int $post Post ID.
+	 * Every caller funnels through here, so the access checks live here too
+	 * rather than being repeated at each call site. The summary is stored in
+	 * post meta, which core's own password and visibility gates never see, so
+	 * the post has to be checked explicitly before its summary is rendered.
+	 *
+	 * @param int|\WP_Post|null $post Post ID, post object, or null for the current post.
 	 * @return string
 	 */
 	public function simplified_summary_markup( $post ) {
-		$simplified_summary = get_post_meta( $post, '_edac_simplified_summary', true )
-			? get_post_meta( $post, '_edac_simplified_summary', true )
+		$post_id = (int) ( $post instanceof \WP_Post ? $post->ID : $post );
+
+		if ( ! $post_id || post_password_required( $post_id ) ) {
+			return '';
+		}
+
+		// The queried object is only the post itself on a singular request, which
+		// keeps previews of drafts working. On an archive it is a term or user
+		// object, so an ID comparison alone can match by coincidence. It also
+		// does not prove the visitor may read the post, hence the capability
+		// check.
+		$queried_object  = get_queried_object();
+		$is_queried_post = $queried_object instanceof \WP_Post
+			&& $queried_object->ID === $post_id
+			&& current_user_can( 'read_post', $post_id );
+		if ( ! $is_queried_post && ! is_post_publicly_viewable( $post_id ) ) {
+			return '';
+		}
+
+		$simplified_summary = get_post_meta( $post_id, '_edac_simplified_summary', true )
+			? get_post_meta( $post_id, '_edac_simplified_summary', true )
 			: '';
 
 		/**

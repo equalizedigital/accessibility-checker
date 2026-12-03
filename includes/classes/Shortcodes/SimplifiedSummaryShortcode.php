@@ -43,9 +43,8 @@ class SimplifiedSummaryShortcode {
 	 *
 	 * Renders regardless of the edac_simplified_summary_prompt option because
 	 * manual placement is a deliberate act, matching edac_get_simplified_summary().
-	 * An explicit post_id must reference a publicly viewable, unprotected post
-	 * so the shortcode cannot expose summaries of draft, private, or
-	 * password-protected posts.
+	 * A post_id attribute overrides the current post; either way the summary is
+	 * only rendered if the visitor may read that post.
 	 *
 	 * @since 1.49.0
 	 *
@@ -60,12 +59,7 @@ class SimplifiedSummaryShortcode {
 		);
 
 		$explicit_post_id = absint( $atts['post_id'] );
-
-		if ( $explicit_post_id && ( ! is_post_publicly_viewable( $explicit_post_id ) || post_password_required( $explicit_post_id ) ) ) {
-			return '';
-		}
-
-		$post_id = $explicit_post_id ? $explicit_post_id : (int) get_the_ID();
+		$post_id          = $explicit_post_id ? $explicit_post_id : (int) get_the_ID();
 
 		if ( ! $post_id ) {
 			return '';

@@ -456,7 +456,10 @@ function edac_get_issue_density( $issue_count, $element_count, $content_length )
 /**
  * Get simplified summary
  *
- * @param integer $post Post ID.
+ * Prints nothing when the post is password protected, or when the current
+ * visitor may not read it. The checks live in Simplified_Summary::simplified_summary_markup().
+ *
+ * @param int|\WP_Post|null $post Post ID, post object, or null for the current post.
  * @return void
  */
 function edac_get_simplified_summary( $post = null ) {
@@ -465,24 +468,6 @@ function edac_get_simplified_summary( $post = null ) {
 	}
 
 	if ( null === $post ) {
-		return;
-	}
-
-	$post_id = (int) ( $post instanceof \WP_Post ? $post->ID : $post );
-
-	// The summary comes from post meta, so core's password and visibility gates
-	// never see it. Apply the same rules as the_content filter and the block so
-	// a theme calling this helper cannot print a protected or private summary.
-	if ( ! $post_id || post_password_required( $post_id ) ) {
-		return;
-	}
-
-	// The queried object is only this post on a singular request, which keeps
-	// previews of drafts working. It does not prove the visitor may read the
-	// post, so also require read access.
-	$queried_object  = get_queried_object();
-	$is_queried_post = $queried_object instanceof \WP_Post && $queried_object->ID === $post_id && current_user_can( 'read_post', $post_id );
-	if ( ! $is_queried_post && ! is_post_publicly_viewable( $post_id ) ) {
 		return;
 	}
 
