@@ -171,7 +171,12 @@ class SimplifiedSummaryBlock {
 			return '';
 		}
 
-		if ( get_queried_object_id() !== $post_id && ! is_post_publicly_viewable( $post_id ) ) {
+		// The queried object is only this post on a singular request. On an
+		// archive it is a term or user object, so an ID comparison alone can
+		// match by coincidence and skip the visibility check.
+		$queried_object  = get_queried_object();
+		$is_queried_post = $queried_object instanceof \WP_Post && $queried_object->ID === $post_id;
+		if ( ! $is_queried_post && ! is_post_publicly_viewable( $post_id ) ) {
 			return '';
 		}
 
