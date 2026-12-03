@@ -123,7 +123,7 @@ class Simplified_Summary {
 	 * post meta, which core's own password and visibility gates never see, so
 	 * the post has to be checked explicitly before its summary is rendered.
 	 *
-	 * @param int|\WP_Post|null $post Post ID, post object, or null for the current post.
+	 * @param int|\WP_Post $post Post ID or post object. Returns an empty string when there is no post.
 	 * @return string
 	 */
 	public function simplified_summary_markup( $post ) {
