@@ -284,4 +284,47 @@ class SimplifiedSummaryTest extends WP_UnitTestCase {
 			[ 'private' ],
 		];
 	}
+
+	/**
+	 * Tests that a term ID matching the post ID does not skip the visibility check.
+	 *
+	 * On an archive get_queried_object_id() is a term ID, so comparing IDs alone
+	 * can match by coincidence. Here a category whose term_id equals a draft
+	 * post's ID is queried while a secondary loop renders that draft.
+	 *
+	 * @return void
+	 */
+	public function test_output_simplified_summary_skipped_when_archive_term_id_matches_post_id() {
+		$post_id = self::factory()->post->create(
+			[
+				'post_status'  => 'draft',
+				'post_content' => 'Post content.',
+			]
+		);
+		update_post_meta( $post_id, '_edac_simplified_summary', 'This is a simplified summary.' );
+		update_option( 'edac_simplified_summary_prompt', 'always' );
+		update_option( 'edac_simplified_summary_position', 'after' );
+
+		$term_id = self::factory()->term->create( [ 'taxonomy' => 'category' ] );
+
+		global $wpdb;
+		// Forcing the IDs to collide is the whole point of this test.
+		$wpdb->update( $wpdb->terms, [ 'term_id' => $post_id ], [ 'term_id' => $term_id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Test fixture.
+		$wpdb->update( $wpdb->term_taxonomy, [ 'term_id' => $post_id ], [ 'term_id' => $term_id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Test fixture.
+		clean_term_cache( [ $post_id, $term_id ], 'category' );
+		wp_cache_flush();
+
+		$this->go_to( get_category_link( $post_id ) );
+
+		$this->assertInstanceOf( WP_Term::class, get_queried_object() );
+		$this->assertSame( $post_id, get_queried_object_id() );
+
+		global $post;
+		$post = get_post( $post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Rendering a secondary loop.
+		setup_postdata( $post );
+
+		$output = $this->simplified_summary->output_simplified_summary( 'Post content.' );
+
+		$this->assertStringNotContainsString( 'edac-simplified-summary', $output );
+	}
 }

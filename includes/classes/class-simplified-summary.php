@@ -50,7 +50,14 @@ class Simplified_Summary {
 		if ( ! $post_id || post_password_required( $post_id ) ) {
 			return $content;
 		}
-		if ( get_queried_object_id() !== $post_id && ! is_post_publicly_viewable( $post_id ) ) {
+
+		// The queried object is only the post itself on a singular request.
+		// On an archive get_queried_object_id() is a term or user ID, so
+		// comparing IDs alone can match by coincidence and skip the
+		// visibility check below.
+		$queried_object  = get_queried_object();
+		$is_queried_post = $queried_object instanceof \WP_Post && $queried_object->ID === $post_id;
+		if ( ! $is_queried_post && ! is_post_publicly_viewable( $post_id ) ) {
 			return $content;
 		}
 
