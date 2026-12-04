@@ -280,7 +280,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
-2026-12-03 - version 1.53.0
+2026-12-04 - version 1.53.0
 * New - each user can now choose to show the Accessibility Checker admin bar menu with icon and text, icon only, or hidden.
 * Update - the Accessibility Checker admin menu and toolbar now follow one consistent order, and the toolbar groups the settings tabs under Settings.
 * Update - metabox issue cells now have headings for screen reader users.
