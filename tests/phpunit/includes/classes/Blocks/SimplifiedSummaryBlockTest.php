@@ -45,6 +45,10 @@ class SimplifiedSummaryBlockTest extends WP_UnitTestCase {
 		$this->assertTrue( WP_Block_Type_Registry::get_instance()->is_registered( SimplifiedSummaryBlock::BLOCK_NAME ) );
 		$this->assertTrue( wp_script_is( SimplifiedSummaryBlock::SCRIPT_HANDLE, 'registered' ) );
 		$this->assertTrue( wp_style_is( SimplifiedSummaryBlock::STYLE_HANDLE, 'registered' ) );
+
+		// The block's JSX is compiled to the `react/jsx-runtime` import, which
+		// is externalized, so the handle has to be declared here.
+		$this->assertContains( 'react-jsx-runtime', wp_scripts()->registered[ SimplifiedSummaryBlock::SCRIPT_HANDLE ]->deps );
 	}
 
 	/**
@@ -198,6 +202,41 @@ class SimplifiedSummaryBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that a term ID matching the post ID does not skip the visibility check.
+	 *
+	 * On an archive get_queried_object_id() is a term ID, so comparing IDs alone
+	 * can match by coincidence. Here a category whose term_id equals a draft
+	 * post's ID is queried while the block renders that draft through context.
+	 *
+	 * @return void
+	 */
+	public function test_render_does_not_render_non_public_post_when_archive_term_id_matches() {
+		$post_id = self::factory()->post->create( [ 'post_status' => 'draft' ] );
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Draft summary.' );
+
+		$term_id = self::factory()->term->create( [ 'taxonomy' => 'category' ] );
+
+		global $wpdb;
+		// Forcing the IDs to collide is the whole point of this test.
+		$wpdb->update( $wpdb->terms, [ 'term_id' => $post_id ], [ 'term_id' => $term_id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Test fixture.
+		$wpdb->update( $wpdb->term_taxonomy, [ 'term_id' => $post_id ], [ 'term_id' => $term_id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Test fixture.
+		clean_term_cache( [ $post_id, $term_id ], 'category' );
+		wp_cache_flush();
+
+		$this->go_to( get_category_link( $post_id ) );
+
+		$this->assertInstanceOf( WP_Term::class, get_queried_object() );
+		$this->assertSame( $post_id, get_queried_object_id() );
+
+		$block = new WP_Block(
+			[ 'blockName' => SimplifiedSummaryBlock::BLOCK_NAME ],
+			[ 'postId' => $post_id ]
+		);
+
+		$this->assertSame( '', $this->block->render( [], '', $block ) );
+	}
+
+	/**
 	 * Tests that the block renders end-to-end through do_blocks.
 	 *
 	 * @return void
@@ -236,5 +275,33 @@ class SimplifiedSummaryBlockTest extends WP_UnitTestCase {
 
 		$output = $this->block->render( [], '', $block );
 		$this->assertStringContainsString( 'Prompt none summary.', $output );
+	}
+
+	/**
+	 * Tests that an anonymous visitor gets no summary for a private post that is the queried post.
+	 *
+	 * @return void
+	 */
+	public function test_render_does_not_render_queried_private_post_for_anonymous_visitor() {
+		wp_set_current_user( 0 );
+
+		$post_id = self::factory()->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'private',
+			]
+		);
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Private summary.' );
+
+		global $wp_query;
+		$wp_query->queried_object    = get_post( $post_id );
+		$wp_query->queried_object_id = $post_id;
+
+		$block = new WP_Block(
+			[ 'blockName' => SimplifiedSummaryBlock::BLOCK_NAME ],
+			[ 'postId' => $post_id ]
+		);
+
+		$this->assertSame( '', $this->block->render( [], '', $block ) );
 	}
 }

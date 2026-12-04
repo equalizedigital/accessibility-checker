@@ -40,6 +40,7 @@ if ( true === (bool) $edac_delete_data ) {
 		'edac_black_friday_2024_notice_dismiss',
 		'edac_black_friday_2025_notice_dismiss',
 		'edac_black_friday_2026_notice_dismiss',
+		'edac_reports_last_activity',
 	];
 	$edac_fix_options = [
 		'edac_add_label_to_unlabeled_form_fields',
@@ -112,6 +113,21 @@ if ( true === (bool) $edac_delete_data ) {
 	foreach ( $edac_options_to_clear as $edac_option ) {
 		delete_option( $edac_option );
 		delete_site_option( $edac_option );
+	}
+
+	delete_transient( 'edac_reports_basic_auth_check' );
+
+	// Delete per-user meta for every user.
+	$edac_user_meta_keys = [
+		'edac_admin_toolbar_display',
+		'edac_email_optin',
+		'edac_email_optin_seen_modal',
+		'edac_welcome_cta_dismissed',
+		'edac_dashboard_cta_dismissed',
+	];
+
+	foreach ( $edac_user_meta_keys as $edac_user_meta_key ) {
+		delete_metadata( 'user', 0, $edac_user_meta_key, '', true );
 	}
 
 	// Remove the managed capabilities from every role.

@@ -456,7 +456,10 @@ function edac_get_issue_density( $issue_count, $element_count, $content_length )
 /**
  * Get simplified summary
  *
- * @param integer $post Post ID.
+ * Prints nothing when the post is password protected, or when the current
+ * visitor may not read it. The checks live in Simplified_Summary::simplified_summary_markup().
+ *
+ * @param int|\WP_Post|null $post Post ID, post object, or null for the current post.
  * @return void
  */
 function edac_get_simplified_summary( $post = null ) {
@@ -1000,13 +1003,18 @@ function edac_generate_landmark_link( $landmark, $landmark_selector, $post_id, $
 
 		$target_attr = $target_blank ? ' target="_blank"' : '';
 
+		// The arrow marks a link that opens in a new window. It is hidden from assistive
+		// technology because the aria-label already says so.
+		$new_window_icon = $target_blank ? '<span aria-hidden="true"> ↗</span>' : '';
+
 		return sprintf(
-			'<a href="%s" class="%s"%s aria-label="%s">%s</a>',
+			'<a href="%s" class="%s"%s aria-label="%s">%s%s</a>',
 			esc_url( $landmark_url ),
 			esc_attr( $css_class ),
 			$target_attr,
 			esc_attr( $landmark_aria_label ),
-			$landmark
+			$landmark,
+			$new_window_icon
 		);
 	}
 
