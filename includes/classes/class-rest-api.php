@@ -915,7 +915,9 @@ class REST_Api {
 	/**
 	 * Get summary data for a post.
 	 *
-	 * Returns cached summary data from post meta. If no cache exists, returns defaults.
+	 * Regenerates the summary from the issues table so dismissals and other
+	 * changes made since the last scan are reflected. Falls back to defaults
+	 * if the summary cannot be generated.
 	 *
 	 * @since 1.38.0
 	 *
@@ -924,10 +926,8 @@ class REST_Api {
 	 * @return array
 	 */
 	private function get_summary_data( $post_id ) {
-		// Get summary from post meta.
-		$summary = get_post_meta( $post_id, '_edac_summary', true );
+		$summary = ( new Summary_Generator( $post_id ) )->generate_summary();
 
-		// If summary doesn't exist or is invalid, return defaults.
 		if ( ! $summary || ! is_array( $summary ) ) {
 			$summary = [
 				'passed_tests'    => 0,
