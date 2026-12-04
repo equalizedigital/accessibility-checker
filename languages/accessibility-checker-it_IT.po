@@ -2,26 +2,27 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: Italian\n"
+"Last-Translator: PTC (Private Translation Cloud)\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-04 16:48+0000\n"
+"POT-Creation-Date: 2026-12-04 16:48+0000\n"
 "Project-Id-Version: Accessibility Checker 1.52.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/accessibility-checker\n"
-"Last-Translator: PTC (Private Translation Cloud)\n"
-"Language-Team: Italian\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-23 19:38+0000\n"
-"PO-Revision-Date: 2026-11-23 19:38+0000\n"
-"X-Generator: PTC (Private Translation Cloud)\n"
 "X-Domain: accessibility-checker\n"
+"X-Generator: PTC (Private Translation Cloud)\n"
 "Language: it_IT\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. Plugin Name of the plugin
-#: accessibility-checker.php
+#: accessibility-checker.php:10
 #: admin/class-meta-boxes.php:47
 #: includes/classes/Blocks/SimplifiedSummaryBlock.php:81
 #: includes/classes/class-accessibility-statement.php:55
-#: includes/classes/class-admin-toolbar.php:57
+#: includes/classes/class-admin-toolbar.php:196
+#: includes/classes/class-admin-toolbar.php:401
 #: includes/options-page.php:102
 #: includes/options-page.php:111
 #: includes/options-page.php:120
@@ -34,27 +35,28 @@ msgid "Accessibility Checker"
 msgstr "Accessibility Checker"
 
 #. Plugin URI of the plugin
-#: accessibility-checker.php
+#: accessibility-checker.php:11
 msgid "https://equalizedigital.com/accessibility-checker"
 msgstr "https://equalizedigital.com/accessibility-checker"
 
 #. Description of the plugin
-#: accessibility-checker.php
+#: accessibility-checker.php:12
 msgid "Audit and check your website for accessibility before you hit publish. In-post accessibility scanner and guidance."
 msgstr "Controlla e verifica l'accessibilità del tuo sito web prima di pubblicarlo. Scanner di accessibilità integrato nei post e guida."
 
 #. Author of the plugin
-#: accessibility-checker.php
+#: accessibility-checker.php:17
 msgid "Equalize Digital"
 msgstr "Equalize Digital"
 
 #. Author URI of the plugin
-#: accessibility-checker.php
+#: accessibility-checker.php:18
 msgid "https://equalizedigital.com"
 msgstr "https://equalizedigital.com"
 
 #: admin/AdminPage/AccessibilityReportsPage.php:57
 #: admin/AdminPage/AccessibilityReportsPage.php:142
+#: includes/classes/class-admin-toolbar.php:347
 msgid "Accessibility Reports"
 msgstr "Report di accessibilità"
 
@@ -412,7 +414,7 @@ msgstr "Si è verificato un problema durante la convalida della chiave di licenz
 #: admin/AdminPage/FixesPage.php:75
 #: admin/site-health/class-free.php:105
 #: admin/site-health/class-pro.php:82
-#: includes/classes/class-admin-toolbar.php:106
+#: includes/classes/class-admin-toolbar.php:327
 msgid "Fixes"
 msgstr "Correzioni"
 
@@ -449,6 +451,7 @@ msgid "Read documentation for %s. Opens in a new window."
 msgstr "Leggi la documentazione per %s. Si apre in una nuova finestra."
 
 #: admin/AdminPage/PermissionsPage.php:95
+#: includes/classes/class-admin-toolbar.php:336
 msgid "Permissions"
 msgstr "Permessi"
 
@@ -995,7 +998,7 @@ msgstr "La posizione del tuo riassunto semplificato è impostata su “manualmen
 
 #: admin/class-ajax.php:803
 #: includes/classes/Blocks/SimplifiedSummaryBlock.php:125
-#: includes/classes/class-simplified-summary.php:132
+#: includes/classes/class-simplified-summary.php:162
 #: includes/options-page.php:1545
 #: includes/options-page.php:1569
 #: build/sidebar.bundle.js:10
@@ -1108,7 +1111,7 @@ msgid "Dismiss issue as:"
 msgstr "Ignora problema come:"
 
 #: admin/class-plugin-action-links.php:52
-#: includes/classes/class-admin-toolbar.php:98
+#: includes/classes/class-admin-toolbar.php:305
 #: includes/options-page.php:703
 msgid "Settings"
 msgstr "Impostazioni"
@@ -1613,15 +1616,41 @@ msgstr "Leggi la nostra %s"
 msgid "Accessibility Policy"
 msgstr "Politica di accessibilità"
 
-#: includes/classes/class-admin-toolbar.php:119
+#: includes/classes/class-admin-toolbar.php:320
+#: partials/settings-page.php:24
+msgid "General"
+msgstr "Generale"
+
+#: includes/classes/class-admin-toolbar.php:361
 #: partials/pro-callout.php:51
 #: partials/welcome-page.php:219
 msgid "Get Accessibility Checker Pro"
 msgstr "Ottieni Accessibility Checker Pro"
 
-#: includes/classes/class-admin-toolbar.php:124
+#: includes/classes/class-admin-toolbar.php:366
 msgid "Get Accessibility Checker Pro (opens in new window)"
 msgstr "Ottieni Accessibility Checker Pro (si apre in una nuova finestra)"
+
+#: includes/classes/class-admin-toolbar.php:396
+msgid "Icon and text"
+msgstr "Icona e testo"
+
+#: includes/classes/class-admin-toolbar.php:397
+msgid "Icon only"
+msgstr "Solo icona"
+
+#: includes/classes/class-admin-toolbar.php:398
+msgid "Hidden"
+msgstr "Nascosto"
+
+#: includes/classes/class-admin-toolbar.php:404
+#: includes/classes/class-admin-toolbar.php:407
+msgid "Admin bar menu"
+msgstr "Menu della barra di amministrazione"
+
+#: includes/classes/class-admin-toolbar.php:421
+msgid "Quick links to Accessibility Checker settings and fixes in the top admin bar. Choose \"Icon only\" if your admin bar is crowded. Hiding the menu also hides any shortcuts added to it in the future."
+msgstr "Link rapidi alle impostazioni e alle correzioni di Accessibility Checker nella barra di amministrazione in alto. Scegli “Solo icona” se la barra di amministrazione è affollata. Nascondere il menu nasconde anche eventuali scorciatoie aggiunte in futuro."
 
 #: includes/classes/class-rest-api.php:1259
 msgid "Sorry, you are not allowed to dismiss issues."
@@ -3531,75 +3560,75 @@ msgid "Attend Free"
 msgstr "Partecipa gratuitamente"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:926
+#: includes/helper-functions.php:929
 msgid "Main"
 msgstr "Principale"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:928
+#: includes/helper-functions.php:931
 msgid "Header"
 msgstr "Intestazione"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:930
+#: includes/helper-functions.php:933
 msgid "Footer"
 msgstr "Piè di pagina"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:932
+#: includes/helper-functions.php:935
 msgid "Nav"
 msgstr "Nav"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:934
+#: includes/helper-functions.php:937
 msgid "Aside"
 msgstr "A lato"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:936
+#: includes/helper-functions.php:939
 msgid "Navigation"
 msgstr "Navigazione"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:938
+#: includes/helper-functions.php:941
 msgid "Banner"
 msgstr "Banner"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:940
+#: includes/helper-functions.php:943
 msgid "Contentinfo"
 msgstr "Info contenuto"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:942
+#: includes/helper-functions.php:945
 msgid "Complementary"
 msgstr "Complementare"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:944
+#: includes/helper-functions.php:947
 msgid "Section"
 msgstr "Sezione"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:946
+#: includes/helper-functions.php:949
 msgid "Article"
 msgstr "Articolo"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:948
+#: includes/helper-functions.php:951
 msgid "Form"
 msgstr "Modulo"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:950
+#: includes/helper-functions.php:953
 msgid "Region"
 msgstr "Regione"
 
 #. translators: %s is the landmark type (e.g., "Header", "Navigation", "Main").
-#: includes/helper-functions.php:999
+#: includes/helper-functions.php:1002
 #: build/issueModal.bundle.js:2
 #: build/sharedComponents.bundle.js:2
-#, php-format, js-format
+#, js-format, php-format
 msgid "View %s landmark on website, opens a new window"
 msgstr "Visualizza %s punto di riferimento sul sito web, si apre in una nuova finestra"
 
@@ -5204,10 +5233,6 @@ msgstr "...e altro ancora"
 #: partials/welcome-page.php:227
 msgid "Or activate your license key here."
 msgstr "O attiva qui la tua chiave di licenza."
-
-#: partials/settings-page.php:24
-msgid "General"
-msgstr "Generale"
 
 #: partials/settings-page.php:119
 msgid "Accessibility Checker settings saved."
