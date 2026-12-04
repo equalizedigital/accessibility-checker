@@ -346,7 +346,7 @@ class AccessibilityReportsPage implements PageInterface {
 	/**
 	 * Get the message for a connection issue.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 *
 	 * @param string $issue One of the ConnectionStatus issue constants.
 	 * @return string Escaped message text.

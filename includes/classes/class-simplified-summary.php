@@ -40,10 +40,16 @@ class Simplified_Summary {
 		if ( 'none' === $simplified_summary_prompt ) {
 			return $content;
 		}
-		if ( $this->is_manually_placed( get_the_ID() ) ) {
+
+		$post_id = (int) get_the_ID();
+		if ( ! $post_id ) {
 			return $content;
 		}
-		$simplified_summary          = $this->simplified_summary_markup( get_the_ID() );
+
+		if ( $this->is_manually_placed( $post_id ) ) {
+			return $content;
+		}
+		$simplified_summary          = $this->simplified_summary_markup( $post_id );
 		$simplified_summary_position = get_option( 'edac_simplified_summary_position', $default = false );
 
 		if ( $simplified_summary ) {
@@ -112,12 +118,36 @@ class Simplified_Summary {
 	/**
 	 * Simplified summary markup
 	 *
-	 * @param int $post Post ID.
+	 * Every caller funnels through here, so the access checks live here too
+	 * rather than being repeated at each call site. The summary is stored in
+	 * post meta, which core's own password and visibility gates never see, so
+	 * the post has to be checked explicitly before its summary is rendered.
+	 *
+	 * @param int|\WP_Post $post Post ID or post object. Returns an empty string when there is no post.
 	 * @return string
 	 */
 	public function simplified_summary_markup( $post ) {
-		$simplified_summary = get_post_meta( $post, '_edac_simplified_summary', true )
-			? get_post_meta( $post, '_edac_simplified_summary', true )
+		$post_id = (int) ( $post instanceof \WP_Post ? $post->ID : $post );
+
+		if ( ! $post_id || post_password_required( $post_id ) ) {
+			return '';
+		}
+
+		// The queried object is only the post itself on a singular request, which
+		// keeps previews of drafts working. On an archive it is a term or user
+		// object, so an ID comparison alone can match by coincidence. It also
+		// does not prove the visitor may read the post, hence the capability
+		// check.
+		$queried_object  = get_queried_object();
+		$is_queried_post = $queried_object instanceof \WP_Post
+			&& $queried_object->ID === $post_id
+			&& current_user_can( 'read_post', $post_id );
+		if ( ! $is_queried_post && ! is_post_publicly_viewable( $post_id ) ) {
+			return '';
+		}
+
+		$simplified_summary = get_post_meta( $post_id, '_edac_simplified_summary', true )
+			? get_post_meta( $post_id, '_edac_simplified_summary', true )
 			: '';
 
 		/**
