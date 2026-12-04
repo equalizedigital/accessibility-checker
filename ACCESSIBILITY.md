@@ -35,7 +35,7 @@ Each ACR applies only to the product version and evaluation date it names. See [
 - A visible focus indicator.
 - States that screen readers can announce, such as selected tabs and open or closed sections.
 - Focus moves into dialogs when they open and returns to the report when they close.
-- Spoken status updates for scans, dismissed or reopened issues, and display changes (added in 1.53.0).
+- Spoken status updates for scans, dismissed or reopened issues, and display changes.
 - Results are provided as text (issue names, counts, help text and code), so color and highlights aren't needed to understand them.
 - No special mode is needed to use any of these features.
 
