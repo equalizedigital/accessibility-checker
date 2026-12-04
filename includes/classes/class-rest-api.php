@@ -11,6 +11,7 @@ use EDAC\Admin\Insert_Rule_Data;
 use EDAC\Admin\Scans_Stats;
 use EDAC\Admin\Settings;
 use EDAC\Admin\Purge_Post_Data;
+use EqualizeDigital\AccessibilityChecker\Admin\IssueMatcher;
 use EqualizeDigital\AccessibilityChecker\MyDot\ConnectionStatus;
 use EqualizeDigital\AccessibilityChecker\MyDot\Connector;
 
@@ -551,10 +552,12 @@ class REST_Api {
 			// set record check flag on previous error records.
 			edac_remove_corrected_posts( $post_id, $post->post_type, $pre = 1, 'js' );
 
+			$findings = [];
+
 			if ( is_array( $violations ) && count( $violations ) > 0 ) {
 
 				foreach ( $violations as $violation ) {
-					$rule_id = $violation['ruleId'];
+					$rule_id = is_array( $violation ) && is_string( $violation['ruleId'] ?? null ) ? $violation['ruleId'] : '';
 
 					// If this rule is a combined rule then map it to the actual reporting rule ID.
 					$actual_rule_id = array_key_exists( $rule_id, $combined_rule_ids ) ? $combined_rule_ids[ $rule_id ] : $rule_id;
@@ -563,8 +566,10 @@ class REST_Api {
 
 						// This rule is one that we've included in our js ruleset.
 
-						$html   = apply_filters( 'edac_filter_js_violation_html', $violation['html'], $rule_id, $violation );
-						$impact = $violation['impact']; // by default, use the impact setting from the js rule.
+						// The markup is only passed on as text: anything else would break the filter's callbacks.
+						$html   = is_string( $violation['html'] ?? null ) ? apply_filters( 'edac_filter_js_violation_html', $violation['html'], $rule_id, $violation ) : '';
+						$html   = is_string( $html ) ? $html : '';
+						$impact = $violation['impact'] ?? ''; // by default, use the impact setting from the js rule.
 
 						//phpcs:ignore Generic.Commenting.Todo.TaskFound
 						// TODO: setup a rules class for loading/filtering rules.
@@ -574,47 +579,68 @@ class REST_Api {
 							}
 						}
 
-						//phpcs:ignore Generic.Commenting.Todo.TaskFound, Squiz.PHP.CommentedOutCode.Found
-						// TODO: add support storing $violation['selector'], $violation['tags'].
+						// Selectors arrive as lists, but accept a single string too.
+						$selectors = [];
+						foreach ( [ 'selector', 'ancestry', 'xpath' ] as $key ) {
+							$selectors[ $key ] = (array) ( $violation[ $key ] ?? [] );
+						}
 
-						/**
-						 * Fires before a rule is run against the content.
-						 *
-						 * This is only running in the JS check context.
-						 *
-						 * @since 1.5.0
-						 *
-						 * @param int    $post_id The post ID.
-						 * @param string $rule_id The rule ID.
-						 * @param string $type    The type of validation which is always 'js' in this path.
-						 */
-						do_action( 'edac_before_rule', $post_id, $actual_rule_id, 'js' );
-
-						$landmark          = $violation['landmark'] ?? null;
-						$landmark_selector = $violation['landmarkSelector'] ?? null;
-
-						$selectors = [
-							'selector' => $violation['selector'] ?? [],
-							'ancestry' => $violation['ancestry'] ?? [],
-							'xpath'    => $violation['xpath'] ?? [],
+						$findings[] = [
+							'rule'              => $actual_rule_id,
+							'ruletype'          => (string) $impact,
+							'object'            => $html,
+							// The element had gone by the time the scanner went back for it.
+							'approximate'       => '' === $html || ! empty( $violation['htmlIsFallback'] ),
+							'landmark'          => is_string( $violation['landmark'] ?? null ) ? $violation['landmark'] : null,
+							'landmark_selector' => is_string( $violation['landmarkSelector'] ?? null ) ? $violation['landmarkSelector'] : null,
+							'selectors'         => $selectors,
+							'selector'          => $selectors['selector'][0] ?? null,
+							'ancestry'          => $selectors['ancestry'][0] ?? null,
+							'xpath'             => $selectors['xpath'][0] ?? null,
 						];
-						( new Insert_Rule_Data() )->insert( $post, $actual_rule_id, $impact, $html, $landmark, $landmark_selector, $selectors );
-
-						/**
-						 * Fires after a rule is run against the content.
-						 *
-						 * This is only running in the JS check context.
-						 *
-						 * @since 1.5.0
-						 *
-						 * @param int    $post_id The post ID.
-						 * @param string $rule_id The rule ID.
-						 * @param string $type    The type of validation which is always 'js' in this path.
-						 */
-						do_action( 'edac_after_rule', $post_id, $actual_rule_id, 'js' );
-
 					}
 				}
+			}
+
+			// Move saved issues, and their dismissals, to where their elements are in this scan.
+			$kept = ( new IssueMatcher() )->reconcile( $post, $findings );
+
+			foreach ( $findings as $index => $finding ) {
+				// A saved issue kept as it was needs nothing more, and without any markup there is nothing to save.
+				if ( isset( $kept[ $index ] ) || '' === $finding['object'] ) {
+					continue;
+				}
+
+				//phpcs:ignore Generic.Commenting.Todo.TaskFound, Squiz.PHP.CommentedOutCode.Found
+				// TODO: add support storing $violation['tags'].
+
+				/**
+				 * Fires before a rule is run against the content.
+				 *
+				 * This is only running in the JS check context.
+				 *
+				 * @since 1.5.0
+				 *
+				 * @param int    $post_id The post ID.
+				 * @param string $rule_id The rule ID.
+				 * @param string $type    The type of validation which is always 'js' in this path.
+				 */
+				do_action( 'edac_before_rule', $post_id, $finding['rule'], 'js' );
+
+				( new Insert_Rule_Data() )->insert( $post, $finding['rule'], $finding['ruletype'], $finding['object'], $finding['landmark'], $finding['landmark_selector'], $finding['selectors'] );
+
+				/**
+				 * Fires after a rule is run against the content.
+				 *
+				 * This is only running in the JS check context.
+				 *
+				 * @since 1.5.0
+				 *
+				 * @param int    $post_id The post ID.
+				 * @param string $rule_id The rule ID.
+				 * @param string $type    The type of validation which is always 'js' in this path.
+				 */
+				do_action( 'edac_after_rule', $post_id, $finding['rule'], 'js' );
 			}
 
 			/**

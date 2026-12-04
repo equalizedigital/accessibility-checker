@@ -9,6 +9,7 @@ import { saveFixSettings } from '../common/saveFixSettingsRest';
 import { fillFixesModal, fixSettingsModalInit, openFixesModal } from './fixesModal';
 import { getLandmarkType as getLandmarkTypeUtil } from './getLandmarkType';
 import { setupElementorSaveListener } from './setupElementorSaveListener';
+import { compareElementOrder, getElementForSavedSelector } from '../pageScanner/helpers/getElementForSelector';
 import { buildDescriptionTitle } from './descriptionTitle';
 import { applyDismissToIssues, buildDismissMarkup, DISMISS_COMMENT_ID, isIssueGloballyDismissed, requestDismiss } from './dismissIssue';
 
@@ -276,7 +277,7 @@ class AccessibilityCheckerHighlight {
 		// Try selector first (most stable - IDs/classes don't change with DOM structure)
 		if ( value.selector ) {
 			try {
-				const element = document.querySelector( value.selector );
+				const element = getElementForSavedSelector( value.selector );
 				if ( element ) {
 					const tooltip = this.addTooltip( element, value, index, this.issues.length );
 					this.issues[ index ].tooltip = tooltip.tooltip;
@@ -291,7 +292,7 @@ class AccessibilityCheckerHighlight {
 		// Try ancestry selector (more specific than selector but less stable)
 		if ( value.ancestry ) {
 			try {
-				const element = document.querySelector( value.ancestry );
+				const element = getElementForSavedSelector( value.ancestry );
 				if ( element ) {
 					const tooltip = this.addTooltip( element, value, index, this.issues.length );
 					this.issues[ index ].tooltip = tooltip.tooltip;
@@ -957,6 +958,9 @@ class AccessibilityCheckerHighlight {
 		// Get the issues for this page.
 		return this.highlightAjax().then(
 			( json ) => {
+				// Unstyle while the elements are still held: one inside shadow DOM cannot be found
+				// again once its issue is gone. The selected issue is shown again below.
+				this.removeSelectedClasses();
 
 				this.issues = json.issues;
 				this.fixes = json.fixes;
@@ -968,39 +972,16 @@ class AccessibilityCheckerHighlight {
 					}
 				}.bind( this ) );
 
-				// Sort issues by DOM order using native compareDocumentPosition
+				// Sort issues by page order, including inside shadow DOM. Unfound ones go last.
 				this.issues.sort( ( a, b ) => {
-					// If elements weren't found, push to end
-					if ( ! a.element && b.element ) {
-						return 1;
-					}
-					if ( a.element && ! b.element ) {
-						return -1;
-					}
-					if ( ! a.element && ! b.element ) {
-						return 0;
+					const order = compareElementOrder( a.element ?? null, b.element ?? null );
+
+					if ( order !== 0 || ! a.element ) {
+						return order;
 					}
 
-					// Use DOM compareDocumentPosition for accurate ordering
-					const position = a.element.compareDocumentPosition( b.element );
-
-					// DOCUMENT_POSITION_FOLLOWING (4) means b comes after a in DOM
-					// eslint-disable-next-line no-bitwise
-					if ( position & Node.DOCUMENT_POSITION_FOLLOWING ) {
-						return -1;
-					}
-					// DOCUMENT_POSITION_PRECEDING (2) means b comes before a in DOM
-					// eslint-disable-next-line no-bitwise
-					if ( position & Node.DOCUMENT_POSITION_PRECEDING ) {
-						return 1;
-					}
-
-					// Elements are the same (or in different documents)
-					// When elements are the same, sort by issue ID for consistent ordering
-					// This ensures multiple issues on the same element appear in predictable order
-					const idA = parseInt( a.id, 10 );
-					const idB = parseInt( b.id, 10 );
-					return idA - idB;
+					// Several issues on one element: sort by issue ID so the order is predictable.
+					return parseInt( a.id, 10 ) - parseInt( b.id, 10 );
 				} );
 
 				// Update tooltip aria-labels to reflect sorted order
@@ -1160,7 +1141,13 @@ class AccessibilityCheckerHighlight {
 			selectedButton.classList.remove( 'edac-highlight-btn-selected' );
 		} );
 		//remove selected class from previously selected elements
-		const selectedElements = document.querySelectorAll( '.edac-highlight-element-selected' );
+		// document queries do not look inside shadow DOM, so add the elements found for issues.
+		const selectedElements = new Set( document.querySelectorAll( '.edac-highlight-element-selected' ) );
+		( this.issues ?? [] ).forEach( ( { element } ) => {
+			if ( element?.classList.contains( 'edac-highlight-element-selected' ) ) {
+				selectedElements.add( element );
+			}
+		} );
 		selectedElements.forEach( ( selectedElement ) => {
 			selectedElement.classList.remove(
 				'edac-highlight-element-selected',
@@ -1968,6 +1955,9 @@ class AccessibilityCheckerHighlight {
 	 * Kick off the accessibility scan.
 	 */
 	kickoffScan() {
+		// The scan saves each element's markup and selectors, so it must not see our selection styling.
+		this.removeSelectedClasses();
+
 		const getPageDensity = () => {
 			const elementCount = document.body.getElementsByTagName( '*' ).length;
 			const contentLength = document.body.innerText.length;
