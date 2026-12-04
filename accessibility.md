@@ -20,12 +20,12 @@ Each ACR applies only to the product version and evaluation date it names. See [
 
 **ACR for this repo**: [Accessibility Checker Free ACR](https://equalizedigital.com/about/accessibility-statement/accessibility-checker-free-accessibility-conformance-report/)
 
-Additional related ACRs
+### Additional related ACRs
+
 - [Accessibility Checker Pro ACR](https://equalizedigital.com/about/accessibility-statement/accessibility-checker-pro-accessibility-conformance-report/)
 - [Accessibility Checker Audit History ACR](https://equalizedigital.com/about/accessibility-statement/accessibility-checker-audit-history-accessibility-conformance-report/)
 - [Accessibility Checker CSV Export ACR](https://equalizedigital.com/about/accessibility-statement/accessibility-checker-csv-export-accessibility-conformance-report/)
 - [Accessibility Checker Multisite ACR](https://equalizedigital.com/about/accessibility-statement/accessibility-checker-multisite-accessibility-conformance-report/)
-
 
 ## Built-in accessibility features
 
@@ -35,7 +35,7 @@ Additional related ACRs
 - A visible focus indicator.
 - States that screen readers can announce, such as selected tabs and open or closed sections.
 - Focus moves into dialogs when they open and returns to the report when they close.
-- Spoken status updates for scans, dismissed or reopened issues, and display changes.
+- Spoken status updates for scans, dismissed or reopened issues, and display changes (added in 1.53.0).
 - Results are provided as text (issue names, counts, help text and code), so color and highlights aren't needed to understand them.
 - No special mode is needed to use any of these features.
 
@@ -76,7 +76,7 @@ If something in Accessibility Checker is hard or impossible to use, we want to k
 - **Email:** [accessibilityhelp@equalizedigital.com](mailto:accessibilityhelp@equalizedigital.com) (for accessibility matters only)
 - **Phone:** 512-942-5858
 - **GitHub:** [open an issue in this repository](https://github.com/equalizedigital/accessibility-checker/issues)
-- **Support:** use our standard support channels. The "Accessibility Assistance and Accommodations" section of the How to Get Support page lists more options.
+- **Support:** use our standard support channels. The [Accessibility Assistance and Accommodations](https://equalizedigital.com/accessibility-checker/how-to-get-support-for-accessibility-checker/#accessible-support) section of the How to Get Support page lists more options.
 
 You don't need a paid license or account to report a barrier or ask for help, and you don't need to explain or prove a disability. Screenshots and recordings are optional.
 

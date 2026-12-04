@@ -67,7 +67,7 @@ Fixable issues are a separate system: `includes/classes/Fixes/` (`FixesManager`,
 - PHP: WPCS + WordPress-VIP-Go (`phpcs.xml`). Tabs. Full docblocks. New classes: PSR-4 CamelCase; register hooks in `init()`/`init_hooks()`, never in constructors (legacy violators exist — don't copy, don't refactor unprompted).
 - JS: `@wordpress/eslint-plugin`. Tabs. React in `sidebar/`, `issueModal/`, `sharedComponents/`.
 - i18n: every user-facing string translatable, `accessibility-checker` domain, escaped on output; `// translators:` comment on every sprintf placeholder. JS: `wp.i18n`.
-- UI must meet WCAG 2.1 AA: focus management, keyboard nav, ARIA, semantic HTML.
+- UI must meet WCAG 2.2 AA: focus management, keyboard nav, ARIA, semantic HTML.
 
 ## Testing & CI (required)
 
