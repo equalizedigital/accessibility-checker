@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Accessibility statement and other ways to report a barrier
+    url: https://github.com/equalizedigital/accessibility-checker/blob/develop/ACCESSIBILITY.md
+    about: Can't use these forms or prefer another way to reach us? See our accessibility statement for email, phone and support options.

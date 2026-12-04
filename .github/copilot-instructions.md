@@ -142,7 +142,7 @@ PHP tests use Docker containers:
 This plugin is specifically designed for accessibility auditing, so when contributing:
 
 ### WCAG Compliance
-- Follow WCAG 2.1 AA guidelines in all code
+- Follow WCAG 2.2 AA guidelines in all code
 - Ensure proper semantic HTML structure
 - Implement proper ARIA attributes
 - Maintain keyboard navigation support
@@ -358,7 +358,7 @@ do_action( 'edac_after_scan_complete', $post_id, $results );
 
 ### Documentation & Guidelines
 - [WordPress Plugin Handbook](https://developer.wordpress.org/plugins/)
-- [WCAG 2.1 Guidelines](https://www.w3.org/WAI/WCAG21/quickref/)
+- [WCAG 2.2 Guidelines](https://www.w3.org/WAI/WCAG22/quickref/)
 - [axe-core Documentation](https://github.com/dequelabs/axe-core)
 - [WordPress Accessibility Coding Standards](https://make.wordpress.org/core/handbook/best-practices/accessibility/)
 

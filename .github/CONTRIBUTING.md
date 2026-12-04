@@ -39,6 +39,7 @@ Make sure your problem does not exist as a ticket already by searching through [
 * Fork the repository on GitHub (make sure to use the `develop` branch).
 * Make the changes to your forked repository.
 * Ensure you stick to the [WordPress Coding Standards](https://make.wordpress.org/core/handbook/best-practices/coding-standards/) and you properly document any new functions, actions and filters following the [documentation standards](https://make.wordpress.org/core/handbook/best-practices/inline-documentation-standards/php/).
+* Keep the plugin's interface accessible. Follow the [accessibility expectations for contributors](../ACCESSIBILITY.md#for-contributors) and note how you tested in your pull request.
 * When committing, reference your issue and include a note about the fix.
 * Push the changes to your fork and submit a pull request to the `develop` branch of the Accessibility Checker repository.
 
