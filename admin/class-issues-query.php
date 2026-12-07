@@ -183,9 +183,8 @@ class Issues_Query {
 
 		global $wpdb;
 
-		$this->query['select'] = 'SELECT COUNT( DISTINCT rule, object ) ';
-
-		$sql = $this->get_sql();
+		// Multi-column COUNT( DISTINCT ... ) is MySQL-only; a derived table also works on SQLite.
+		$sql = 'SELECT COUNT(*) FROM ( SELECT DISTINCT rule, object ' . $this->query['from'] . ' ' . $this->query['where_base'] . ' ' . $this->query['filters'] . ' ) AS distinct_issues';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return $wpdb->get_var( $sql );
