@@ -253,6 +253,6 @@ class HelpersFormatTest extends WP_UnitTestCase {
 		update_option( 'date_format', $original );
 
 		// The fallback is 'j M Y', e.g. "25 Dec 2023".
-		$this->assertMatchesRegularExpression( '^\d{1,2} [A-Z][a-z]{2} \d{4}$', $result );
+		$this->assertMatchesRegularExpression( '/^\d{1,2} [A-Z][a-z]{2} \d{4}$/', $result );
 	}
 }
