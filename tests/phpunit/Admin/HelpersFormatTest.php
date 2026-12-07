@@ -233,4 +233,26 @@ class HelpersFormatTest extends WP_UnitTestCase {
 		// Results should be different when including/excluding time.
 		$this->assertNotEquals( $result_without_time, $result_with_time );
 	}
+
+	/**
+	 * An unparseable date string is handed straight back to the caller.
+	 */
+	public function test_format_date_returns_the_input_when_the_string_is_not_a_date() {
+		$this->assertSame( 'not a date', Helpers::format_date( 'not a date' ) );
+	}
+
+	/**
+	 * An empty date_format option makes format_date use its own fallback format.
+	 */
+	public function test_format_date_falls_back_to_a_default_format() {
+		$original = get_option( 'date_format' );
+		update_option( 'date_format', '' );
+
+		$result = Helpers::format_date( '2023-12-25 14:30:00' );
+
+		update_option( 'date_format', $original );
+
+		// The fallback is 'j M Y', e.g. "25 Dec 2023".
+		$this->assertMatchesRegularExpression( '^\d{1,2} [A-Z][a-z]{2} \d{4}$', $result );
+	}
 }
