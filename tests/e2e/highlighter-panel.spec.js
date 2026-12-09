@@ -18,6 +18,7 @@ const {
 	seededFixture,
 	seedScan,
 	rowFor,
+	dismissIssue,
 } = require( './scenario-helpers' );
 
 const sel = {
@@ -303,6 +304,75 @@ test.describe( 'front-end highlighter panel', () => {
 		await expect( panel ).not.toHaveClass( /edac-highlight-panel--docked/ );
 		expect( await page.evaluate( () => document.body.style.marginRight ) ).toBe( '' );
 		expect( await page.evaluate( () => localStorage.getItem( 'edac-panel-docked' ) ) ).toBeNull();
+	} );
+
+	test( 'dismissing from the panel keeps the issue on screen as dismissed, and reopening restores it', async ( { page } ) => {
+		const link = await rowFor( page, post.id, 'empty_link' );
+		try {
+			await dismissAndReopenFromPanel( page, link );
+		} finally {
+			// Every later test counts on all four issues being open.
+			await dismissIssue( page, link.id, { action: 'undismiss' } );
+		}
+	} );
+
+	/**
+	 * The panel half of the dismiss / reopen test, kept apart so the test can always
+	 * reopen the issue over REST afterwards, however far this got.
+	 *
+	 * @param {Object} page Playwright page.
+	 * @param {Object} link Stored row for the fixture's empty link.
+	 */
+	async function dismissAndReopenFromPanel( page, link ) {
+		await openPanel( page, link.id );
+		const container = page.locator( sel.dismissContainer );
+
+		const toggle = container.locator( '.edac-highlight-panel-description-dismiss-toggle' );
+		await toggle.click();
+		await expect( toggle ).toHaveAttribute( 'aria-expanded', 'true' );
+		await container.getByLabel( 'False positive' ).check();
+		await container.locator( '#edac-highlight-dismiss-comment' ).fill( 'Decorative link, removed next sprint.' );
+
+		const dismissed = page.waitForResponse( ( res ) => res.url().includes( `/dismiss-issue/${ link.id }` ) );
+		await container.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
+		expect( ( await dismissed ).status() ).toBe( 200 );
+
+		await expect( container.locator( '.edac-highlight-dismissed-heading' ) ).toHaveText( 'Issue Dismissed — False positive' );
+		await expect( container.locator( '.edac-highlight-dismissed-comment-body' ) ).toHaveText( 'Decorative link, removed next sprint.' );
+		await expect( container.locator( '.edac-highlight-dismiss-reopen' ) ).toBeFocused();
+		await expect( page.locator( sel.summary ) ).toContainText( '1 Dismissed' );
+		await expect( page.locator( sel.announcer ) ).toHaveText( 'Issue dismissed successfully.' );
+		await expect( page.locator( `.edac-highlight-btn-ignored[data-id="${ link.id }"]` ) ).toHaveCount( 1 );
+
+		const reopened = page.waitForResponse( ( res ) => res.url().includes( `/dismiss-issue/${ link.id }` ) );
+		await container.locator( '.edac-highlight-dismiss-reopen' ).click();
+		expect( ( await reopened ).status() ).toBe( 200 );
+
+		await expect( container.locator( '.edac-highlight-panel-description-dismiss-toggle' ) ).toBeFocused();
+		await expect( page.locator( sel.summary ) ).not.toContainText( 'Dismissed' );
+		expect( String( ( await rowFor( page, post.id, 'empty_link' ) ).ignre ) ).toBe( '0' );
+	}
+
+	test( 'a dismissed issue is left out of the list, but a deep link to it still opens it', async ( { page } ) => {
+		const button = await rowFor( page, post.id, 'empty_button' );
+		const dismissed = await dismissIssue( page, button.id, { action: 'dismiss', reason: 'accessible', comment: 'Has an aria-label in production.' } );
+
+		try {
+			expect( dismissed.status ).toBe( 200 );
+			await openPanel( page );
+			await expect( page.locator( sel.summary ) ).toContainText( '3 issues found' );
+			await expect( page.locator( sel.markers ) ).toHaveCount( 3 );
+			await expect( page.locator( `${ sel.markers }[data-id="${ button.id }"]` ) ).toHaveCount( 0 );
+
+			await openPanel( page, button.id );
+			await expect( page.locator( sel.summary ) ).toContainText( '1 Dismissed' );
+			await expect( page.locator( sel.title ) ).toContainText( fixture.titles.button );
+			const container = page.locator( sel.dismissContainer );
+			await expect( container.locator( '.edac-highlight-dismissed-heading' ) ).toHaveText( 'Issue Dismissed — Confirmed accessible' );
+			await expect( container.locator( '.edac-highlight-dismissed-comment-body' ) ).toHaveText( 'Has an aria-label in production.' );
+		} finally {
+			await dismissIssue( page, button.id, { action: 'undismiss' } );
+		}
 	} );
 } );
 
