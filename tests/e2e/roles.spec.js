@@ -17,7 +17,9 @@
  */
 const { test, expect } = require( '@playwright/test' );
 const {
+	API,
 	uid,
+	rest,
 	createPost,
 	deletePost,
 	seededFixture,
@@ -255,6 +257,31 @@ test.describe( 'roles', () => {
 			const row = await rowFor( page, adminPage.id, 'empty_button' );
 			const res = await dismissIssue( sessions.subscriber.page, row.id, { action: 'dismiss' } );
 			expect( res.status ).toBe( 403 );
+		} );
+	} );
+
+	test.describe( 'reading scan data by role', () => {
+		test( 'an author can read the sidebar data for their own post, not for someone else\'s page', async () => {
+			const own = await rest( sessions.author.page, 'GET', `${ API }/sidebar-data/${ authorPost.id }` );
+			expect( own.status ).toBe( 200 );
+			expect( own.body.data.summary.errors ).toBe( 3 );
+
+			const other = await rest( sessions.author.page, 'GET', `${ API }/sidebar-data/${ adminPage.id }` );
+			expect( other.status ).toBe( 403 );
+		} );
+
+		test( 'a subscriber can read neither the sidebar data nor the site summary', async () => {
+			const sidebar = await rest( sessions.subscriber.page, 'GET', `${ API }/sidebar-data/${ adminPage.id }` );
+			expect( sidebar.status ).toBe( 403 );
+
+			const summary = await rest( sessions.subscriber.page, 'GET', `${ API }/site-summary` );
+			expect( summary.status ).toBe( 403 );
+		} );
+
+		test( 'a contributor can read the site summary', async () => {
+			const summary = await rest( sessions.contributor.page, 'GET', `${ API }/site-summary` );
+			expect( summary.status ).toBe( 200 );
+			expect( summary.body.success ).toBe( true );
 		} );
 	} );
 } );
