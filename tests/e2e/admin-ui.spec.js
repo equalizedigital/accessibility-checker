@@ -4,6 +4,7 @@
  * of the meta box's tabs in the block editor.
  */
 const { test, expect } = require( '@playwright/test' );
+const { rest } = require( './scenario-helpers' );
 
 const PROFILE_PAGE = '/wp-admin/profile.php';
 const ROOT = '#wp-admin-bar-accessibility-checker';
@@ -127,6 +128,27 @@ test.describe( 'admin-bar menu', () => {
 		await expect( page ).toHaveURL( /\/wp-admin\/(index\.php)?$/ );
 		await page.keyboard.press( 'Escape' );
 		await expect( settings ).toHaveAttribute( 'aria-expanded', 'false' );
+	} );
+} );
+
+test.describe( 'dashboard widget', () => {
+	test( 'fills in the per-post-type counts from the REST stats', async ( { page } ) => {
+		// Skipped on SQLite (WordPress Playground). Issues_Query::distinct_count() uses
+		// `COUNT( DISTINCT rule, object )`, which MySQL accepts and SQLite does not, so there
+		// every distinct_* stat is null and the widget shows "0" errors and blank contrast
+		// and warning cells. The suite is moving to wp-env, which runs MySQL.
+		const env = await rest( page, 'GET', '/edac-e2e/v1/environment' );
+		expect( env.status ).toBe( 200 );
+		test.skip( 'sqlite' === env.body.db_engine, 'Multi-column COUNT(DISTINCT) is not supported on SQLite' );
+
+		await page.goto( '/wp-admin/index.php', { waitUntil: 'load' } );
+		const widget = page.locator( '#edac_dashboard_scan_summary' );
+		await expect( widget ).toBeVisible();
+
+		// Server-rendered as "-" and replaced by the scans-stats-by-post-types response.
+		for ( const id of [ '#page-errors', '#page-contrast-errors', '#page-warnings', '#post-errors' ] ) {
+			await expect( widget.locator( id ), id ).toHaveText( /^\d[\d,.\s]*$/ );
+		}
 	} );
 } );
 
