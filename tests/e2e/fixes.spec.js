@@ -359,4 +359,40 @@ test.describe( 'fixes on the front end', () => {
 			await expect( page.locator( 'html' ) ).toHaveAttribute( 'lang', data.lang_and_dir.lang );
 		} );
 	} );
+
+	test( 'the skip link normalises its target list: trims, adds one "#", drops empty entries', async ( { page } ) => {
+		await withFix( page, 'skip_link', {
+			edac_fix_add_skip_link: 1,
+			edac_fix_add_skip_link_target_id: ' #fx-main , , content,#',
+			edac_fix_add_skip_link_nav_target_id: '#site-nav',
+		}, async () => {
+			const data = await frontendFixesData( page, post.link );
+			expect( data.skip_link.enabled ).toBe( true );
+			expect( data.skip_link.targets ).toEqual( [ '#fx-main', '#content' ] );
+
+			const template = page.locator( 'template#skip-link-template' );
+			await expect( template ).toHaveCount( 1 );
+			const links = await template.evaluate( ( el ) => Array.from( el.content.querySelectorAll( 'a' ) ).map( ( a ) => ( {
+				className: a.className,
+				href: a.getAttribute( 'href' ),
+				text: a.textContent.trim(),
+			} ) ) );
+			expect( links ).toEqual( [
+				{ className: 'edac-skip-link--content edac-bypass-block', href: '', text: 'Skip to content' },
+				{ className: 'edac-skip-link--navigation edac-bypass-block', href: '#site-nav', text: 'Skip to navigation' },
+			] );
+		} );
+	} );
+
+	test( 'the skip link prints nothing when it has no targets at all', async ( { page } ) => {
+		await withFix( page, 'skip_link', {
+			edac_fix_add_skip_link: 1,
+			edac_fix_add_skip_link_target_id: '',
+			edac_fix_add_skip_link_nav_target_id: '',
+		}, async () => {
+			const data = await frontendFixesData( page, post.link );
+			expect( data?.skip_link ).toBeUndefined();
+			await expect( page.locator( 'template#skip-link-template' ) ).toHaveCount( 0 );
+		} );
+	} );
 } );
