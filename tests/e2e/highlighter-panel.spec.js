@@ -228,5 +228,25 @@ test.describe( 'front-end highlighter panel', () => {
 		await expect( menuButton ).toHaveAttribute( 'aria-expanded', 'false' );
 		await expect( page.locator( sel.controls ) ).toBeVisible();
 	} );
+
+	test( 'Escape in the More options menu closes only the menu', async ( { page } ) => {
+		await openPanel( page );
+		const menuButton = page.locator( sel.menuButton );
+
+		await menuButton.click();
+		await expect( page.locator( `${ sel.menu } [role="menuitem"]` ).first() ).toBeFocused();
+
+		// Probable bug. Opening the panel from its toggle activates a focus trap whose
+		// escapeDeactivates callback closes the panel. focus-trap listens for keydown on the
+		// document in the capture phase, so it sees an Escape pressed inside the More options
+		// menu before the menu's own handler does, and the whole panel closes (markers and
+		// all) instead of just the menu. The ARIA menu pattern expects Escape to close the
+		// menu and return focus to its button.
+		test.fail( true, 'Probable bug: Escape in the menu closes the whole panel' );
+		await page.keyboard.press( 'Escape' );
+		await expect( page.locator( sel.menu ) ).toBeHidden();
+		await expect( page.locator( sel.controls ) ).toBeVisible();
+		await expect( menuButton ).toBeFocused();
+	} );
 } );
 
