@@ -90,6 +90,10 @@ Elementor specifically needs `E2E_EDITOR_TIMEOUT` (default 240s) just to render 
 
 Its `deletePost()` flushes a post's issues before deleting it: deleting over REST skips the plugin's purge, so without that every fixture would leave orphaned rows in the site-wide counts.
 
+### Probable bugs (`test.fail`)
+
+Some tests assert behaviour the plugin does not have yet. Each one does its setup with ordinary assertions, then calls `test.fail( true, '<reason>' )` immediately before the assertion that shows the bug, with the reasoning in a comment above that call. So a broken setup still fails the test as usual; only the bug itself is expected to fail. Once the bug is fixed, Playwright reports the test as unexpectedly passing, which is the cue to delete the `test.fail()` line.
+
 ## Known gaps these drafts still do not close
 
 Keyboard-only navigation and AT announcements in the modal; the standalone issues page and global-ignore flows; screenshot/visual diffs for the
