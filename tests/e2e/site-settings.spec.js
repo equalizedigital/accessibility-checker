@@ -10,12 +10,23 @@
 const { test, expect } = require( '@playwright/test' );
 const { SETTINGS_PAGE, saveSettings } = require( './helpers' );
 const {
+	API,
 	uid,
+	rest,
 	createPost,
 	deletePost,
 } = require( './scenario-helpers' );
 
 const FORM = 'form[action="options.php"]';
+
+/**
+ * Text well above a 9th-grade reading level: long sentences, long words.
+ */
+const COMPLEX_TEXT = Array( 6 ).fill(
+	'Comprehensive organizational accessibility considerations necessitate systematically institutionalized ' +
+	'evaluation methodologies, interdisciplinary collaboration, and continuous documentation of remediation ' +
+	'responsibilities throughout multidisciplinary implementation lifecycles and procurement relationships.'
+).join( ' ' );
 
 /**
  * Record the value of every field in the settings form.
@@ -163,6 +174,89 @@ test.describe( 'footer accessibility statement', () => {
 		}, async () => {
 			await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
 			await expect( page.locator( '#edac_accessibility_policy_page' ) ).toHaveValue( 'http://example.com/accessibility' );
+		} );
+	} );
+} );
+
+test.describe( 'simplified summary on the front end', () => {
+	const SUMMARY = 'We sell bread and cake. Come and visit.';
+	let post;
+
+	test.beforeAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		post = await createPost( page, {
+			title: `Summary ${ uid() }`,
+			content: `<p id="e2e-content-marker">${ COMPLEX_TEXT }</p>`,
+		} );
+		const saved = await rest( page, 'POST', `${ API }/simplified-summary/${ post.id }`, { summary: SUMMARY } );
+		expect( saved.status ).toBe( 200 );
+		await page.close();
+	} );
+
+	test.afterAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		await deletePost( page, post );
+		await page.close();
+	} );
+
+	/**
+	 * Load the post and say where the summary landed relative to the content.
+	 *
+	 * @param {Object} page Playwright page.
+	 * @return {Promise<{count: number, position: string|null}>} Number of summaries, and 'before' / 'after'.
+	 */
+	async function summaryOnPage( page ) {
+		await page.goto( post.link, { waitUntil: 'domcontentloaded' } );
+		return page.evaluate( () => {
+			const summaries = document.querySelectorAll( '.edac-simplified-summary' );
+			const marker = document.getElementById( 'e2e-content-marker' );
+			if ( ! summaries.length || ! marker ) {
+				return { count: summaries.length, position: null };
+			}
+			// eslint-disable-next-line no-bitwise
+			const before = summaries[ 0 ].compareDocumentPosition( marker ) & Node.DOCUMENT_POSITION_FOLLOWING;
+			return { count: summaries.length, position: before ? 'before' : 'after' };
+		} );
+	}
+
+	const promptRadio = ( value ) => `input[name="edac_simplified_summary_prompt"][value="${ value }"]`;
+	const positionRadio = ( value ) => `input[name="edac_simplified_summary_position"][value="${ value }"]`;
+
+	test( '"After the content" prints the summary once, after the content, under its heading', async ( { page } ) => {
+		await withSettings( page, async ( p ) => {
+			await p.locator( promptRadio( 'when required' ) ).check();
+			await p.locator( positionRadio( 'after' ) ).check();
+		}, async () => {
+			expect( await summaryOnPage( page ) ).toEqual( { count: 1, position: 'after' } );
+			await expect( page.locator( '.edac-simplified-summary h2' ) ).toHaveText( 'Simplified Summary' );
+			await expect( page.locator( '.edac-simplified-summary p' ) ).toHaveText( SUMMARY );
+		} );
+	} );
+
+	test( '"Before the content" prints the summary before the content', async ( { page } ) => {
+		await withSettings( page, async ( p ) => {
+			await p.locator( promptRadio( 'when required' ) ).check();
+			await p.locator( positionRadio( 'before' ) ).check();
+		}, async () => {
+			expect( await summaryOnPage( page ) ).toEqual( { count: 1, position: 'before' } );
+		} );
+	} );
+
+	test( '"Insert manually" prints nothing by itself', async ( { page } ) => {
+		await withSettings( page, async ( p ) => {
+			await p.locator( promptRadio( 'always' ) ).check();
+			await p.locator( positionRadio( 'none' ) ).check();
+		}, async () => {
+			expect( ( await summaryOnPage( page ) ).count ).toBe( 0 );
+		} );
+	} );
+
+	test( 'a prompt of "Never" prints nothing, wherever the position is set', async ( { page } ) => {
+		await withSettings( page, async ( p ) => {
+			await p.locator( promptRadio( 'none' ) ).check();
+			await p.locator( positionRadio( 'after' ) ).check();
+		}, async () => {
+			expect( ( await summaryOnPage( page ) ).count ).toBe( 0 );
 		} );
 	} );
 } );
