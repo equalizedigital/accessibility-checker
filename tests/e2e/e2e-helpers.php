@@ -181,9 +181,18 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => $admin_only,
 				'args'                => [
-					'options' => [ 'required' => false, 'type' => 'array' ],
-					'meta'    => [ 'required' => false, 'type' => 'array' ],
-					'post_id' => [ 'required' => false, 'type' => 'integer' ],
+					'options' => [
+						'required' => false,
+						'type'     => 'array',
+					],
+					'meta'    => [
+						'required' => false,
+						'type'     => 'array',
+					],
+					'post_id' => [
+						'required' => false,
+						'type'     => 'integer',
+					],
 				],
 				'callback'            => function ( \WP_REST_Request $request ) {
 					$user_id = get_current_user_id();
@@ -234,14 +243,23 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $admin_only,
 				'args'                => [
-					'key'   => [ 'required' => true, 'type' => 'string' ],
+					'key'   => [
+						'required' => true,
+						'type'     => 'string',
+					],
 					'value' => [ 'required' => false ],
 				],
 				'callback'            => function ( \WP_REST_Request $request ) {
 					$key = (string) $request->get_param( 'key' );
 
 					if ( ! in_array( $key, edac_e2e_option_keys(), true ) ) {
-						return new \WP_REST_Response( [ 'success' => false, 'message' => 'Option not allowed.' ], 403 );
+						return new \WP_REST_Response(
+							[
+								'success' => false,
+								'message' => 'Option not allowed.',
+							],
+							403
+						);
 					}
 
 					$value = $request->get_param( 'value' );
@@ -252,7 +270,10 @@ add_action(
 						update_option( $key, $value );
 					}
 
-					return [ 'success' => true, 'value' => get_option( $key, null ) ];
+					return [
+						'success' => true,
+						'value' => get_option( $key, null ),
+					];
 				},
 			]
 		);
@@ -267,14 +288,23 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $admin_only,
 				'args'                => [
-					'key'   => [ 'required' => true, 'type' => 'string' ],
+					'key'   => [
+						'required' => true,
+						'type'     => 'string',
+					],
 					'value' => [ 'required' => false ],
 				],
 				'callback'            => function ( \WP_REST_Request $request ) {
 					$key = (string) $request->get_param( 'key' );
 
 					if ( ! in_array( $key, edac_e2e_user_meta_keys(), true ) ) {
-						return new \WP_REST_Response( [ 'success' => false, 'message' => 'Meta not allowed.' ], 403 );
+						return new \WP_REST_Response(
+							[
+								'success' => false,
+								'message' => 'Meta not allowed.',
+							],
+							403
+						);
 					}
 
 					$user_id = get_current_user_id();
@@ -304,7 +334,10 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => $admin_only,
 				'args'                => [
-					'post_id' => [ 'required' => true, 'type' => 'integer' ],
+					'post_id' => [
+						'required' => true,
+						'type'     => 'integer',
+					],
 				],
 				'callback'            => function ( \WP_REST_Request $request ) {
 					global $wpdb;
@@ -313,13 +346,22 @@ add_action(
 					$id    = (int) $request->get_param( 'post_id' );
 
 					if ( '' === $table ) {
-						return new \WP_REST_Response( [ 'success' => false, 'message' => 'Issues table not found.' ], 500 );
+						return new \WP_REST_Response(
+							[
+								'success' => false,
+								'message' => 'Issues table not found.',
+							],
+							500
+						);
 					}
 
 					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Test route, table name resolved above.
 					$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE postid = %d ORDER BY id ASC", $id ), ARRAY_A );
 
-					return [ 'success' => true, 'issues' => $rows ? $rows : [] ];
+					return [
+						'success' => true,
+						'issues' => $rows ? $rows : [],
+					];
 				},
 			]
 		);
@@ -338,7 +380,10 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $admin_only,
 				'args'                => [
-					'post_id' => [ 'required' => true, 'type' => 'integer' ],
+					'post_id' => [
+						'required' => true,
+						'type'     => 'integer',
+					],
 				],
 				'callback'            => function ( \WP_REST_Request $request ) {
 					global $wpdb;
@@ -347,7 +392,13 @@ add_action(
 					$id    = (int) $request->get_param( 'post_id' );
 
 					if ( '' === $table ) {
-						return new \WP_REST_Response( [ 'success' => false, 'message' => 'Issues table not found.' ], 500 );
+						return new \WP_REST_Response(
+							[
+								'success' => false,
+								'message' => 'Issues table not found.',
+							],
+							500
+						);
 					}
 
 					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Test route, table name resolved above.
@@ -357,7 +408,10 @@ add_action(
 						delete_post_meta( $id, $meta_key );
 					}
 
-					return [ 'success' => true, 'deleted' => (int) $deleted ];
+					return [
+						'success' => true,
+						'deleted' => (int) $deleted,
+					];
 				},
 			]
 		);
@@ -372,8 +426,14 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => $admin_only,
 				'args'                => [
-					'post_id' => [ 'required' => true, 'type' => 'integer' ],
-					'keys'    => [ 'required' => true, 'type' => 'array' ],
+					'post_id' => [
+						'required' => true,
+						'type'     => 'integer',
+					],
+					'keys'    => [
+						'required' => true,
+						'type'     => 'array',
+					],
 				],
 				'callback'            => function ( \WP_REST_Request $request ) {
 					$post_id = (int) $request->get_param( 'post_id' );
@@ -389,7 +449,10 @@ add_action(
 						];
 					}
 
-					return [ 'success' => true, 'meta' => $values ];
+					return [
+						'success' => true,
+						'meta' => $values,
+					];
 				},
 			]
 		);
@@ -404,8 +467,14 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $admin_only,
 				'args'                => [
-					'post_id' => [ 'required' => true, 'type' => 'integer' ],
-					'key'     => [ 'required' => true, 'type' => 'string' ],
+					'post_id' => [
+						'required' => true,
+						'type'     => 'integer',
+					],
+					'key'     => [
+						'required' => true,
+						'type'     => 'string',
+					],
 					'value'   => [ 'required' => false ],
 				],
 				'callback'            => function ( \WP_REST_Request $request ) {
@@ -413,7 +482,13 @@ add_action(
 					$key     = (string) $request->get_param( 'key' );
 
 					if ( ! in_array( $key, edac_e2e_post_meta_keys(), true ) ) {
-						return new \WP_REST_Response( [ 'success' => false, 'message' => 'Meta not allowed.' ], 403 );
+						return new \WP_REST_Response(
+							[
+								'success' => false,
+								'message' => 'Meta not allowed.',
+							],
+							403
+						);
 					}
 
 					$value = $request->get_param( 'value' );

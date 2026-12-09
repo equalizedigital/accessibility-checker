@@ -56,7 +56,7 @@ option is a remote option-write primitive. Add keys there deliberately.
 | `admin-settings-scan.spec.js` | 10 | fast | Post-type selection and persistence, scan-speed/archive/taxonomy controls locked on free, upsell wrappers, save notice |
 | `admin-settings-content.spec.js` | 20 | fast | Simplified summary prompt/position/manual snippet; footer statement enablement, preview, and real `wp_footer` output |
 | `admin-settings-system.spec.js` | 24 | medium | Delete-data, metabox toggle, highlighter position, tab shell, Fixes/Permissions/Reports tabs, permissions picker behaviour |
-| `admin-settings-sanitise.spec.js` | 4 | fast | Save-time sanitising on the General tab: unsupported post types dropped from a tampered POST, an empty selection stored and re-rendered unchecked, a `javascript:` policy URL discarded, markup stripped from a policy URL |
+| `admin-settings-sanitise.spec.js` | 4 | fast | Save-time sanitising on the General tab: unsupported post types dropped from a tampered POST, an empty selection purges every scannable type's rows (this spec's own page and post fixtures) and re-renders unchecked, a `javascript:` policy URL discarded, markup stripped from a policy URL |
 | `admin-posttype-purge.spec.js` | 6 | medium | Deselecting a post type deletes only that type's scan data and summary meta; re-selecting does not restore it |
 | `admin-fixes-settings.spec.js` | 10 | fast | Fixes tab fields contributed by fifteen classes, saving a fix, rescan warning, pro-only fix disabled |
 | `fixes-frontend.spec.js` | 23 | medium | Eight front-end fixes on and off: skip link, new-window warning, target removal, tabindex, lang/dir, viewport, underline, empty search |
