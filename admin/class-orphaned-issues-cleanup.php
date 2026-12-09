@@ -205,16 +205,23 @@ class Orphaned_Issues_Cleanup {
 	/**
 	 * Remove leftover plugin data from trashed posts (batch process).
 	 *
+	 * Each post's status is rechecked just before it is purged, so a post
+	 * restored from the trash after the batch was selected keeps its data.
+	 *
 	 * @since 1.54.0
 	 *
 	 * @return int[] Array of cleaned trashed post IDs.
 	 */
 	public function run_trashed_posts_cleanup(): array {
-		$trashed = $this->get_trashed_post_ids_with_meta();
-		foreach ( $trashed as $post_id ) {
+		$cleaned = [];
+		foreach ( $this->get_trashed_post_ids_with_meta() as $post_id ) {
+			if ( 'trash' !== get_post_status( $post_id ) ) {
+				continue;
+			}
 			Purge_Post_Data::delete_post( $post_id );
+			$cleaned[] = $post_id;
 		}
-		return $trashed;
+		return $cleaned;
 	}
 
 	/**
