@@ -87,7 +87,12 @@ async function isUp( url ) {
  */
 async function hasE2eRoutes( url ) {
 	try {
-		const res = await fetch( `${ url }/wp-json/` );
+		// Without this cookie, an instance started with --login answers a cookieless
+		// request with an auto-login redirect instead of the REST index, and a reused
+		// instance would always look like it is missing the e2e routes.
+		const res = await fetch( `${ url }/wp-json/`, {
+			headers: { Cookie: `${ AUTO_LOGIN_OPT_OUT_COOKIE }=1` },
+		} );
 		const index = await res.json();
 		return Array.isArray( index.namespaces ) && index.namespaces.includes( E2E_REST_NAMESPACE );
 	} catch ( error ) {
