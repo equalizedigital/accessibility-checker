@@ -272,7 +272,7 @@ add_action(
 
 					return [
 						'success' => true,
-						'value' => get_option( $key, null ),
+						'value'   => get_option( $key, null ),
 					];
 				},
 			]
@@ -360,7 +360,7 @@ add_action(
 
 					return [
 						'success' => true,
-						'issues' => $rows ? $rows : [],
+						'issues'  => $rows ? $rows : [],
 					];
 				},
 			]
@@ -451,7 +451,7 @@ add_action(
 
 					return [
 						'success' => true,
-						'meta' => $values,
+						'meta'    => $values,
 					];
 				},
 			]
