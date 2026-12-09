@@ -248,5 +248,41 @@ test.describe( 'front-end highlighter panel', () => {
 		await expect( page.locator( sel.controls ) ).toBeVisible();
 		await expect( menuButton ).toBeFocused();
 	} );
+
+	test( 'Disable Styles strips the page styles and Enable Styles puts them back', async ( { page } ) => {
+		await openPanel( page );
+		const justified = page.locator( `#${ fixture.ids.justified }` );
+		const stylesheets = page.locator( 'link[rel="stylesheet"]:not(#edac-app-css):not(#dashicons-css)' );
+		const before = await stylesheets.count();
+		expect( before ).toBeGreaterThan( 0 );
+
+		await page.locator( sel.menuButton ).click();
+		await page.getByRole( 'menuitem', { name: 'Disable Page Styles' } ).click();
+
+		await expect( page.locator( 'body' ) ).toHaveClass( /edac-app-disable-styles/ );
+		await expect( justified ).not.toHaveAttribute( 'style' );
+		await expect( stylesheets ).toHaveCount( 0 );
+		// The panel keeps its own styles.
+		await expect( page.locator( '#edac-app-css' ) ).toHaveCount( 1 );
+		await expect( page.locator( sel.announcer ) ).toHaveText( 'Page styles disabled.' );
+
+		await page.locator( sel.menuButton ).click();
+		await page.getByRole( 'menuitem', { name: 'Enable Page Styles' } ).click();
+
+		await expect( page.locator( 'body' ) ).not.toHaveClass( /edac-app-disable-styles/ );
+		await expect( justified ).toHaveAttribute( 'style', /text-align:\s*justify/ );
+		await expect( stylesheets ).toHaveCount( before );
+	} );
+
+	test( 'closing the panel with styles disabled puts the styles back', async ( { page } ) => {
+		await openPanel( page );
+		await page.locator( sel.menuButton ).click();
+		await page.getByRole( 'menuitem', { name: 'Disable Page Styles' } ).click();
+		await expect( page.locator( 'body' ) ).toHaveClass( /edac-app-disable-styles/ );
+
+		await page.locator( sel.close ).click();
+		await expect( page.locator( 'body' ) ).not.toHaveClass( /edac-app-disable-styles/ );
+		await expect( page.locator( `#${ fixture.ids.justified }` ) ).toHaveAttribute( 'style', /text-align:\s*justify/ );
+	} );
 } );
 
