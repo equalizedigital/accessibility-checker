@@ -191,6 +191,17 @@ test.describe( 'dismissing an issue over REST', () => {
 		expect( [ 401, 403 ] ).toContain( res.status );
 	} );
 
+	test( 'dismissing an issue id that does not exist is reported as not found', async ( { page } ) => {
+		const res = await dismissIssue( page, 987654321, { action: 'dismiss', reason: 'accessible' } );
+
+		// Probable bug. For a user who can dismiss on any post (administrators always can),
+		// the permission check never looks the issue up, and the single-row UPDATE matching
+		// no row returns 0, not false, so the route answers success for an issue that does
+		// not exist. The highlighter and meta box then report "dismissed" for nothing.
+		test.fail( true, 'Probable bug: dismissing a missing issue answers success' );
+		expect( res.status ).toBe( 404 );
+	} );
+
 	// Worth a decision rather than a fix: the reason is only sanitized, never checked
 	// against the registered reasons (IgnoreUI::get_reasons()), so any string is stored.
 	// This pins the current behaviour so a change to it is deliberate.
