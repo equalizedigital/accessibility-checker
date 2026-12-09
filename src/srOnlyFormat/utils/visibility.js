@@ -59,26 +59,51 @@ export const fetchUserMetaValue = async ( metaKey ) => {
 
 const observeSrOnlyVisibility = () => {
 	const handleFrameLoad = ( event ) => {
+		watchFrameDocument( event.target );
+	};
+
+	const frameObservers = new Map();
+
+	const watchFrameDocument = ( iframe ) => {
+		frameObservers.get( iframe )?.disconnect();
+
+		let frameDocument;
 		try {
-			const checked = document.body?.classList.contains( CLASS_NAME ) ?? false;
-			toggleClassOnDocumentBody( event.target?.contentDocument, checked );
-		} catch ( frameLoadError ) {
-			// Ignore cross-document access failures.
+			frameDocument = iframe.contentDocument;
+		} catch ( iframeAccessError ) {
+			return;
 		}
+
+		if ( ! frameDocument ) {
+			return;
+		}
+
+		const sync = () => {
+			const checked = document.body?.classList.contains( CLASS_NAME ) ?? false;
+			toggleClassOnDocumentBody( frameDocument, checked );
+		};
+
+		const frameObserver = new MutationObserver( sync );
+		frameObserver.observe( frameDocument, { childList: true } );
+		if ( frameDocument.documentElement ) {
+			frameObserver.observe( frameDocument.documentElement, { childList: true } );
+		}
+		if ( frameDocument.body ) {
+			frameObserver.observe( frameDocument.body, { attributes: true, attributeFilter: [ 'class' ] } );
+		}
+
+		frameObservers.set( iframe, frameObserver );
+		sync();
 	};
 
 	const attachListener = ( iframe ) => {
 		iframe.addEventListener( 'load', handleFrameLoad );
-		try {
-			const checked = document.body?.classList.contains( CLASS_NAME ) ?? false;
-			toggleClassOnDocumentBody( iframe.contentDocument, checked );
-		} catch ( iframeAccessError ) {
-			// Ignore cross-document access failures.
-		}
+		watchFrameDocument( iframe );
 	};
 
 	const detachListener = ( iframe ) => {
 		iframe.removeEventListener( 'load', handleFrameLoad );
+		frameObservers.get( iframe )?.disconnect();
 	};
 
 	const iframes = Array.from( document.querySelectorAll( 'iframe' ) );
@@ -108,6 +133,8 @@ const observeSrOnlyVisibility = () => {
 	return () => {
 		observer.disconnect();
 		iframes.forEach( detachListener );
+		frameObservers.forEach( ( frameObserver ) => frameObserver.disconnect() );
+		frameObservers.clear();
 	};
 };
 
