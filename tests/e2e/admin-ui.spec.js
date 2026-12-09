@@ -93,5 +93,40 @@ test.describe( 'admin-bar menu', () => {
 		await expect( page.locator( '#wpadminbar' ) ).toBeAttached();
 		await expect( page.locator( ROOT ) ).toHaveCount( 0 );
 	} );
+
+	test( 'the Settings flyout opens and is navigable from the keyboard', async ( { page } ) => {
+		await setToolbarMode( page, 'full' );
+		await page.goto( '/wp-admin/index.php', { waitUntil: 'load' } );
+
+		// Reveal the first level the way a pointer user does; the plugin's script adds the
+		// keyboard support for the nested flyout under it.
+		await page.locator( ROOT ).hover();
+		const settings = page.locator( `${ ROOT }-settings > .ab-item` );
+		await expect( settings ).toBeVisible();
+		await settings.focus();
+
+		await page.keyboard.press( 'ArrowRight' );
+		await expect( page.locator( `${ ROOT }-settings` ) ).toHaveClass( /\bhover\b/ );
+		await expect( settings ).toHaveAttribute( 'aria-expanded', 'true' );
+		await expect( page.locator( `${ ROOT }-settings-general > .ab-item` ) ).toBeFocused();
+
+		await page.keyboard.press( 'ArrowDown' );
+		await expect( page.locator( `${ ROOT }-fixes > .ab-item` ) ).toBeFocused();
+
+		await page.keyboard.press( 'ArrowUp' );
+		await expect( page.locator( `${ ROOT }-settings-general > .ab-item` ) ).toBeFocused();
+
+		await page.keyboard.press( 'ArrowLeft' );
+		await expect( settings ).toBeFocused();
+		await expect( settings ).toHaveAttribute( 'aria-expanded', 'false' );
+		await expect( page.locator( `${ ROOT }-settings` ) ).not.toHaveClass( /\bhover\b/ );
+
+		// Enter toggles the flyout without following the link.
+		await page.keyboard.press( 'Enter' );
+		await expect( settings ).toHaveAttribute( 'aria-expanded', 'true' );
+		await expect( page ).toHaveURL( /\/wp-admin\/(index\.php)?$/ );
+		await page.keyboard.press( 'Escape' );
+		await expect( settings ).toHaveAttribute( 'aria-expanded', 'false' );
+	} );
 } );
 
