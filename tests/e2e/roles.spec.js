@@ -396,5 +396,38 @@ test.describe( 'roles', () => {
 				await setCapability( page, 'contributor', HIGHLIGHTER_CAP, original );
 			}
 		} );
+
+		test( 'a save from a stale copy of the tab is refused instead of overwriting', async ( { page, browser } ) => {
+			const original = {
+				highlighter: await hasCapability( page, 'contributor', HIGHLIGHTER_CAP ),
+				dismissAny: await hasCapability( page, 'contributor', 'edac_dismiss_issues' ),
+			};
+			// The test needs both boxes to start unchecked, so that each save is a change.
+			await setCapability( page, 'contributor', HIGHLIGHTER_CAP, false );
+			await setCapability( page, 'contributor', 'edac_dismiss_issues', false );
+
+			const second = await browser.newPage();
+			try {
+				// Both copies are opened on the same revision of the role map.
+				await openRole( page, 'contributor' );
+				await openRole( second, 'contributor' );
+
+				await page.locator( `#edac-perm-contributor-${ HIGHLIGHTER_CAP }` ).check();
+				await Promise.all( [ page.waitForURL( /updated=true/ ), page.getByRole( 'button', { name: 'Save Permissions' } ).click() ] );
+
+				await second.locator( '#edac-perm-contributor-edac_dismiss_issues' ).check();
+				await Promise.all( [ second.waitForURL( /updated=conflict/ ), second.getByRole( 'button', { name: 'Save Permissions' } ).click() ] );
+				await expect( second.locator( '.notice-error' ) ).toContainText( 'changed by someone else' );
+
+				// The first save stands and the stale one was not applied.
+				await openRole( second, 'contributor' );
+				await expect( second.locator( `#edac-perm-contributor-${ HIGHLIGHTER_CAP }` ) ).toBeChecked();
+				await expect( second.locator( '#edac-perm-contributor-edac_dismiss_issues' ) ).not.toBeChecked();
+			} finally {
+				await second.close();
+				await setCapability( page, 'contributor', HIGHLIGHTER_CAP, original.highlighter );
+				await setCapability( page, 'contributor', 'edac_dismiss_issues', original.dismissAny );
+			}
+		} );
 	} );
 } );
