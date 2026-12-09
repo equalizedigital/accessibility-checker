@@ -15,6 +15,9 @@ const {
 	rest,
 	createPost,
 	deletePost,
+	seedScan,
+	ajaxNonce,
+	metaBoxAjax,
 	loggedOutContext,
 } = require( './scenario-helpers' );
 
@@ -28,6 +31,9 @@ const COMPLEX_TEXT = Array( 6 ).fill(
 	'evaluation methodologies, interdisciplinary collaboration, and continuous documentation of remediation ' +
 	'responsibilities throughout multidisciplinary implementation lifecycles and procurement relationships.'
 ).join( ' ' );
+
+/** Text well below a 9th-grade reading level. */
+const SIMPLE_TEXT = 'This page is about our shop. We sell bread and cake. You can buy them here. We are open each day.';
 
 /**
  * Record the value of every field in the settings form.
@@ -341,6 +347,64 @@ test.describe( 'simplified summary on the front end', () => {
 	test( 'saving a summary needs a summary field', async ( { page } ) => {
 		const res = await rest( page, 'POST', `${ API }/simplified-summary/${ post.id }`, {} );
 		expect( res.status ).toBe( 400 );
+	} );
+} );
+
+test.describe( 'readability', () => {
+	let post;
+
+	test.beforeAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		post = await createPost( page, { title: `Readability ${ uid() }`, content: `<p>${ COMPLEX_TEXT }</p>` } );
+		// Storing scan results is what computes and caches the content's reading grade.
+		await seedScan( page, post.id, [] );
+		await page.close();
+	} );
+
+	test.afterAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		await deletePost( page, post );
+		await page.close();
+	} );
+
+	test( 'complex content fails the 9th-grade check', async ( { page } ) => {
+		const { body } = await rest( page, 'GET', `${ API }/sidebar-data/${ post.id }` );
+		expect( body.data.readability.post_grade ).toBeGreaterThan( 9 );
+		expect( body.data.readability.post_grade_failed ).toBe( true );
+		expect( body.data.summary.readability ).toMatch( /^\d+(st|nd|rd|th)$/ );
+	} );
+
+	test( 'a plain-language summary passes and a complex one fails', async ( { page } ) => {
+		const simple = await rest( page, 'POST', `${ API }/simplified-summary/${ post.id }`, { summary: SIMPLE_TEXT } );
+		expect( simple.body.simplified_summary_grade_failed ).toBe( false );
+		expect( simple.body.post_grade_failed ).toBe( true );
+
+		const complex = await rest( page, 'POST', `${ API }/simplified-summary/${ post.id }`, { summary: COMPLEX_TEXT } );
+		expect( complex.body.simplified_summary_grade ).toBeGreaterThan( 9 );
+		expect( complex.body.simplified_summary_grade_failed ).toBe( true );
+	} );
+
+	test( 'the meta box Readability panel asks for a summary on complex content', async ( { page } ) => {
+		const nonce = await ajaxNonce( page );
+		const readability = await metaBoxAjax( page, 'edac_readability_ajax', post.id, nonce );
+		expect( readability.success ).toBe( true );
+		expect( readability.html ).toContain( 'reading level higher than 9th grade' );
+	} );
+
+	test( 'short content is reported as too short to grade', async ( { page } ) => {
+		const short = await createPost( page, { title: `Short ${ uid() }`, content: '<p>Hi.</p>' } );
+		try {
+			await seedScan( page, short.id, [] );
+			const { body } = await rest( page, 'GET', `${ API }/sidebar-data/${ short.id }` );
+			expect( body.data.readability.post_grade ).toBe( 0 );
+			expect( body.data.summary.readability ).toBe( 'N/A' );
+
+			const nonce = await ajaxNonce( page );
+			const readability = await metaBoxAjax( page, 'edac_readability_ajax', short.id, nonce );
+			expect( readability.html ).toContain( 'does not contain enough content to calculate its reading level' );
+		} finally {
+			await deletePost( page, short );
+		}
 	} );
 } );
 
