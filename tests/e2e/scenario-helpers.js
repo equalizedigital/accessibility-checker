@@ -146,6 +146,119 @@ async function deletePost( page, post ) {
 	await rest( page, 'DELETE', `/wp/v2/${ post.type || 'pages' }/${ post.id }?force=true` ).catch( () => null );
 }
 
+/**
+ * Build one violation in the shape `processViolation()` in src/pageScanner sends.
+ *
+ * @param {string} ruleId             Rule slug (the JS rule id).
+ * @param {Object} options            Options.
+ * @param {string} options.selector   CSS selector of the element on the page.
+ * @param {string} options.html       Outer HTML of the element.
+ * @param {string} [options.impact]   Impact the JS rule reported.
+ * @param {string} [options.landmark] Landmark the element is in.
+ * @return {Object} Violation.
+ */
+function violation( ruleId, { selector, html, impact = 'serious', landmark = null } ) {
+	return {
+		ruleId,
+		impact,
+		html,
+		selector: [ selector ],
+		ancestry: [ `html > body ${ selector }` ],
+		xpath: [ `//*[@id="${ selector.replace( /^#/, '' ) }"]` ],
+		landmark,
+		landmarkSelector: null,
+	};
+}
+
+/**
+ * A fixture page with known problems and the violations a scan of it reports.
+ *
+ * Element ids carry the suffix so that selectors stay unique even when several
+ * fixtures are open in one run. The order of the markup is the DOM order the
+ * highlighter sorts issues into: heading, button, link, justified paragraph.
+ *
+ * @param {string} s Unique suffix from uid().
+ * @return {{content: string, violations: Array, ids: Object, titles: Object}} Fixture.
+ */
+function seededFixture( s ) {
+	const ids = {
+		heading: `e2e-h-${ s }`,
+		button: `e2e-btn-${ s }`,
+		link: `e2e-link-${ s }`,
+		justified: `e2e-just-${ s }`,
+	};
+	const html = {
+		heading: `<h3 id="${ ids.heading }">Subheading out of order</h3>`,
+		button: `<button id="${ ids.button }" type="button"></button>`,
+		link: `<a id="${ ids.link }" href="/"></a>`,
+		justified: `<p id="${ ids.justified }" style="text-align: justify;">Justified copy for the fixture.</p>`,
+	};
+	const content = [
+		html.heading,
+		'<p>Plain body copy for the fixture.</p>',
+		html.button,
+		html.link,
+		html.justified,
+	].join( '' );
+
+	return {
+		content,
+		ids,
+		titles: {
+			heading: 'Incorrect Heading Order',
+			button: 'Empty Button',
+			link: 'Empty Link',
+			justified: 'Text Justified',
+		},
+		violations: [
+			violation( 'incorrect_heading_order', { selector: `#${ ids.heading }`, html: html.heading } ),
+			// Deliberately reported with the "wrong" impact: the PHP rule's type must win.
+			violation( 'empty_button', { selector: `#${ ids.button }`, html: html.button, impact: 'minor' } ),
+			violation( 'empty_link', { selector: `#${ ids.link }`, html: html.link } ),
+			violation( 'text_justified', { selector: `#${ ids.justified }`, html: html.justified, impact: 'critical' } ),
+		],
+	};
+}
+
+/**
+ * Store scan results for a post through the scanner's own REST route.
+ *
+ * @param {Object} page       Playwright page.
+ * @param {number} postId     Post id.
+ * @param {Array}  violations Violations.
+ * @param {Object} [extra]    Extra body fields, e.g. `{ isFailure: true }`.
+ * @return {Promise<{status: number, body: *}>} Response.
+ */
+async function seedScan( page, postId, violations, extra = {} ) {
+	return rest( page, 'POST', `${ API }/post-scan-results/${ postId }`, {
+		violations,
+		densityMetrics: { elementCount: 20, contentLength: 400 },
+		...extra,
+	} );
+}
+
+/**
+ * Read everything the editor sidebar shows for a post.
+ *
+ * @param {Object} page   Playwright page.
+ * @param {number} postId Post id.
+ * @return {Promise<{status: number, body: *}>} Response.
+ */
+async function sidebarData( page, postId ) {
+	return rest( page, 'GET', `${ API }/sidebar-data/${ postId }` );
+}
+
+/**
+ * Flatten the stored issue rows out of a sidebar-data response.
+ *
+ * @param {Object} data `body.data` from sidebarData().
+ * @return {Array<Object>} Rows, each with `rule`, `id`, `ignre`, `selector`, ...
+ */
+function issueRows( data ) {
+	const groups = [ ...( data?.details?.errors || [] ), ...( data?.details?.warnings || [] ) ];
+	return groups.flatMap( ( rule ) => ( rule.details || [] ).map( ( row ) => ( { ...row, rule: rule.slug } ) ) );
+}
+
 module.exports = {
 	API,
 	uid,
@@ -153,4 +266,9 @@ module.exports = {
 	rest,
 	createPost,
 	deletePost,
+	violation,
+	seededFixture,
+	seedScan,
+	sidebarData,
+	issueRows,
 };
