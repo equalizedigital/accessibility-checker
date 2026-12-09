@@ -78,4 +78,35 @@ test.describe( 'dismissing an issue over REST', () => {
 		// The fixture's only empty_button issue is now dismissed, so that rule passes.
 		expect( after.passed_tests ).toBeGreaterThan( before.passed_tests );
 	} );
+
+	test( 'reopening clears the reason, comment, user and date', async ( { page } ) => {
+		const row = await rowFor( page, post.id, 'empty_link' );
+		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'remediated', comment: 'Fixed in theme.' } ) ).status ).toBe( 200 );
+
+		const res = await dismissIssue( page, row.id, { action: 'undismiss' } );
+		expect( res.status ).toBe( 200 );
+		expect( res.body.ignre ).toBe( false );
+		expect( res.body.ignre_reason ).toBeNull();
+		expect( res.body.ignre_comment ).toBeNull();
+		expect( res.body.ignre_user_name ).toBe( '' );
+
+		const stored = await rowFor( page, post.id, 'empty_link' );
+		expect( String( stored.ignre ) ).toBe( '0' );
+		expect( stored.ignre_reason ?? '' ).toBe( '' );
+		expect( stored.ignre_comment ?? '' ).toBe( '' );
+	} );
+
+	for ( const [ action, dismissed ] of [ [ 'enable', true ], [ 'ignore', true ], [ 'disable', false ], [ 'unignore', false ] ] ) {
+		test( `the legacy "${ action }" action still ${ dismissed ? 'dismisses' : 'reopens' }`, async ( { page } ) => {
+			const row = await rowFor( page, post.id, 'incorrect_heading_order' );
+			if ( ! dismissed ) {
+				expect( ( await dismissIssue( page, row.id, { action: 'dismiss' } ) ).status ).toBe( 200 );
+			}
+
+			const res = await dismissIssue( page, row.id, { action } );
+			expect( res.status ).toBe( 200 );
+			expect( res.body.ignre ).toBe( dismissed );
+			expect( String( ( await rowFor( page, post.id, 'incorrect_heading_order' ) ).ignre ) ).toBe( dismissed ? '1' : '0' );
+		} );
+	}
 } );
