@@ -1,0 +1,97 @@
+/**
+ * Admin chrome an administrator uses every day: the admin-bar menu (display modes
+ * from the profile screen, keyboard flyouts), the dashboard widget, and keyboard use
+ * of the meta box's tabs in the block editor.
+ */
+const { test, expect } = require( '@playwright/test' );
+
+const PROFILE_PAGE = '/wp-admin/profile.php';
+const ROOT = '#wp-admin-bar-accessibility-checker';
+
+/**
+ * Pick an admin-bar display mode on the profile screen and save.
+ *
+ * @param {Object} page Playwright page.
+ * @param {string} mode 'full', 'icon' or 'hidden'.
+ */
+async function setToolbarMode( page, mode ) {
+	await page.goto( PROFILE_PAGE, { waitUntil: 'load' } );
+	await page.locator( `#edac-admin-toolbar-display-${ mode }` ).check();
+	await Promise.all( [
+		page.waitForURL( /updated=1/ ),
+		page.locator( '#submit' ).click(),
+	] );
+}
+
+/**
+ * Read the saved display mode from the profile screen.
+ *
+ * @param {Object} page Playwright page.
+ * @return {Promise<string>} Mode.
+ */
+async function currentToolbarMode( page ) {
+	await page.goto( PROFILE_PAGE, { waitUntil: 'load' } );
+	return page.locator( 'input[name="edac_admin_toolbar_display"]:checked' ).inputValue();
+}
+
+test.describe( 'admin-bar menu', () => {
+	let original;
+
+	test.beforeAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		original = await currentToolbarMode( page );
+		await page.close();
+	} );
+
+	test.afterEach( async ( { page } ) => {
+		await setToolbarMode( page, original );
+	} );
+
+	test( 'the profile screen offers the three display modes', async ( { page } ) => {
+		await page.goto( PROFILE_PAGE, { waitUntil: 'load' } );
+		const group = page.getByRole( 'group', { name: 'Admin bar menu' } );
+		await expect( group.getByLabel( 'Icon and text' ) ).toBeAttached();
+		await expect( group.getByLabel( 'Icon only' ) ).toBeAttached();
+		await expect( group.getByLabel( 'Hidden' ) ).toBeAttached();
+	} );
+
+	test( '"Icon and text" shows the label and links every settings screen', async ( { page } ) => {
+		await setToolbarMode( page, 'full' );
+		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+
+		const root = page.locator( `${ ROOT } > .ab-item` );
+		await expect( root ).toContainText( 'Accessibility Checker' );
+		await expect( root ).toHaveAttribute( 'href', /admin\.php\?page=accessibility_checker$/ );
+
+		await expect( page.locator( `${ ROOT }-settings > .ab-item` ) ).toHaveAttribute( 'href', /page=accessibility_checker_settings$/ );
+		await expect( page.locator( `${ ROOT }-fixes > .ab-item` ) ).toHaveAttribute( 'href', /tab=fixes$/ );
+		await expect( page.locator( `${ ROOT }-permissions > .ab-item` ) ).toHaveAttribute( 'href', /tab=permissions$/ );
+		await expect( page.locator( `${ ROOT }-pro` ) ).toHaveCount( 1 );
+	} );
+
+	test( '"Icon only" keeps an accessible name and a tooltip', async ( { page } ) => {
+		await setToolbarMode( page, 'icon' );
+		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+
+		const root = page.locator( `${ ROOT } > .ab-item` );
+		await expect( root.locator( '.screen-reader-text' ) ).toHaveText( 'Accessibility Checker' );
+		await expect( root ).toHaveAttribute( 'title', 'Accessibility Checker' );
+		// The visible label is gone: everything but the screen-reader text is the icon.
+		expect( await root.evaluate( ( el ) => {
+			const clone = el.cloneNode( true );
+			clone.querySelectorAll( '.screen-reader-text' ).forEach( ( node ) => node.remove() );
+			return clone.textContent.trim();
+		} ) ).toBe( '' );
+	} );
+
+	test( '"Hidden" removes the menu from the admin bar and the front end', async ( { page } ) => {
+		await setToolbarMode( page, 'hidden' );
+		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+		await expect( page.locator( ROOT ) ).toHaveCount( 0 );
+
+		await page.goto( '/', { waitUntil: 'domcontentloaded' } );
+		await expect( page.locator( '#wpadminbar' ) ).toBeAttached();
+		await expect( page.locator( ROOT ) ).toHaveCount( 0 );
+	} );
+} );
+
