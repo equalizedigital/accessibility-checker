@@ -190,4 +190,14 @@ test.describe( 'dismissing an issue over REST', () => {
 		const res = await dismissIssue( page, 0, { action: 'dismiss' } );
 		expect( [ 401, 403 ] ).toContain( res.status );
 	} );
+
+	// Worth a decision rather than a fix: the reason is only sanitized, never checked
+	// against the registered reasons (IgnoreUI::get_reasons()), so any string is stored.
+	// This pins the current behaviour so a change to it is deliberate.
+	test( 'a reason outside the registered list is stored as sent', async ( { page } ) => {
+		const row = await rowFor( page, post.id, 'empty_button' );
+		const res = await dismissIssue( page, row.id, { action: 'dismiss', reason: 'because-i-said-so' } );
+		expect( res.status ).toBe( 200 );
+		expect( ( await rowFor( page, post.id, 'empty_button' ) ).ignre_reason ).toBe( 'because-i-said-so' );
+	} );
 } );
