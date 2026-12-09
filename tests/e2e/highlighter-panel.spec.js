@@ -284,5 +284,25 @@ test.describe( 'front-end highlighter panel', () => {
 		await expect( page.locator( 'body' ) ).not.toHaveClass( /edac-app-disable-styles/ );
 		await expect( page.locator( `#${ fixture.ids.justified }` ) ).toHaveAttribute( 'style', /text-align:\s*justify/ );
 	} );
+
+	test( 'docking pushes the page aside, survives a reload, and undocking restores it', async ( { page } ) => {
+		await openPanel( page );
+		const panel = page.locator( sel.panel );
+
+		await page.locator( sel.menuButton ).click();
+		await page.getByRole( 'menuitem', { name: 'Dock Panel' } ).click();
+		await expect( panel ).toHaveClass( /edac-highlight-panel--docked/ );
+		await expect.poll( () => page.evaluate( () => document.body.style.marginRight ) ).not.toBe( '' );
+
+		await page.reload( { waitUntil: 'load' } );
+		await expect( panel ).toHaveClass( /edac-highlight-panel--docked/ );
+		await expect( page.locator( sel.controls ) ).toBeVisible();
+
+		await page.locator( sel.menuButton ).click();
+		await page.getByRole( 'menuitem', { name: 'Undock Panel' } ).click();
+		await expect( panel ).not.toHaveClass( /edac-highlight-panel--docked/ );
+		expect( await page.evaluate( () => document.body.style.marginRight ) ).toBe( '' );
+		expect( await page.evaluate( () => localStorage.getItem( 'edac-panel-docked' ) ) ).toBeNull();
+	} );
 } );
 
