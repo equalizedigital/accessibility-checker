@@ -1,0 +1,105 @@
+/**
+ * Stored scan results: what the scanner's REST route accepts, how it stores and
+ * replaces issues across rescans, how the summary is derived from them, and when
+ * stored issues are cleared.
+ *
+ * Every test seeds results through `post-scan-results/<id>`, the same route the block
+ * editor's scan posts to, so the outcome does not depend on how long a real scan
+ * takes. See scenario-helpers.js for why no seeded post is ever opened in the editor.
+ */
+const { test, expect } = require( '@playwright/test' );
+const {
+	uid,
+	createPost,
+	deletePost,
+	violation,
+	seededFixture,
+	seedScan,
+	sidebarData,
+} = require( './scenario-helpers' );
+
+/**
+ * Create a page from a seeded fixture and store its results.
+ *
+ * @param {Object} page Playwright page.
+ * @return {Promise<{post: Object, fixture: Object, seeded: Object}>} Post, fixture and the seed response.
+ */
+async function seededPage( page ) {
+	const fixture = seededFixture( uid() );
+	const post = await createPost( page, { title: `Scan results ${ uid() }`, content: fixture.content } );
+	const seeded = await seedScan( page, post.id, fixture.violations );
+	return { post, fixture, seeded };
+}
+
+test.describe( 'stored scan results', () => {
+	let post;
+	let fixture;
+	let seeded;
+	let data;
+
+	test.beforeAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		( { post, fixture, seeded } = await seededPage( page ) );
+		// Add one contrast failure on top of the fixture, so contrast is counted separately.
+		const contrast = violation( 'color_contrast_failure', {
+			selector: `#${ fixture.ids.justified }`,
+			html: '<p>Justified copy for the fixture.</p>',
+		} );
+		seeded = await seedScan( page, post.id, [ ...fixture.violations, contrast ] );
+		data = ( await sidebarData( page, post.id ) ).body.data;
+		await page.close();
+	} );
+
+	test.afterAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		await deletePost( page, post );
+		await page.close();
+	} );
+
+	test( 'storing results answers with the post id and a timestamp', async () => {
+		expect( seeded.status ).toBe( 200 );
+		expect( seeded.body.success ).toBe( true );
+		expect( seeded.body.id ).toBe( post.id );
+		expect( typeof seeded.body.timestamp ).toBe( 'number' );
+		// Server time, so allow generous clock skew between Node and PHP-WASM.
+		expect( Math.abs( seeded.body.timestamp - ( Date.now() / 1000 ) ) ).toBeLessThan( 3600 );
+	} );
+
+	test( 'issues are grouped into errors and warnings by rule', async () => {
+		expect( data.post_id ).toBe( post.id );
+
+		const errorSlugs = data.details.errors.map( ( rule ) => rule.slug );
+		const warningSlugs = data.details.warnings.map( ( rule ) => rule.slug );
+
+		expect( errorSlugs ).toEqual( expect.arrayContaining( [
+			'empty_button',
+			'empty_link',
+			'incorrect_heading_order',
+			'color_contrast_failure',
+		] ) );
+		expect( errorSlugs ).toHaveLength( 4 );
+		expect( warningSlugs ).toEqual( [ 'text_justified' ] );
+
+		for ( const rule of [ ...data.details.errors, ...data.details.warnings ] ) {
+			expect( rule.count, rule.slug ).toBe( 1 );
+		}
+	} );
+
+	test( 'the summary counts contrast problems apart from other problems', async () => {
+		expect( data.summary.errors ).toBe( 3 );
+		expect( data.summary.contrast_errors ).toBe( 1 );
+		expect( data.summary.warnings ).toBe( 1 );
+		expect( data.summary.ignored ).toBe( 0 );
+	} );
+
+	test( 'the passed-checks percentage is the share of rules with no open issues', async () => {
+		const total = data.details.errors.length + data.details.warnings.length + data.details.passed.length;
+		expect( total ).toBeGreaterThan( 5 );
+		expect( data.summary.passed_tests ).toBe( Math.round( ( data.details.passed.length / total ) * 100 ) );
+
+		const passedSlugs = data.details.passed.map( ( rule ) => rule.slug );
+		expect( passedSlugs ).not.toContain( 'empty_button' );
+		expect( passedSlugs ).not.toContain( 'text_justified' );
+	} );
+} );
+
