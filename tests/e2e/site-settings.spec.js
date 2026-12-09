@@ -15,6 +15,7 @@ const {
 	rest,
 	createPost,
 	deletePost,
+	loggedOutContext,
 } = require( './scenario-helpers' );
 
 const FORM = 'form[action="options.php"]';
@@ -258,6 +259,52 @@ test.describe( 'simplified summary on the front end', () => {
 		}, async () => {
 			expect( ( await summaryOnPage( page ) ).count ).toBe( 0 );
 		} );
+	} );
+
+	test( 'the shortcode places the summary where it is written, and only there', async ( { page } ) => {
+		const placed = await createPost( page, {
+			title: `Shortcode ${ uid() }`,
+			content: '<p id="e2e-before">Intro.</p>[edac_simplified_summary]<p id="e2e-after">Outro.</p>',
+		} );
+		try {
+			expect( ( await rest( page, 'POST', `${ API }/simplified-summary/${ placed.id }`, { summary: SUMMARY } ) ).status ).toBe( 200 );
+			await withSettings( page, async ( p ) => {
+				await p.locator( promptRadio( 'always' ) ).check();
+				await p.locator( positionRadio( 'after' ) ).check();
+			}, async () => {
+				await page.goto( placed.link, { waitUntil: 'domcontentloaded' } );
+				await expect( page.locator( '.edac-simplified-summary' ) ).toHaveCount( 1 );
+				const between = await page.evaluate( () => {
+					const summary = document.querySelector( '.edac-simplified-summary' );
+					const intro = document.getElementById( 'e2e-before' );
+					const outro = document.getElementById( 'e2e-after' );
+					// eslint-disable-next-line no-bitwise
+					return Boolean( intro.compareDocumentPosition( summary ) & Node.DOCUMENT_POSITION_FOLLOWING ) && Boolean( summary.compareDocumentPosition( outro ) & Node.DOCUMENT_POSITION_FOLLOWING );
+				} );
+				expect( between ).toBe( true );
+			} );
+		} finally {
+			await deletePost( page, placed );
+		}
+	} );
+
+	test( 'the shortcode does not print the summary of a draft it points at', async ( { page } ) => {
+		const draft = await createPost( page, { title: `Draft ${ uid() }`, content: '<p>Draft.</p>', status: 'draft' } );
+		const host = await createPost( page, { title: `Host ${ uid() }`, content: `[edac_simplified_summary post_id="${ draft.id }"]<p>Host.</p>` } );
+		const context = await loggedOutContext( page.context().browser() );
+		try {
+			expect( ( await rest( page, 'POST', `${ API }/simplified-summary/${ draft.id }`, { summary: 'Secret draft summary.' } ) ).status ).toBe( 200 );
+
+			// Logged out: the draft is not publicly viewable, so its summary must not leak.
+			const visitor = await context.newPage();
+			await visitor.goto( host.link, { waitUntil: 'domcontentloaded' } );
+			await expect( visitor.locator( 'body' ) ).toContainText( 'Host.' );
+			await expect( visitor.locator( 'body' ) ).not.toContainText( 'Secret draft summary.' );
+		} finally {
+			await context.close();
+			await deletePost( page, host );
+			await deletePost( page, draft );
+		}
 	} );
 } );
 
