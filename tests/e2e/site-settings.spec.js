@@ -425,4 +425,21 @@ test.describe( 'settings page behaviour', () => {
 			await expect( page.locator( '#ac-simplified-summary-option-code' ) ).toContainText( 'edac_get_simplified_summary();' );
 		} );
 	} );
+
+	test( 'choosing "Insert manually" reveals the template-function snippet straight away', async ( { page } ) => {
+		await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
+		const manual = page.locator( 'input[name="edac_simplified_summary_position"][value="none"]' );
+		const after = page.locator( 'input[name="edac_simplified_summary_position"][value="after"]' );
+
+		await after.check();
+		await expect( page.locator( '#ac-simplified-summary-option-code' ) ).toBeHidden();
+
+		// Probable bug. src/admin/index.js binds the radios with `.on( 'load', ... )`, and
+		// inputs never fire `load`, so picking "Insert manually" does not reveal the snippet
+		// that tells you what to put in your theme (nor does picking another option hide
+		// it) until the page is saved and reloaded. It should be `change`.
+		test.fail( true, 'Probable bug: the radios listen for load instead of change' );
+		await manual.check();
+		await expect( page.locator( '#ac-simplified-summary-option-code' ) ).toBeVisible( { timeout: 5_000 } );
+	} );
 } );
