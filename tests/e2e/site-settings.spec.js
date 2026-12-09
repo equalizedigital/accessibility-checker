@@ -476,4 +476,18 @@ test.describe( 'settings page behaviour', () => {
 		await page.goto( `${ SETTINGS_PAGE }&tab=fixes`, { waitUntil: 'domcontentloaded' } );
 		await expect( nav.locator( '[aria-current="true"]' ) ).toHaveText( /Fixes/ );
 	} );
+
+	test( 'the highlighter can be moved to the bottom-left corner', async ( { page } ) => {
+		// The panel is only rendered, never opened, so the page needs no stored results.
+		const fixture = await createPost( page, { title: `Position ${ uid() }`, content: '<p>Position.</p>' } );
+		try {
+			await withSettings( page, ( p ) => p.locator( 'input[name="edac_frontend_highlighter_position"][value="left"]' ).check(), async () => {
+				await page.goto( fixture.link, { waitUntil: 'load' } );
+				await expect( page.locator( '#edac-highlight-panel' ) ).toHaveClass( /edac-highlight-panel--left/ );
+				await expect( page.locator( '#edac-highlight-panel' ) ).not.toHaveClass( /edac-highlight-panel--right/ );
+			} );
+		} finally {
+			await deletePost( page, fixture );
+		}
+	} );
 } );
