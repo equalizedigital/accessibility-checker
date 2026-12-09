@@ -132,5 +132,20 @@ test.describe( 'footer accessibility statement', () => {
 			await expect( page.locator( 'p.edac-accessibility-statement' ) ).toHaveCount( 0 );
 		} );
 	} );
+
+	test( 'unchecking the statement disables and clears the policy-link box', async ( { page } ) => {
+		await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
+		const statement = page.locator( '#edac_add_footer_accessibility_statement' );
+		const include = page.locator( '#edac_include_accessibility_statement_link' );
+
+		await statement.check();
+		await expect( include ).toBeEnabled();
+		await include.check();
+
+		await statement.uncheck();
+		await expect( include ).toBeDisabled();
+		await expect( include ).not.toBeChecked();
+		// Nothing was saved: this is the page's own behaviour, not a stored change.
+	} );
 } );
 
