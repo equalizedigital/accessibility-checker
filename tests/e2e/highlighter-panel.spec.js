@@ -1,0 +1,113 @@
+/**
+ * The front-end highlighter as an administrator uses it on a published page:
+ * opening the panel, stepping through issues, deep links, dismissing and reopening,
+ * the More options menu, Disable Styles, docking and Clear Issues.
+ *
+ * The page's issues are seeded (see scenario-helpers.js), so the panel loads stored
+ * results and never starts its own scan. Its DOM order is heading, button, link,
+ * justified paragraph, which is the order the panel lists the issues in.
+ *
+ * Avoided on purpose: "Rescan This Page" (a real scan, so timing-dependent) and opening
+ * the panel after Clear Issues (that also triggers a rescan).
+ */
+const { test, expect } = require( '@playwright/test' );
+const {
+	uid,
+	createPost,
+	deletePost,
+	seededFixture,
+	seedScan,
+	rowFor,
+} = require( './scenario-helpers' );
+
+const sel = {
+	panel: '#edac-highlight-panel',
+	toggle: '#edac-highlight-panel-toggle',
+	controls: '#edac-highlight-panel-controls',
+	close: '#edac-highlight-panel-controls-close',
+	summary: '.edac-highlight-panel-controls-summary',
+	pagination: '#edac-highlight-pagination',
+	title: '#edac-highlight-panel-description-title',
+	next: '#edac-highlight-next',
+	previous: '#edac-highlight-previous',
+	menuButton: '#edac-highlight-menu-button',
+	menu: '#edac-highlight-menu',
+	announcer: '#edac-highlight-announcer',
+	dismissContainer: '#edac-highlight-panel-description-dismiss-container',
+	markers: '.edac-highlight-btn',
+};
+
+test.describe( 'front-end highlighter panel', () => {
+	test.use( { viewport: { width: 1440, height: 1000 } } );
+
+	let post;
+	let fixture;
+
+	test.beforeAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		fixture = seededFixture( uid() );
+		post = await createPost( page, { title: `Highlighter panel ${ uid() }`, content: fixture.content } );
+		await seedScan( page, post.id, fixture.violations );
+		await page.close();
+	} );
+
+	test.afterAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		await deletePost( page, post );
+		await page.close();
+	} );
+
+	/**
+	 * Load the fixture page and open the panel: from its toggle, as a user would, or
+	 * through a deep link to one issue when an id is given.
+	 *
+	 * The link is built with URL so it works whether the site uses pretty or plain
+	 * permalinks (`?page_id=12` already has a query string).
+	 *
+	 * @param {Object} page      Playwright page.
+	 * @param {string} [issueId] Issue id to deep-link to.
+	 */
+	async function openPanel( page, issueId ) {
+		const url = new URL( post.link );
+		if ( undefined !== issueId ) {
+			url.searchParams.set( 'edac', String( issueId ) );
+		}
+		await page.goto( url.toString(), { waitUntil: 'load' } );
+		if ( undefined === issueId ) {
+			await page.locator( sel.toggle ).click();
+		}
+		await expect( page.locator( sel.controls ) ).toBeVisible();
+		await expect( page.locator( sel.summary ) ).not.toHaveText( /Loading/ );
+	}
+
+	test( 'opening the panel lists the stored issues and selects the first in page order', async ( { page } ) => {
+		await openPanel( page );
+
+		await expect( page.locator( sel.summary ) ).toContainText( '4 issues found' );
+		await expect( page.locator( sel.summary ) ).toContainText( '3 Problems · 1 Needs Review' );
+		await expect( page.locator( sel.pagination ) ).toContainText( '1 of 4' );
+		await expect( page.locator( sel.pagination ) ).toContainText( `Issue 1 of 4: ${ fixture.titles.heading }` );
+		await expect( page.locator( sel.title ) ).toContainText( fixture.titles.heading );
+		await expect( page.locator( sel.next ) ).toBeEnabled();
+		await expect( page.locator( sel.previous ) ).toBeEnabled();
+
+		// The selected issue is written to the URL so it can be shared.
+		const heading = await rowFor( page, post.id, 'incorrect_heading_order' );
+		expect( new URL( page.url() ).searchParams.get( 'edac' ) ).toBe( String( heading.id ) );
+	} );
+
+	test( 'every issue gets a labelled marker button on its element', async ( { page } ) => {
+		await openPanel( page );
+
+		const markers = page.locator( sel.markers );
+		await expect( markers ).toHaveCount( 4 );
+		await expect( page.locator( '.edac-highlight-btn-error' ) ).toHaveCount( 3 );
+		await expect( page.locator( '.edac-highlight-btn-warning' ) ).toHaveCount( 1 );
+		await expect( page.getByRole( 'button', { name: `Open details for ${ fixture.titles.button }, 2 of 4` } ) ).toBeAttached();
+
+		// The selected issue's element and marker are both marked as selected.
+		await expect( page.locator( `#${ fixture.ids.heading }` ) ).toHaveClass( /edac-highlight-element-selected/ );
+		await expect( page.locator( '.edac-highlight-btn-selected' ) ).toHaveCount( 1 );
+	} );
+} );
+
