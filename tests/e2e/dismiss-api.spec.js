@@ -202,6 +202,22 @@ test.describe( 'dismissing an issue over REST', () => {
 		expect( res.status ).toBe( 404 );
 	} );
 
+	test( 'the sidebar data reflects a dismissal without the meta box refreshing it', async ( { page } ) => {
+		const before = ( await sidebarData( page, post.id ) ).body.data.summary;
+		const row = await rowFor( page, post.id, 'empty_button' );
+		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'accessible' } ) ).status ).toBe( 200 );
+
+		// Probable bug. sidebar-data reads the cached `_edac_summary` post meta, which only
+		// Summary_Generator writes, and dismiss-issue never calls it. The meta box happens to
+		// regenerate it (its edac_summary_ajax call does), so the counts look right in the
+		// default setup; with "Block Editor Metabox" turned off nothing regenerates it, and
+		// the sidebar's Problems / Dismissed cards stay at their pre-dismissal values.
+		test.fail( true, 'Probable bug: the cached summary is not regenerated after a dismissal' );
+		const after = ( await sidebarData( page, post.id ) ).body.data.summary;
+		expect( after.errors ).toBe( before.errors - 1 );
+		expect( after.ignored ).toBe( before.ignored + 1 );
+	} );
+
 	// Worth a decision rather than a fix: the reason is only sanitized, never checked
 	// against the registered reasons (IgnoreUI::get_reasons()), so any string is stored.
 	// This pins the current behaviour so a change to it is deliberate.
