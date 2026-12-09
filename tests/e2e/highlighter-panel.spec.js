@@ -17,6 +17,8 @@ const {
 	deletePost,
 	seededFixture,
 	seedScan,
+	sidebarData,
+	issueRows,
 	rowFor,
 	dismissIssue,
 } = require( './scenario-helpers' );
@@ -374,5 +376,49 @@ test.describe( 'front-end highlighter panel', () => {
 			await dismissIssue( page, button.id, { action: 'undismiss' } );
 		}
 	} );
+
+	test( 'cancelling Clear Issues keeps every stored issue', async ( { page } ) => {
+		await openPanel( page );
+		page.once( 'dialog', ( dialog ) => dialog.dismiss() );
+
+		await page.locator( sel.menuButton ).click();
+		await page.getByRole( 'menuitem', { name: 'Clear Issues' } ).click();
+
+		await expect( page.locator( sel.markers ) ).toHaveCount( 4 );
+		expect( issueRows( ( await sidebarData( page, post.id ) ).body.data ) ).toHaveLength( 4 );
+	} );
 } );
 
+test.describe( 'front-end highlighter: clearing issues', () => {
+	let post;
+	let fixture;
+
+	test.beforeEach( async ( { page } ) => {
+		fixture = seededFixture( uid() );
+		post = await createPost( page, { title: `Highlighter clear ${ uid() }`, content: fixture.content } );
+		await seedScan( page, post.id, fixture.violations );
+	} );
+
+	test.afterEach( async ( { page } ) => {
+		await deletePost( page, post );
+	} );
+
+	test( 'confirming Clear Issues deletes the stored issues and empties the panel', async ( { page } ) => {
+		await page.goto( post.link, { waitUntil: 'load' } );
+		await page.locator( sel.toggle ).click();
+		await expect( page.locator( sel.summary ) ).toContainText( '4 issues found' );
+
+		page.once( 'dialog', ( dialog ) => dialog.accept() );
+		await page.locator( sel.menuButton ).click();
+		const cleared = page.waitForResponse( ( res ) => res.url().includes( `/clear-issues/${ post.id }` ) );
+		await page.getByRole( 'menuitem', { name: 'Clear Issues' } ).click();
+		expect( ( await cleared ).status() ).toBe( 200 );
+
+		await expect( page.locator( sel.summary ) ).toHaveText( 'Issues cleared successfully.' );
+		await expect( page.locator( sel.markers ) ).toHaveCount( 0 );
+		await expect( page.locator( sel.pagination ) ).toHaveText( '' );
+		await expect( page.locator( sel.next ) ).toBeDisabled();
+		expect( new URL( page.url() ).searchParams.has( 'edac' ) ).toBe( false );
+		expect( issueRows( ( await sidebarData( page, post.id ) ).body.data ) ).toHaveLength( 0 );
+	} );
+} );
