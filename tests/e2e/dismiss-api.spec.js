@@ -7,7 +7,6 @@
  * pin down the contract behind it: input handling, the stored fields, the effect on the
  * summary, and the requests it must refuse.
  */
-/* global process */
 const { test, expect } = require( '@playwright/test' );
 const {
 	uid,
@@ -20,9 +19,8 @@ const {
 	dismissIssue,
 	ajaxNonce,
 	metaBoxAjax,
+	currentUsername,
 } = require( './scenario-helpers' );
-
-const ADMIN_USER = process.env.E2E_ADMIN_USER || 'admin';
 
 test.describe( 'dismissing an issue over REST', () => {
 	let post;
@@ -39,6 +37,7 @@ test.describe( 'dismissing an issue over REST', () => {
 	} );
 
 	test( 'a dismissal records who, when, why and the comment', async ( { page } ) => {
+		const username = await currentUsername( page );
 		const row = await rowFor( page, post.id, 'empty_button' );
 		const res = await dismissIssue( page, row.id, {
 			action: 'dismiss',
@@ -53,13 +52,13 @@ test.describe( 'dismissing an issue over REST', () => {
 		expect( res.body.ignre_global ).toBe( 0 );
 		expect( res.body.ignre_reason ).toBe( 'accessible' );
 		expect( res.body.ignre_comment ).toBe( 'Checked with a screen reader.' );
-		expect( res.body.ignre_user_name ).toBe( ADMIN_USER );
+		expect( res.body.ignre_user_name ).toBe( username );
 		expect( res.body.ignre_date ).not.toBe( '' );
 
 		const stored = await rowFor( page, post.id, 'empty_button' );
 		expect( String( stored.ignre ) ).toBe( '1' );
 		expect( stored.ignre_reason ).toBe( 'accessible' );
-		expect( stored.ignre_user_name ).toBe( ADMIN_USER );
+		expect( stored.ignre_user_name ).toBe( username );
 	} );
 
 	test( 'a dismissed issue moves from the problem count to the dismissed count', async ( { page } ) => {
@@ -187,8 +186,9 @@ test.describe( 'dismissing an issue over REST', () => {
 	} );
 
 	test( 'issue id 0 is refused', async ( { page } ) => {
+		// The route pattern accepts 0; the permission callback refuses any id below 1.
 		const res = await dismissIssue( page, 0, { action: 'dismiss' } );
-		expect( [ 401, 403 ] ).toContain( res.status );
+		expect( res.status ).toBe( 403 );
 	} );
 
 	test( 'dismissing an issue id that does not exist is reported as not found', async ( { page } ) => {

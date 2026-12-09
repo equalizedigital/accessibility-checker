@@ -54,7 +54,8 @@ const nonces = new WeakMap();
  * Get a REST nonce for whoever the page is logged in as.
  *
  * Fetched once per browser context and reused: a nonce is valid for the session that
- * asked for it for at least 12 hours, far longer than a run.
+ * asked for it for at least 12 hours, far longer than a run. A context that logged out
+ * or switched user would need a fresh one; no spec does either.
  *
  * @param {Object} page Playwright page.
  * @return {Promise<string>} Nonce.
@@ -88,11 +89,7 @@ async function rest( page, method, path, data, { nonce } = {} ) {
 	const sendNonce = undefined === nonce ? await restNonce( page ) : nonce;
 	const url = path.startsWith( '/wp-json' ) ? path : `/wp-json${ path }`;
 	const headers = sendNonce ? { 'X-WP-Nonce': sendNonce } : {};
-	const res = await page.request.fetch( url, {
-		method,
-		headers,
-		data: undefined === data ? undefined : data,
-	} );
+	const res = await page.request.fetch( url, { method, headers, data } );
 	const text = await res.text();
 	let body = null;
 	try {
@@ -135,10 +132,9 @@ async function createPost( page, { title, content, type = 'pages', status = 'pub
  * Permanently delete a post or page and its stored issues. Never throws: this runs in
  * cleanup.
  *
- * The issues are flushed first because deleting over REST does not remove them: the
- * plugin's purge is only hooked in wp-admin (see the REST-trash test in
- * scan-results-api.spec.js), so without this every fixture would leave orphaned rows
- * in the site-wide counts.
+ * The issues are flushed first because deleting does not remove them: nothing purges
+ * on permanent deletion until the orphaned-issues cron runs, so without this every
+ * fixture would leave orphaned rows in the site-wide counts.
  *
  * @param {Object} page Playwright page.
  * @param {Object} post `{ id, type }` as returned by createPost().
@@ -154,9 +150,12 @@ async function deletePost( page, post ) {
 /**
  * Build one violation in the shape `processViolation()` in src/pageScanner sends.
  *
+ * The xpath is derived from the selector, so pass an id selector (`#some-id`), as
+ * every fixture here does.
+ *
  * @param {string} ruleId             Rule slug (the JS rule id).
  * @param {Object} options            Options.
- * @param {string} options.selector   CSS selector of the element on the page.
+ * @param {string} options.selector   Id selector of the element on the page.
  * @param {string} options.html       Outer HTML of the element.
  * @param {string} [options.impact]   Impact the JS rule reported.
  * @param {string} [options.landmark] Landmark the element is in.
@@ -371,6 +370,23 @@ async function deleteUser( page, user ) {
 }
 
 /**
+ * The login name of whoever the page is logged in as.
+ *
+ * Dismissals record `user_login` (dismiss_issue()), so tests compare against this
+ * rather than a hard-coded admin name.
+ *
+ * @param {Object} page Playwright page.
+ * @return {Promise<string>} Username.
+ */
+async function currentUsername( page ) {
+	const { status, body } = await rest( page, 'GET', '/wp/v2/users/me?context=edit' );
+	if ( 200 !== status || ! body?.username ) {
+		throw new Error( `Could not read the current user (HTTP ${ status }).` );
+	}
+	return body.username;
+}
+
+/**
  * Open a browser context with no session at all.
  *
  * The empty storageState drops the admin session the config gives every context, and
@@ -464,6 +480,7 @@ module.exports = {
 	metaBoxAjax,
 	createUser,
 	deleteUser,
+	currentUsername,
 	loggedOutContext,
 	loginAs,
 	getFixes,

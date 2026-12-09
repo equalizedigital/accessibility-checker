@@ -151,61 +151,77 @@ test.describe( 'roles', () => {
 
 	test.describe( 'front-end highlighter visibility', () => {
 		/**
-		 * Load a page and report whether the highlighter was loaded for it.
+		 * Load a page and return the highlighter's settings global, or null when the
+		 * highlighter was not enqueued for this user.
 		 *
-		 * Waits for 'load' so the app has had both of its init events; when it is not
-		 * enqueued at all, its settings global is missing too. Its flags come through
-		 * wp_localize_script, which turns booleans into "1" and "", so compare as booleans.
+		 * The global is printed inline by wp_localize_script, so it is there as soon as
+		 * the page is; the panel itself is added later by the app. Its flags come through
+		 * wp_localize_script too, which turns booleans into "1" and "", so compare them as
+		 * booleans.
 		 *
 		 * @param {Object} page Playwright page.
 		 * @param {string} url  URL.
-		 * @return {Promise<{panel: number, settings: Object|null}>} Result.
+		 * @return {Promise<Object|null>} Settings.
 		 */
-		async function highlighterOn( page, url ) {
+		async function highlighterSettings( page, url ) {
 			await page.goto( url, { waitUntil: 'load' } );
-			return {
-				panel: await page.locator( '#edac-highlight-panel' ).count(),
-				settings: await page.evaluate( () => window.edacFrontendHighlighterApp ?? null ),
-			};
+			return page.evaluate( () => window.edacFrontendHighlighterApp ?? null );
+		}
+
+		/**
+		 * Assert the highlighter was loaded: its settings are printed and its panel mounts.
+		 *
+		 * @param {Object} page Playwright page.
+		 * @param {string} url  URL.
+		 * @return {Promise<Object>} Settings.
+		 */
+		async function expectHighlighter( page, url ) {
+			const settings = await highlighterSettings( page, url );
+			expect( settings ).not.toBeNull();
+			await expect( page.locator( '#edac-highlight-panel' ) ).toHaveCount( 1 );
+			return settings;
+		}
+
+		/**
+		 * Assert the highlighter was not loaded. The missing settings global is the proof:
+		 * the panel count on its own would also be 0 for a panel that has not mounted yet.
+		 *
+		 * @param {Object} page Playwright page.
+		 * @param {string} url  URL.
+		 */
+		async function expectNoHighlighter( page, url ) {
+			expect( await highlighterSettings( page, url ) ).toBeNull();
+			await expect( page.locator( '#edac-highlight-panel' ) ).toHaveCount( 0 );
 		}
 
 		test( 'an editor gets the highlighter on someone else\'s page and may dismiss there', async () => {
-			const result = await highlighterOn( sessions.editor.page, adminPage.link );
-			expect( result.panel ).toBe( 1 );
-			expect( Boolean( result.settings.canDismiss ) ).toBe( true );
-			expect( Boolean( result.settings.userCanFix ) ).toBe( false );
+			const settings = await expectHighlighter( sessions.editor.page, adminPage.link );
+			expect( Boolean( settings.canDismiss ) ).toBe( true );
+			expect( Boolean( settings.userCanFix ) ).toBe( false );
 		} );
 
 		test( 'an author gets the highlighter on their own post and may dismiss there', async () => {
-			const result = await highlighterOn( sessions.author.page, authorPost.link );
-			expect( result.panel ).toBe( 1 );
-			expect( Boolean( result.settings.canDismiss ) ).toBe( true );
+			const settings = await expectHighlighter( sessions.author.page, authorPost.link );
+			expect( Boolean( settings.canDismiss ) ).toBe( true );
 		} );
 
 		test( 'an author gets the highlighter on someone else\'s page but may not dismiss there', async () => {
-			const result = await highlighterOn( sessions.author.page, adminPage.link );
-			expect( result.panel ).toBe( 1 );
-			expect( Boolean( result.settings.canDismiss ) ).toBe( false );
+			const settings = await expectHighlighter( sessions.author.page, adminPage.link );
+			expect( Boolean( settings.canDismiss ) ).toBe( false );
 		} );
 
 		test( 'a contributor does not get the highlighter by default', async () => {
-			const result = await highlighterOn( sessions.contributor.page, adminPage.link );
-			expect( result.panel ).toBe( 0 );
-			expect( result.settings ).toBeNull();
+			await expectNoHighlighter( sessions.contributor.page, adminPage.link );
 		} );
 
 		test( 'a subscriber does not get the highlighter', async () => {
-			const result = await highlighterOn( sessions.subscriber.page, adminPage.link );
-			expect( result.panel ).toBe( 0 );
-			expect( result.settings ).toBeNull();
+			await expectNoHighlighter( sessions.subscriber.page, adminPage.link );
 		} );
 
 		test( 'a logged-out visitor does not get the highlighter', async ( { browser } ) => {
 			const context = await loggedOutContext( browser );
 			try {
-				const result = await highlighterOn( await context.newPage(), adminPage.link );
-				expect( result.panel ).toBe( 0 );
-				expect( result.settings ).toBeNull();
+				await expectNoHighlighter( await context.newPage(), adminPage.link );
 			} finally {
 				await context.close();
 			}
@@ -387,10 +403,14 @@ test.describe( 'roles', () => {
 				await setCapability( page, 'contributor', HIGHLIGHTER_CAP, true );
 				await expect( page.locator( '.notice-success' ) ).toContainText( 'Permissions saved.' );
 				await contributor.goto( adminPage.link, { waitUntil: 'load' } );
+				expect( await contributor.evaluate( () => window.edacFrontendHighlighterApp ?? null ) ).not.toBeNull();
 				await expect( contributor.locator( '#edac-highlight-panel' ) ).toHaveCount( 1 );
 
 				await setCapability( page, 'contributor', HIGHLIGHTER_CAP, false );
 				await contributor.goto( adminPage.link, { waitUntil: 'load' } );
+				// The missing settings global is the proof; a panel count of 0 alone would
+				// also pass for a panel that had not mounted yet.
+				expect( await contributor.evaluate( () => window.edacFrontendHighlighterApp ?? null ) ).toBeNull();
 				await expect( contributor.locator( '#edac-highlight-panel' ) ).toHaveCount( 0 );
 			} finally {
 				await setCapability( page, 'contributor', HIGHLIGHTER_CAP, original );

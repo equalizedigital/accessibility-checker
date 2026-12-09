@@ -207,6 +207,8 @@ test.describe( 'rescanning a post', () => {
 
 		const after = await rowFor( page, post.id, 'empty_button' );
 		expect( String( after.ignre ) ).toBe( '0' );
+		// A fresh row. MySQL never reuses an AUTO_INCREMENT id, and the old row was not
+		// the newest one, so SQLite's max-rowid reuse cannot hand it back either.
 		expect( after.id ).not.toBe( row.id );
 	} );
 

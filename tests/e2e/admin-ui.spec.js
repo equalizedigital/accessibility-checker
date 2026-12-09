@@ -131,12 +131,21 @@ test.describe( 'admin-bar menu', () => {
 		await expect( settings ).toHaveAttribute( 'aria-expanded', 'false' );
 		await expect( page.locator( `${ ROOT }-settings` ) ).not.toHaveClass( /\bhover\b/ );
 
-		// Enter toggles the flyout without following the link.
+		// Enter toggles the flyout without following the link. A followed link shows up as
+		// a navigation request as soon as it starts; the URL alone would not change until
+		// the next page answered.
+		const navigations = [];
+		page.on( 'request', ( request ) => {
+			if ( request.isNavigationRequest() && request.frame() === page.mainFrame() ) {
+				navigations.push( request.url() );
+			}
+		} );
 		await page.keyboard.press( 'Enter' );
 		await expect( settings ).toHaveAttribute( 'aria-expanded', 'true' );
-		await expect( page ).toHaveURL( /\/wp-admin\/(index\.php)?$/ );
 		await page.keyboard.press( 'Escape' );
 		await expect( settings ).toHaveAttribute( 'aria-expanded', 'false' );
+		expect( navigations ).toEqual( [] );
+		await expect( page ).toHaveURL( /\/wp-admin\/(index\.php)?$/ );
 	} );
 } );
 

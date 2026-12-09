@@ -88,7 +88,7 @@ Elementor specifically needs `E2E_EDITOR_TIMEOUT` (default 240s) just to render 
 
 `scenario-helpers.js` stores scan results through `accessibility-checker/v1/post-scan-results/<id>`, the same route the scanner posts to, so the specs above that say "Seeded" exercise the real storage, summary, panel and dismissal code without waiting on a scan. Two rules keep that deterministic: a seeded post is never opened in the block editor (it rescans on load and replaces the rows), and the highlighter is never opened on a post with no stored rows (it starts its own scan).
 
-Its `deletePost()` flushes a post's issues before deleting it: deleting over REST skips the plugin's purge, so without that every fixture would leave orphaned rows in the site-wide counts.
+Its `deletePost()` flushes a post's issues before deleting it: nothing purges on permanent deletion until the orphaned-issues cron runs, so without that every fixture would leave orphaned rows in the site-wide counts.
 
 ### Probable bugs (`test.fail`)
 
@@ -97,6 +97,12 @@ Some tests assert behaviour the plugin does not have yet. Each one does its setu
 ### Environment-specific skips
 
 `e2e-helpers.php` exposes `GET edac-e2e/v1/environment`, which reports the database engine. The dashboard widget test uses it to skip itself on SQLite (Playground): `Issues_Query::distinct_count()` uses a multi-column `COUNT( DISTINCT … )` that SQLite cannot run. On MySQL, including wp-env, the test runs.
+
+### Shared site state
+
+The scenario specs change site-wide state and put it back in `finally`: the General settings form (every field's value, checked and disabled state), fix options, the role map on the Permissions tab, the admin-bar display mode, and a fixture post type that `POST edac-e2e/v1/fixture-post-type` registers while a test needs one. That is only safe one test at a time, which `workers: 1` in `playwright.config.js` guarantees. Run them in parallel against one site (a wp-env config with more workers, say) and one test can see another's half-made change.
+
+A reused Playground instance must have been booted with this checkout's `e2e-helpers.php`. Global setup checks for every route the file registers, and stops with a message when one is missing rather than letting a spec fail on a 404 halfway through.
 
 ## Known gaps these drafts still do not close
 

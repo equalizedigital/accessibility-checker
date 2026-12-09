@@ -38,9 +38,65 @@ function edac_e2e_opt_in_state() {
 	return $state;
 }
 
+/**
+ * Option that turns on the fixture post type below.
+ */
+const EDAC_E2E_FIXTURE_POST_TYPE_OPTION = 'edac_e2e_fixture_post_type';
+
+/**
+ * A public custom post type, registered only while a spec has asked for it.
+ *
+ * A clean install has no custom post types, so without this the settings page has
+ * nothing to show that the free plugin locks.
+ */
+add_action(
+	'init',
+	function () {
+		if ( ! get_option( EDAC_E2E_FIXTURE_POST_TYPE_OPTION ) ) {
+			return;
+		}
+
+		register_post_type(
+			'edac_e2e_book',
+			[
+				'label'        => 'E2E Books',
+				'public'       => true,
+				'show_in_rest' => true,
+			]
+		);
+	}
+);
+
 add_action(
 	'rest_api_init',
 	function () {
+		register_rest_route(
+			'edac-e2e/v1',
+			'/fixture-post-type',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => function () {
+					return current_user_can( 'manage_options' );
+				},
+				'args'                => [
+					'registered' => [
+						'required' => true,
+						'type'     => 'boolean',
+					],
+				],
+				// Takes effect from the next request, which is when `init` runs again.
+				'callback'            => function ( \WP_REST_Request $request ) {
+					if ( $request->get_param( 'registered' ) ) {
+						update_option( EDAC_E2E_FIXTURE_POST_TYPE_OPTION, 1, false );
+					} else {
+						delete_option( EDAC_E2E_FIXTURE_POST_TYPE_OPTION );
+					}
+
+					return [ 'success' => true ];
+				},
+			]
+		);
+
 		register_rest_route(
 			'edac-e2e/v1',
 			'/environment',

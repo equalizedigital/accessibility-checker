@@ -74,16 +74,28 @@ async function isUp( url ) {
 }
 
 /**
- * Does the running instance register the test-only REST namespace?
+ * The test-only routes this checkout's e2e-helpers.php registers, read from the file
+ * itself so the list cannot drift from it.
+ *
+ * @return {string[]} Route paths as the REST index lists them, e.g. `/edac-e2e/v1/environment`.
+ */
+function expectedE2eRoutes() {
+	const source = fs.readFileSync( path.join( __dirname, 'e2e-helpers.php' ), 'utf8' );
+	const pattern = /register_rest_route\(\s*'([^']+)',\s*'([^']+)'/g;
+	return Array.from( source.matchAll( pattern ), ( [ , namespace, route ] ) => `/${ namespace }${ route }` );
+}
+
+/**
+ * Does the running instance register every test-only REST route this checkout expects?
  *
  * The blueprint's `writeFile` step only runs when this process boots the instance,
  * so an instance started by an earlier run (or a different branch) has no
- * `edac-e2e/v1` routes and `resetOptIn()` would fail mid-test instead. There is no
- * way to install the mu-plugin into an instance that is already up, so the only
- * answer is to say so and stop.
+ * `edac-e2e/v1` routes, or an older set, and a spec using a missing one would fail
+ * mid-test instead. There is no way to install the mu-plugin into an instance that is
+ * already up, so the only answer is to say so and stop.
  *
  * @param {string} url Base URL.
- * @return {Promise<boolean>} Whether the namespace is registered.
+ * @return {Promise<boolean>} Whether every route is registered.
  */
 async function hasE2eRoutes( url ) {
 	try {
@@ -94,7 +106,10 @@ async function hasE2eRoutes( url ) {
 			headers: { Cookie: `${ AUTO_LOGIN_OPT_OUT_COOKIE }=1` },
 		} );
 		const index = await res.json();
-		return Array.isArray( index.namespaces ) && index.namespaces.includes( E2E_REST_NAMESPACE );
+		const routes = index.routes || {};
+		return Array.isArray( index.namespaces ) &&
+			index.namespaces.includes( E2E_REST_NAMESPACE ) &&
+			expectedE2eRoutes().every( ( route ) => route in routes );
 	} catch ( error ) {
 		return false;
 	}
@@ -180,9 +195,9 @@ module.exports = async () => {
 		fs.writeFileSync( DISPOSABLE_MARKER, '' );
 	} else if ( ! ( await hasE2eRoutes( BASE_URL ) ) ) {
 		throw new Error(
-			`The Playground instance on ${ BASE_URL } has no ${ E2E_REST_NAMESPACE } REST routes — ` +
-				`it was booted before tests/e2e/e2e-helpers.php existed, and the blueprint that ` +
-				`installs them only runs for an instance this process starts. Stop it and run again.`
+			`The Playground instance on ${ BASE_URL } is missing ${ E2E_REST_NAMESPACE } REST routes — ` +
+				`it was booted with an older tests/e2e/e2e-helpers.php (or none), and the blueprint ` +
+				`that installs it only runs for an instance this process starts. Stop it and run again.`
 		);
 	}
 

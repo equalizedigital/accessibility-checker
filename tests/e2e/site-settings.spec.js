@@ -36,7 +36,12 @@ const COMPLEX_TEXT = Array( 6 ).fill(
 const SIMPLE_TEXT = 'This page is about our shop. We sell bread and cake. You can buy them here. We are open each day.';
 
 /**
- * Record the value of every field in the settings form.
+ * Record the value, checked state and disabled state of every field in the settings
+ * form.
+ *
+ * Disabled matters as much as the value: a disabled field is not submitted, and
+ * options.php then saves that option as empty. Recording it lets restoreSettings()
+ * submit exactly the fields the page would have submitted when the snapshot was taken.
  *
  * @param {Object} page Playwright page.
  * @return {Promise<Array<Object>>} Snapshot.
@@ -50,11 +55,17 @@ async function snapshotSettings( page ) {
 			type: field.type,
 			value: field.value,
 			checked: field.checked,
+			disabled: field.disabled,
 		} ) ) );
 }
 
 /**
  * Save the settings form back to a snapshot.
+ *
+ * Fields are set from script, so the page's dependent-field script does not run.
+ * Restoring each field's disabled state directly is what stops, for example, a policy
+ * link box that was enabled in the snapshot from staying disabled (and being saved
+ * empty) because the test left the statement turned off.
  *
  * @param {Object} page     Playwright page.
  * @param {Array}  snapshot Result of snapshotSettings().
@@ -69,6 +80,7 @@ async function restoreSettings( page, snapshot ) {
 			if ( ! field ) {
 				continue;
 			}
+			field.disabled = saved.disabled;
 			if ( [ 'checkbox', 'radio' ].includes( saved.type ) ) {
 				field.checked = saved.checked;
 			} else {
@@ -166,6 +178,8 @@ test.describe( 'footer accessibility statement', () => {
 		// Nothing was saved: this is the page's own behaviour, not a stored change.
 	} );
 
+	// The field prints the stored option through esc_attr(), not esc_url(), so what it
+	// shows after a reload is what was stored, not a display-time clean-up.
 	test( 'a javascript: policy URL is thrown away on save', async ( { page } ) => {
 		await withSettings( page, async ( p ) => {
 			await p.locator( '#edac_accessibility_policy_page' ).fill( 'javascript:alert(document.cookie)' );
@@ -250,8 +264,9 @@ test.describe( 'simplified summary on the front end', () => {
 	} );
 
 	test( '"Insert manually" prints nothing by itself', async ( { page } ) => {
+		// Same prompt as the "After the content" test, so the position is the only change.
 		await withSettings( page, async ( p ) => {
-			await p.locator( promptRadio( 'always' ) ).check();
+			await p.locator( promptRadio( 'when required' ) ).check();
 			await p.locator( positionRadio( 'none' ) ).check();
 		}, async () => {
 			expect( ( await summaryOnPage( page ) ).count ).toBe( 0 );
@@ -294,38 +309,63 @@ test.describe( 'simplified summary on the front end', () => {
 		}
 	} );
 
-	test( 'the shortcode does not print the summary of a draft it points at', async ( { page } ) => {
+	test( 'the shortcode prints the summary of a published post it points at, but not of a draft', async ( { page } ) => {
+		const published = await createPost( page, { title: `Published ${ uid() }`, content: '<p>Published.</p>' } );
 		const draft = await createPost( page, { title: `Draft ${ uid() }`, content: '<p>Draft.</p>', status: 'draft' } );
-		const host = await createPost( page, { title: `Host ${ uid() }`, content: `[edac_simplified_summary post_id="${ draft.id }"]<p>Host.</p>` } );
+		const host = await createPost( page, {
+			title: `Host ${ uid() }`,
+			content: `[edac_simplified_summary post_id="${ published.id }"][edac_simplified_summary post_id="${ draft.id }"]<p>Host.</p>`,
+		} );
 		const context = await loggedOutContext( page.context().browser() );
 		try {
+			expect( ( await rest( page, 'POST', `${ API }/simplified-summary/${ published.id }`, { summary: 'Public summary.' } ) ).status ).toBe( 200 );
 			expect( ( await rest( page, 'POST', `${ API }/simplified-summary/${ draft.id }`, { summary: 'Secret draft summary.' } ) ).status ).toBe( 200 );
 
-			// Logged out: the draft is not publicly viewable, so its summary must not leak.
+			// Logged out. The published post's summary is public, so it is printed, which
+			// also shows the post_id attribute is honoured. The draft is not publicly
+			// viewable, so its summary must not leak.
 			const visitor = await context.newPage();
 			await visitor.goto( host.link, { waitUntil: 'domcontentloaded' } );
 			await expect( visitor.locator( 'body' ) ).toContainText( 'Host.' );
+			await expect( visitor.locator( '.edac-simplified-summary' ) ).toHaveCount( 1 );
+			await expect( visitor.locator( '.edac-simplified-summary p' ) ).toHaveText( 'Public summary.' );
 			await expect( visitor.locator( 'body' ) ).not.toContainText( 'Secret draft summary.' );
 		} finally {
 			await context.close();
-			await deletePost( page, host );
-			await deletePost( page, draft );
+			for ( const fixture of [ host, draft, published ] ) {
+				await deletePost( page, fixture );
+			}
 		}
 	} );
 
 	test( 'a password-protected page keeps its summary hidden until the password is entered', async ( { page } ) => {
 		const locked = await createPost( page, { title: `Locked ${ uid() }`, content: '<p>Members only.</p>', password: 'letmein' } );
+		// A context of its own, so the post-password cookie set below dies with it.
+		const context = await page.context().browser().newContext();
 		try {
 			expect( ( await rest( page, 'POST', `${ API }/simplified-summary/${ locked.id }`, { summary: 'Hidden summary text.' } ) ).status ).toBe( 200 );
 			await withSettings( page, async ( p ) => {
 				await p.locator( promptRadio( 'always' ) ).check();
 				await p.locator( positionRadio( 'after' ) ).check();
 			}, async () => {
-				await page.goto( locked.link, { waitUntil: 'domcontentloaded' } );
-				await expect( page.locator( 'form.post-password-form' ) ).toBeVisible();
-				await expect( page.locator( 'body' ) ).not.toContainText( 'Hidden summary text.' );
+				const reader = await context.newPage();
+				await reader.goto( locked.link, { waitUntil: 'domcontentloaded' } );
+				const form = reader.locator( 'form.post-password-form' );
+				await expect( form ).toBeVisible();
+				await expect( reader.locator( 'body' ) ).not.toContainText( 'Hidden summary text.' );
+
+				await form.locator( 'input[name="post_password"]' ).fill( 'letmein' );
+				// The form posts to wp-login.php?action=postpass, which sets the cookie and
+				// redirects back; the assertions below wait for the page it lands on.
+				await Promise.all( [
+					reader.waitForResponse( ( res ) => res.url().includes( 'action=postpass' ) ),
+					form.locator( '[type="submit"]' ).click(),
+				] );
+				await expect( reader.locator( 'body' ) ).toContainText( 'Members only.' );
+				await expect( reader.locator( '.edac-simplified-summary p' ) ).toHaveText( 'Hidden summary text.' );
 			} );
 		} finally {
+			await context.close();
 			await deletePost( page, locked );
 		}
 	} );
@@ -336,8 +376,9 @@ test.describe( 'simplified summary on the front end', () => {
 				summary: 'Plain words.<script>alert(1)</script> <b>Bold</b>',
 			} );
 			expect( res.status ).toBe( 200 );
-			expect( res.body.simplified_summary ).not.toMatch( /[<>]/ );
-			expect( res.body.simplified_summary ).toContain( 'Plain words.' );
+			// The response reads the summary back from post meta. sanitize_textarea_field()
+			// drops the script element along with its contents, and the tags around "Bold".
+			expect( res.body.simplified_summary ).toBe( 'Plain words. Bold' );
 		} finally {
 			// Put the fixture's summary back for the other tests.
 			await rest( page, 'POST', `${ API }/simplified-summary/${ post.id }`, { summary: SUMMARY } );
@@ -452,14 +493,23 @@ test.describe( 'settings page behaviour', () => {
 	} );
 
 	test( 'post types other than posts and pages are offered but locked', async ( { page } ) => {
-		await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
-		await expect( page.locator( '#edac_post_types_post' ) ).toBeEnabled();
-		await expect( page.locator( '#edac_post_types_page' ) ).toBeEnabled();
+		// A clean install has no public custom post types, so register one for this test
+		// (see e2e-helpers.php). Without it the loop below would check nothing.
+		expect( ( await rest( page, 'POST', '/edac-e2e/v1/fixture-post-type', { registered: true } ) ).status ).toBe( 200 );
+		try {
+			await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
+			await expect( page.locator( '#edac_post_types_post' ) ).toBeEnabled();
+			await expect( page.locator( '#edac_post_types_page' ) ).toBeEnabled();
+			await expect( page.locator( '#edac_post_types_edac_e2e_book' ) ).toBeDisabled();
 
-		const others = page.locator( 'input[name="edac_post_types[]"]:not([value="post"]):not([value="page"])' );
-		const count = await others.count();
-		for ( let i = 0; i < count; i++ ) {
-			await expect( others.nth( i ) ).toBeDisabled();
+			const others = page.locator( 'input[name="edac_post_types[]"]:not([value="post"]):not([value="page"])' );
+			const count = await others.count();
+			expect( count ).toBeGreaterThan( 0 );
+			for ( let i = 0; i < count; i++ ) {
+				await expect( others.nth( i ) ).toBeDisabled();
+			}
+		} finally {
+			await rest( page, 'POST', '/edac-e2e/v1/fixture-post-type', { registered: false } );
 		}
 	} );
 

@@ -55,6 +55,34 @@ async function restoreAllFixes( page, snapshot ) {
 }
 
 /**
+ * Serve one URL's HTML with a change applied, so a fix can be tried against markup the
+ * active theme does not produce. Only the document request is touched.
+ *
+ * Returns a record of whether the change matched, which the test must check: a pattern
+ * that stopped matching the theme's markup would otherwise leave the page as it was and
+ * could let the test pass for the wrong reason.
+ *
+ * @param {Object}   page   Playwright page.
+ * @param {string}   url    Exact URL of the document.
+ * @param {Function} change Receives the HTML, returns the HTML to serve.
+ * @return {Promise<{changed: boolean}>} Filled in once the document has been served.
+ */
+async function serveChanged( page, url, change ) {
+	const served = { changed: false };
+	await page.route( ( requested ) => requested.href === url, async ( route ) => {
+		if ( 'document' !== route.request().resourceType() ) {
+			return route.continue();
+		}
+		const response = await route.fetch();
+		const html = await response.text();
+		const body = change( html );
+		served.changed = body !== html;
+		return route.fulfill( { response, body } );
+	} );
+	return served;
+}
+
+/**
  * Load a page and return the data the plugin passed to its front-end fixes script.
  *
  * @param {Object} page Playwright page.
@@ -123,14 +151,26 @@ test.describe( 'the Fixes tab', () => {
 		try {
 			expect( ( await updateFix( page, 'skip_link', { edac_fix_add_skip_link: 0, edac_fix_add_skip_link_target_id: '' } ) ).status ).toBe( 200 );
 			await page.goto( FIXES_PAGE, { waitUntil: 'load' } );
+			const target = page.locator( '#edac_fix_add_skip_link_target_id' );
 			await page.locator( '#edac_fix_add_skip_link' ).check();
-			await page.locator( '#edac_fix_add_skip_link_target_id' ).fill( '' );
+			await target.fill( '' );
+
+			// The browser fires "invalid" on the field when its own validation stops a
+			// submit. Checking the URL instead would race a submit that is still in flight.
+			await target.evaluate( ( el ) => {
+				window.edacE2eInvalid = false;
+				el.addEventListener( 'invalid', () => {
+					window.edacE2eInvalid = true;
+				}, { once: true } );
+			} );
 			await page.locator( '#edac-fixes-page #submit' ).click();
 
-			// Native validation stops the submit: still on the tab, field reported missing.
-			await expect( page ).not.toHaveURL( /settings-updated/ );
-			expect( await page.locator( '#edac_fix_add_skip_link_target_id' ).evaluate( ( el ) => el.validity.valueMissing ) ).toBe( true );
-			expect( ( await getFixes( page ) ).skip_link.fields.edac_fix_add_skip_link ).toBe( snapshot.skip_link.fields.edac_fix_add_skip_link );
+			// Still the same document (a navigation would have dropped the flag), and the
+			// field is the one reported missing.
+			await expect.poll( () => page.evaluate( () => window.edacE2eInvalid ) ).toBe( true );
+			expect( await target.evaluate( ( el ) => el.validity.valueMissing ) ).toBe( true );
+			// Nothing was saved: the skip link is still off, as this test set it.
+			expect( Number( ( await getFixes( page ) ).skip_link.fields.edac_fix_add_skip_link ) ).toBe( 0 );
 		} finally {
 			await restoreFix( page, snapshot, 'skip_link' );
 		}
@@ -162,7 +202,7 @@ test.describe( 'the Fixes tab', () => {
 		}
 	} );
 
-	test( 'turning the skip link off and on again keeps its configured target', async ( { page } ) => {
+	test( 'saving the tab with the skip link turned off keeps its configured target', async ( { page } ) => {
 		const snapshot = await getFixes( page );
 		try {
 			expect( ( await updateFix( page, 'skip_link', { edac_fix_add_skip_link: 1, edac_fix_add_skip_link_target_id: 'main' } ) ).status ).toBe( 200 );
@@ -220,14 +260,17 @@ test.describe( 'the fixes REST routes', () => {
 
 	test( 'a setting that does not belong to the fix is ignored, so no other option can be written', async ( { page } ) => {
 		const before = await rest( page, 'GET', '/wp/v2/settings' );
-		const res = await updateFix( page, 'skip_link', { blogdescription: 'pwned by e2e' } );
+		try {
+			const res = await updateFix( page, 'skip_link', { blogdescription: 'pwned by e2e' } );
+			expect( res.status ).toBe( 200 );
+			expect( res.body?.success ).toBe( true );
 
-		// The response must still be clean JSON (no PHP notice in front of it).
-		expect( res.status ).toBe( 200 );
-		expect( res.body?.success ).toBe( true );
-
-		const after = await rest( page, 'GET', '/wp/v2/settings' );
-		expect( after.body.description ).toBe( before.body.description );
+			const after = await rest( page, 'GET', '/wp/v2/settings' );
+			expect( after.body.description ).toBe( before.body.description );
+		} finally {
+			// Only matters if the assertion above failed: put the tagline back.
+			await rest( page, 'POST', '/wp/v2/settings', { description: before.body.description } );
+		}
 	} );
 
 	test( 'fix-fields describes a fix for the fix modal', async ( { page } ) => {
@@ -348,15 +391,32 @@ test.describe( 'fixes on the front end', () => {
 		} );
 	} );
 
-	test( 'the lang and dir fix tells the page the site language and direction', async ( { page } ) => {
+	test( 'the lang and dir fix corrects a page whose html element has the wrong language and direction', async ( { page } ) => {
 		await withFix( page, 'lang_and_dir', { edac_fix_add_lang_and_dir: 1 }, async () => {
+			// The theme already prints the right lang, so serve the page with a wrong one
+			// and a wrong direction for the fix to correct.
+			const served = await serveChanged( page, post.link, ( html ) => html.replace( /<html\b[^>]*>/, '<html lang="xx" dir="rtl">' ) );
 			const data = await frontendFixesData( page, post.link );
+			expect( served.changed ).toBe( true );
 			const siteLanguage = ( await rest( page, 'GET', '/wp/v2/settings' ) ).body.language || 'en_US';
 
 			expect( data.lang_and_dir.enabled ).toBe( true );
-			expect( data.lang_and_dir.lang ).toBe( siteLanguage.replace( '_', '-' ) );
+			expect( data.lang_and_dir.lang ).toBe( siteLanguage.replace( /_/g, '-' ) );
 			expect( data.lang_and_dir.dir ).toBe( 'ltr' );
 			await expect( page.locator( 'html' ) ).toHaveAttribute( 'lang', data.lang_and_dir.lang );
+			await expect( page.locator( 'html' ) ).toHaveAttribute( 'dir', 'ltr' );
+		} );
+	} );
+
+	test( 'with the lang and dir fix off, a wrong language and direction are left alone', async ( { page } ) => {
+		await withFix( page, 'lang_and_dir', { edac_fix_add_lang_and_dir: 0 }, async () => {
+			const served = await serveChanged( page, post.link, ( html ) => html.replace( /<html\b[^>]*>/, '<html lang="xx" dir="rtl">' ) );
+			const data = await frontendFixesData( page, post.link );
+			expect( served.changed ).toBe( true );
+			// The proof: the fix's script only runs when its data is printed, and it is not.
+			expect( data?.lang_and_dir ).toBeUndefined();
+			await expect( page.locator( 'html' ) ).toHaveAttribute( 'lang', 'xx' );
+			await expect( page.locator( 'html' ) ).toHaveAttribute( 'dir', 'rtl' );
 		} );
 	} );
 
@@ -381,6 +441,66 @@ test.describe( 'fixes on the front end', () => {
 				{ className: 'edac-skip-link--content edac-bypass-block', href: '', text: 'Skip to content' },
 				{ className: 'edac-skip-link--navigation edac-bypass-block', href: '#site-nav', text: 'Skip to navigation' },
 			] );
+		} );
+	} );
+
+	/*
+	 * What a visitor gets. The fix adds its link only when the page's first link (outside
+	 * the admin bar) is not already a working skip link. Block themes print one of their
+	 * own, so each test puts a known first link straight after <body> to decide which case
+	 * it is, whatever the theme.
+	 */
+	const firstLink = ( markup ) => ( html ) => html.replace( /<body\b[^>]*>/, ( tag ) => `${ tag }${ markup }` );
+
+	test( 'a page with no skip link gets one, pointing at the first target that exists', async ( { page } ) => {
+		await withFix( page, 'skip_link', {
+			edac_fix_add_skip_link: 1,
+			edac_fix_add_skip_link_target_id: '#not-on-this-page, #fx-main',
+			edac_fix_add_skip_link_nav_target_id: '#site-nav',
+		}, async () => {
+			const served = await serveChanged( page, post.link, firstLink( '<a id="e2e-first-link" href="/">Home</a>' ) );
+			await frontendFixesData( page, post.link );
+			expect( served.changed ).toBe( true );
+
+			const skip = page.locator( 'a.edac-skip-link--content' );
+			await expect( skip ).toHaveCount( 1 );
+			await expect( skip ).toHaveAttribute( 'href', '#fx-main' );
+			await expect( skip ).toHaveText( 'Skip to content' );
+			await expect( page.locator( 'a.edac-skip-link--navigation' ) ).toHaveAttribute( 'href', '#site-nav' );
+			// Prepended to <body>, so it comes before every other link on the page,
+			// the admin bar's included.
+			expect( await page.evaluate( () => document.querySelector( 'body a' )?.className ) ).toContain( 'edac-skip-link--content' );
+		} );
+	} );
+
+	test( 'a page whose first link already skips to the content gets no second skip link', async ( { page } ) => {
+		await withFix( page, 'skip_link', {
+			edac_fix_add_skip_link: 1,
+			edac_fix_add_skip_link_target_id: '#fx-main',
+		}, async () => {
+			const served = await serveChanged( page, post.link, firstLink( '<a id="e2e-first-link" href="#fx-main">Skip to main</a>' ) );
+			// The skip-link module is loaded lazily, so "no link yet" proves nothing on its
+			// own. Flag the moment it looks for an existing skip link: it decides and, if it
+			// is going to, adds its link synchronously after that call.
+			await page.addInitScript( () => {
+				const querySelectorAll = Document.prototype.querySelectorAll;
+				Document.prototype.querySelectorAll = function( selector ) {
+					if ( 'body a:not(.ab-item)' === selector ) {
+						window.edacE2eSkipLinkChecked = true;
+					}
+					return querySelectorAll.call( this, selector );
+				};
+			} );
+			const data = await frontendFixesData( page, post.link );
+			expect( served.changed ).toBe( true );
+			expect( data.skip_link.enabled ).toBe( true );
+			await expect( page.locator( 'template#skip-link-template' ) ).toHaveCount( 1 );
+
+			await expect.poll(
+				() => page.evaluate( () => true === window.edacE2eSkipLinkChecked ),
+				{ message: 'The skip-link fix never looked for an existing skip link. If tryDetectSkipLink() now queries something other than "body a:not(.ab-item)", update the selector above.' }
+			).toBe( true );
+			await expect( page.locator( 'a.edac-skip-link--content' ) ).toHaveCount( 0 );
 		} );
 	} );
 

@@ -333,14 +333,15 @@ test.describe( 'front-end highlighter panel', () => {
 		await toggle.click();
 		await expect( toggle ).toHaveAttribute( 'aria-expanded', 'true' );
 		await container.getByLabel( 'False positive' ).check();
-		await container.locator( '#edac-highlight-dismiss-comment' ).fill( 'Decorative link, removed next sprint.' );
+		// The ampersand checks the comment is decoded once: the server stores it as &amp;.
+		await container.locator( '#edac-highlight-dismiss-comment' ).fill( 'Decorative link & icon, removed next sprint.' );
 
 		const dismissed = page.waitForResponse( ( res ) => res.url().includes( `/dismiss-issue/${ link.id }` ) );
 		await container.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
 		expect( ( await dismissed ).status() ).toBe( 200 );
 
 		await expect( container.locator( '.edac-highlight-dismissed-heading' ) ).toHaveText( 'Issue Dismissed — False positive' );
-		await expect( container.locator( '.edac-highlight-dismissed-comment-body' ) ).toHaveText( 'Decorative link, removed next sprint.' );
+		await expect( container.locator( '.edac-highlight-dismissed-comment-body' ) ).toHaveText( 'Decorative link & icon, removed next sprint.' );
 		await expect( container.locator( '.edac-highlight-dismiss-reopen' ) ).toBeFocused();
 		await expect( page.locator( sel.summary ) ).toContainText( '1 Dismissed' );
 		await expect( page.locator( sel.announcer ) ).toHaveText( 'Issue dismissed successfully.' );
@@ -357,7 +358,10 @@ test.describe( 'front-end highlighter panel', () => {
 
 	test( 'a dismissed issue is left out of the list, but a deep link to it still opens it', async ( { page } ) => {
 		const button = await rowFor( page, post.id, 'empty_button' );
-		const dismissed = await dismissIssue( page, button.id, { action: 'dismiss', reason: 'accessible', comment: 'Has an aria-label in production.' } );
+		// Stored as entities (dismiss-issue escapes comments); the panel must show it decoded
+		// once and as text, never as markup.
+		const comment = 'Has an aria-label & <em>role</em> in production.';
+		const dismissed = await dismissIssue( page, button.id, { action: 'dismiss', reason: 'accessible', comment } );
 
 		try {
 			expect( dismissed.status ).toBe( 200 );
@@ -371,7 +375,8 @@ test.describe( 'front-end highlighter panel', () => {
 			await expect( page.locator( sel.title ) ).toContainText( fixture.titles.button );
 			const container = page.locator( sel.dismissContainer );
 			await expect( container.locator( '.edac-highlight-dismissed-heading' ) ).toHaveText( 'Issue Dismissed — Confirmed accessible' );
-			await expect( container.locator( '.edac-highlight-dismissed-comment-body' ) ).toHaveText( 'Has an aria-label in production.' );
+			await expect( container.locator( '.edac-highlight-dismissed-comment-body' ) ).toHaveText( comment );
+			await expect( container.locator( '.edac-highlight-dismissed-comment-body em' ) ).toHaveCount( 0 );
 		} finally {
 			await dismissIssue( page, button.id, { action: 'undismiss' } );
 		}
