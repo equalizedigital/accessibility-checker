@@ -408,3 +408,21 @@ test.describe( 'readability', () => {
 	} );
 } );
 
+test.describe( 'settings page behaviour', () => {
+	test( 'saving confirms with a notice that takes focus', async ( { page } ) => {
+		const snapshot = await snapshotSettings( page );
+		await restoreSettings( page, snapshot );
+
+		const notice = page.locator( '#setting-error-settings_updated' );
+		await expect( notice ).toContainText( 'Accessibility Checker settings saved.' );
+		await expect( notice.locator( 'p' ) ).toBeFocused();
+	} );
+
+	test( 'the template-function snippet shows on load when "Insert manually" is saved', async ( { page } ) => {
+		await withSettings( page, ( p ) => p.locator( 'input[name="edac_simplified_summary_position"][value="none"]' ).check(), async () => {
+			await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
+			await expect( page.locator( '#ac-simplified-summary-option-code' ) ).toBeVisible();
+			await expect( page.locator( '#ac-simplified-summary-option-code' ) ).toContainText( 'edac_get_simplified_summary();' );
+		} );
+	} );
+} );
