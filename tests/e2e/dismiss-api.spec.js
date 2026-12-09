@@ -109,4 +109,24 @@ test.describe( 'dismissing an issue over REST', () => {
 			expect( String( ( await rowFor( page, post.id, 'incorrect_heading_order' ) ).ignre ) ).toBe( dismissed ? '1' : '0' );
 		} );
 	}
+
+	test( 'an unknown action is rejected and changes nothing', async ( { page } ) => {
+		const row = await rowFor( page, post.id, 'empty_button' );
+		const res = await dismissIssue( page, row.id, { action: 'delete' } );
+		expect( res.status ).toBe( 400 );
+		expect( res.body.code ).toBe( 'rest_invalid_param' );
+		expect( String( ( await rowFor( page, post.id, 'empty_button' ) ).ignre ) ).toBe( '0' );
+	} );
+
+	test( 'a request with no action is rejected', async ( { page } ) => {
+		const row = await rowFor( page, post.id, 'empty_button' );
+		const res = await dismissIssue( page, row.id, { reason: 'accessible' } );
+		expect( res.status ).toBe( 400 );
+		expect( res.body.code ).toBe( 'rest_missing_callback_param' );
+	} );
+
+	test( 'issue id 0 is refused', async ( { page } ) => {
+		const res = await dismissIssue( page, 0, { action: 'dismiss' } );
+		expect( [ 401, 403 ] ).toContain( res.status );
+	} );
 } );
