@@ -348,4 +348,19 @@ test.describe( 'clearing stored issues', () => {
 		expect( status ).toBe( 200 );
 		expect( issueRows( body.data ) ).toHaveLength( 0 );
 	} );
+
+	test( 'moving a page to the trash over REST, as the block editor does, clears its issues', async ( { page } ) => {
+		const trashed = await rest( page, 'DELETE', `/wp/v2/pages/${ post.id }` );
+		expect( trashed.status ).toBe( 200 );
+		expect( trashed.body.status ).toBe( 'trash' );
+
+		// Probable bug. The purge is hooked from EDAC\Admin\Admin (wp_trash_post, and
+		// save_post via Post_Save, whose comment says it exists for Gutenberg), but that
+		// class is only set up when is_admin() is true, and a REST request is not. The block
+		// editor trashes over REST, so its issues stay counted in the site stats. The
+		// orphaned-issues cron does not catch it either: it only looks for posts that are
+		// gone or not scannable.
+		test.fail( true, 'Probable bug: trashing over REST leaves the post\'s issues behind' );
+		expect( issueRows( ( await sidebarData( page, post.id ) ).body.data ) ).toHaveLength( 0 );
+	} );
 } );
