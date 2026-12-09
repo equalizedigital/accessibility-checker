@@ -218,6 +218,13 @@ test.describe( 'roles', () => {
 			}
 		} );
 
+		test( 'an author cannot dismiss an issue on someone else\'s page', async ( { page } ) => {
+			const row = await rowFor( page, adminPage.id, 'empty_button' );
+			const res = await dismissIssue( sessions.author.page, row.id, { action: 'dismiss' } );
+			expect( res.status ).toBe( 403 );
+			expect( String( ( await rowFor( page, adminPage.id, 'empty_button' ) ).ignre ) ).toBe( '0' );
+		} );
+
 		test( 'an editor can dismiss an issue on someone else\'s page', async ( { page } ) => {
 			const row = await rowFor( page, adminPage.id, 'empty_link' );
 			try {
@@ -236,6 +243,18 @@ test.describe( 'roles', () => {
 			} finally {
 				await dismissIssue( page, row.id, { action: 'undismiss' } );
 			}
+		} );
+
+		test( 'a contributor cannot dismiss an issue on a published page', async ( { page } ) => {
+			const row = await rowFor( page, adminPage.id, 'incorrect_heading_order' );
+			const res = await dismissIssue( sessions.contributor.page, row.id, { action: 'dismiss' } );
+			expect( res.status ).toBe( 403 );
+		} );
+
+		test( 'a subscriber cannot dismiss anything', async ( { page } ) => {
+			const row = await rowFor( page, adminPage.id, 'empty_button' );
+			const res = await dismissIssue( sessions.subscriber.page, row.id, { action: 'dismiss' } );
+			expect( res.status ).toBe( 403 );
 		} );
 	} );
 } );
