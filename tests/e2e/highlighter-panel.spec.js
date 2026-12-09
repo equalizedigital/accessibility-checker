@@ -185,5 +185,24 @@ test.describe( 'front-end highlighter panel', () => {
 		await page.locator( '.edac-highlight-panel-description-code-button' ).click();
 		await expect( page.locator( '.edac-highlight-panel-description-code-button' ) ).toHaveAttribute( 'aria-expanded', 'false' );
 	} );
+
+	test( 'Escape closes the panel, removes the markers and returns focus to the toggle', async ( { page } ) => {
+		await openPanel( page );
+		await expect( page.locator( sel.markers ) ).toHaveCount( 4 );
+
+		await page.keyboard.press( 'Escape' );
+
+		await expect( page.locator( sel.controls ) ).toBeHidden();
+		await expect( page.locator( sel.markers ) ).toHaveCount( 0 );
+		await expect( page.locator( sel.toggle ) ).toBeFocused();
+		await expect( page.locator( '.edac-highlight-element-selected' ) ).toHaveCount( 0 );
+	} );
+
+	test( 'the close button closes the panel and returns focus to the toggle', async ( { page } ) => {
+		await openPanel( page );
+		await page.locator( sel.close ).click();
+		await expect( page.locator( sel.controls ) ).toBeHidden();
+		await expect( page.locator( sel.toggle ) ).toBeFocused();
+	} );
 } );
 
