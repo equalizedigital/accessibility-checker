@@ -1,4 +1,4 @@
-/* global module, __dirname */
+/* global module, __dirname, process */
 /**
  * Shared helpers for the Playwright drafts.
  *
@@ -11,6 +11,22 @@ const path = require( 'path' );
 const { expect } = require( '@playwright/test' );
 
 const PLUGIN_SLUG = 'accessibility-checker';
+
+/**
+ * Where the WordPress under test answers. One definition for the config, global
+ * setup and the helpers, so E2E_PORT moves all of them together.
+ */
+const BASE_URL = process.env.E2E_BASE_URL || `http://127.0.0.1:${ process.env.E2E_PORT || 9400 }`;
+
+/**
+ * Cookie that opts a browser out of Playground's `--login` auto-login.
+ *
+ * global-setup.js boots Playground with `--login`, which signs in as admin any request
+ * arriving without this cookie. Anything that must reach WordPress without a session
+ * (a cookieless fetch, a logged-out visitor, a login through the form) sets it first.
+ * Other environments ignore it.
+ */
+const AUTO_LOGIN_OPT_OUT_COOKIE = 'playground_auto_login_already_happened';
 
 /**
  * Marker global-setup.js writes when this run booted the Playground instance
@@ -455,6 +471,8 @@ function expectNoPhpErrors( html ) {
 
 module.exports = {
 	PLUGIN_SLUG,
+	BASE_URL,
+	AUTO_LOGIN_OPT_OUT_COOKIE,
 	DISPOSABLE_MARKER,
 	sel,
 	FIXTURE_CONTENT,
