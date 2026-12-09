@@ -26,6 +26,8 @@ const {
 	seedScan,
 	rowFor,
 	dismissIssue,
+	ajaxNonce,
+	metaBoxAjax,
 	createUser,
 	deleteUser,
 	loggedOutContext,
@@ -282,6 +284,34 @@ test.describe( 'roles', () => {
 			const summary = await rest( sessions.contributor.page, 'GET', `${ API }/site-summary` );
 			expect( summary.status ).toBe( 200 );
 			expect( summary.body.success ).toBe( true );
+		} );
+
+		test( 'the meta box panels refuse a contributor on a page they cannot edit', async () => {
+			const { page } = sessions.contributor;
+			const nonce = await ajaxNonce( page );
+
+			for ( const action of [ 'edac_summary_ajax', 'edac_details_ajax', 'edac_readability_ajax' ] ) {
+				const result = await metaBoxAjax( page, action, adminPage.id, nonce );
+				expect( result.success, action ).toBe( false );
+			}
+
+			const own = await metaBoxAjax( page, 'edac_details_ajax', contributorDraft.id, nonce );
+			expect( own.success ).toBe( true );
+			expect( own.html ).toContain( 'Empty Button' );
+		} );
+
+		test( 'the meta box panels refuse a request without the nonce', async () => {
+			const { page } = sessions.editor;
+			const result = await metaBoxAjax( page, 'edac_summary_ajax', adminPage.id, 'not-a-nonce' );
+			expect( result.success ).toBe( false );
+		} );
+
+		test( 'only administrators can change fixes', async () => {
+			const read = await rest( sessions.editor.page, 'GET', `${ API }/fixes` );
+			expect( read.status ).toBe( 403 );
+
+			const write = await rest( sessions.editor.page, 'POST', `${ API }/fixes/update`, { skip_link: { edac_fix_add_skip_link: 1 } } );
+			expect( write.status ).toBe( 403 );
 		} );
 	} );
 } );
