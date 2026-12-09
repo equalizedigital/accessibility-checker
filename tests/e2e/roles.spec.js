@@ -122,5 +122,21 @@ test.describe( 'roles', () => {
 				await expect( page.locator( '.edac-settings, h1.edac-welcome-title' ) ).toHaveCount( 0 );
 			}
 		} );
+
+		test( 'the admin-bar menu is for administrators only', async ( { page } ) => {
+			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+			await expect( page.locator( '#wp-admin-bar-accessibility-checker' ) ).toHaveCount( 1 );
+
+			await sessions.editor.page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+			await expect( sessions.editor.page.locator( '#wp-admin-bar-accessibility-checker' ) ).toHaveCount( 0 );
+		} );
+
+		test( 'the dashboard widget is shown to roles that can edit posts, not to subscribers', async () => {
+			await sessions.contributor.page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+			await expect( sessions.contributor.page.locator( '#edac_dashboard_scan_summary' ) ).toHaveCount( 1 );
+
+			await sessions.subscriber.page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+			await expect( sessions.subscriber.page.locator( '#edac_dashboard_scan_summary' ) ).toHaveCount( 0 );
+		} );
 	} );
 } );
