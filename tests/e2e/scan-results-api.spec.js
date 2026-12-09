@@ -335,4 +335,17 @@ test.describe( 'clearing stored issues', () => {
 		expect( res.body.flushed ).toBe( false );
 		expect( issueRows( ( await sidebarData( page, post.id ) ).body.data ) ).toHaveLength( fixture.violations.length );
 	} );
+
+	test( 'moving a page to the trash from the Pages screen clears its issues', async ( { page } ) => {
+		await page.goto( '/wp-admin/edit.php?post_type=page', { waitUntil: 'domcontentloaded' } );
+		const trashLink = page.locator( `#post-${ post.id } a.submitdelete` );
+		await expect( trashLink ).toHaveCount( 1 );
+
+		await page.goto( await trashLink.getAttribute( 'href' ), { waitUntil: 'domcontentloaded' } );
+
+		// Trashed, not deleted: the post still exists, its issues do not.
+		const { status, body } = await sidebarData( page, post.id );
+		expect( status ).toBe( 200 );
+		expect( issueRows( body.data ) ).toHaveLength( 0 );
+	} );
 } );
