@@ -25,8 +25,12 @@
  * Nothing here depends on Playground: the same calls work against wp-env or any other
  * WordPress the suite is pointed at.
  */
+const { BASE_URL, AUTO_LOGIN_OPT_OUT_COOKIE } = require( './helpers' );
 
 const API = '/wp-json/accessibility-checker/v1';
+
+/** Password given to every throwaway user. Never a real credential. */
+const TEST_USER_PASSWORD = 'e2e-Pass-7f3K!q';
 
 /**
  * A short suffix that keeps fixture titles, usernames and element ids unique
@@ -331,8 +335,79 @@ async function metaBoxAjax( page, action, postId, nonce ) {
 	return { success: true, html: 'string' === typeof decoded ? decoded : decoded.content, raw };
 }
 
+/**
+ * Create a user with a role over core REST.
+ *
+ * @param {Object} page Playwright page logged in as an administrator.
+ * @param {string} role Role slug.
+ * @return {Promise<{id: number, username: string, password: string, role: string}>} User.
+ */
+async function createUser( page, role ) {
+	const username = `e2e_${ role }_${ uid() }`;
+	const { status, body } = await rest( page, 'POST', '/wp/v2/users', {
+		username,
+		email: `${ username }@example.com`,
+		password: TEST_USER_PASSWORD,
+		roles: [ role ],
+	} );
+	if ( 201 !== status ) {
+		throw new Error( `Could not create a ${ role } (HTTP ${ status }): ${ body?.code || '' }` );
+	}
+	return { id: body.id, username, password: TEST_USER_PASSWORD, role };
+}
+
+/**
+ * Delete a user, giving their content to user 1. Never throws: this runs in cleanup.
+ *
+ * @param {Object} page Playwright page logged in as an administrator.
+ * @param {Object} user User from createUser().
+ */
+async function deleteUser( page, user ) {
+	if ( ! user?.id ) {
+		return;
+	}
+	await rest( page, 'DELETE', `/wp/v2/users/${ user.id }?force=true&reassign=1` ).catch( () => null );
+}
+
+/**
+ * Open a browser context with no session at all.
+ *
+ * The empty storageState drops the admin session the config gives every context, and
+ * the opt-out cookie stops Playground's `--login` from signing the context straight
+ * back in (see AUTO_LOGIN_OPT_OUT_COOKIE in helpers.js).
+ *
+ * @param {Object} browser Playwright browser.
+ * @return {Promise<Object>} Context.
+ */
+async function loggedOutContext( browser ) {
+	const context = await browser.newContext( { storageState: { cookies: [], origins: [] } } );
+	await context.addCookies( [ { name: AUTO_LOGIN_OPT_OUT_COOKIE, value: '1', url: BASE_URL } ] );
+	return context;
+}
+
+/**
+ * Open a fresh browser context logged in as a user, through the real login form.
+ *
+ * @param {Object} browser Playwright browser.
+ * @param {Object} user    User from createUser().
+ * @return {Promise<{context: Object, page: Object}>} Logged-in context and page.
+ */
+async function loginAs( browser, user ) {
+	const context = await loggedOutContext( browser );
+	const page = await context.newPage();
+	await page.goto( '/wp-login.php', { waitUntil: 'domcontentloaded' } );
+	await page.fill( '#user_login', user.username );
+	await page.fill( '#user_pass', user.password );
+	await Promise.all( [
+		page.waitForURL( /wp-admin/, { waitUntil: 'domcontentloaded' } ),
+		page.click( '#wp-submit' ),
+	] );
+	return { context, page };
+}
+
 module.exports = {
 	API,
+	TEST_USER_PASSWORD,
 	uid,
 	restNonce,
 	rest,
@@ -347,4 +422,8 @@ module.exports = {
 	dismissIssue,
 	ajaxNonce,
 	metaBoxAjax,
+	createUser,
+	deleteUser,
+	loggedOutContext,
+	loginAs,
 };

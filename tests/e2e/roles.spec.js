@@ -1,0 +1,126 @@
+/**
+ * What each WordPress role can see and do, with the default capability map a fresh
+ * install seeds (edac_default_capability_role_map()):
+ *
+ * | Role        | Dismiss own issues | Front-end highlighter |
+ * |-------------|--------------------|-----------------------|
+ * | Editor      | yes (edits any)    | yes                   |
+ * | Author      | yes (own posts)    | yes                   |
+ * | Contributor | yes (own drafts)   | no                    |
+ * | Subscriber  | no                 | no                    |
+ *
+ * Every user is a throwaway created here and logged in through the real login form,
+ * and all fixtures are seeded (see scenario-helpers.js), so nothing here waits on a scan.
+ *
+ * The Permissions tab tests change the site's role map, and put back exactly what they
+ * found in `finally`.
+ */
+const { test, expect } = require( '@playwright/test' );
+const {
+	uid,
+	createPost,
+	deletePost,
+	seededFixture,
+	seedScan,
+	createUser,
+	deleteUser,
+	loginAs,
+} = require( './scenario-helpers' );
+
+const SETTINGS_PAGE = '/wp-admin/admin.php?page=accessibility_checker_settings';
+const WELCOME_PAGE = '/wp-admin/admin.php?page=accessibility_checker';
+
+test.describe( 'roles', () => {
+	const users = {};
+	const sessions = {};
+	let adminPage;
+	let authorPost;
+	let contributorDraft;
+
+	test.beforeAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+
+		for ( const role of [ 'editor', 'author', 'contributor', 'subscriber' ] ) {
+			users[ role ] = await createUser( page, role );
+		}
+
+		// A published page by the administrator, one published post by the author, and
+		// one draft by the contributor, each with the same seeded issues.
+		const adminFixture = seededFixture( uid() );
+		adminPage = await createPost( page, { title: `Admin page ${ uid() }`, content: adminFixture.content } );
+		await seedScan( page, adminPage.id, adminFixture.violations );
+
+		const authorFixture = seededFixture( uid() );
+		authorPost = await createPost( page, {
+			type: 'posts',
+			title: `Author post ${ uid() }`,
+			content: authorFixture.content,
+			author: users.author.id,
+		} );
+		await seedScan( page, authorPost.id, authorFixture.violations );
+
+		const draftFixture = seededFixture( uid() );
+		contributorDraft = await createPost( page, {
+			type: 'posts',
+			status: 'draft',
+			title: `Contributor draft ${ uid() }`,
+			content: draftFixture.content,
+			author: users.contributor.id,
+		} );
+		await seedScan( page, contributorDraft.id, draftFixture.violations );
+
+		await page.close();
+
+		for ( const role of Object.keys( users ) ) {
+			sessions[ role ] = await loginAs( browser, users[ role ] );
+		}
+	} );
+
+	test.afterAll( async ( { browser } ) => {
+		for ( const session of Object.values( sessions ) ) {
+			await session.context.close().catch( () => null );
+		}
+		const page = await browser.newPage();
+		for ( const post of [ adminPage, authorPost, contributorDraft ] ) {
+			await deletePost( page, post );
+		}
+		for ( const user of Object.values( users ) ) {
+			await deleteUser( page, user );
+		}
+		await page.close();
+	} );
+
+	test.describe( 'admin menu and pages', () => {
+		test( 'an editor gets the plugin menu but not its Settings page', async () => {
+			const { page } = sessions.editor;
+			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+
+			await expect( page.locator( '#toplevel_page_accessibility_checker' ) ).toHaveCount( 1 );
+			await expect( page.locator( '#adminmenu a[href="admin.php?page=accessibility_checker_settings"]' ) ).toHaveCount( 0 );
+
+			const response = await page.goto( SETTINGS_PAGE, { waitUntil: 'domcontentloaded' } );
+			expect( response.status() ).toBe( 403 );
+		} );
+
+		test( 'a contributor can open the welcome page', async () => {
+			const { page } = sessions.contributor;
+			const response = await page.goto( WELCOME_PAGE, { waitUntil: 'domcontentloaded' } );
+			expect( response.status() ).toBe( 200 );
+			await expect( page.locator( 'h1.edac-welcome-title' ) ).toBeVisible();
+		} );
+
+		test( 'a subscriber gets no plugin menu and no plugin pages', async () => {
+			const { page } = sessions.subscriber;
+			await page.goto( '/wp-admin/profile.php', { waitUntil: 'domcontentloaded' } );
+			await expect( page.locator( '#toplevel_page_accessibility_checker' ) ).toHaveCount( 0 );
+
+			// The menu is never registered for them, so WordPress answers with its own
+			// "not allowed" / "cannot load" error page rather than rendering the plugin's.
+			for ( const url of [ WELCOME_PAGE, SETTINGS_PAGE ] ) {
+				const response = await page.goto( url, { waitUntil: 'domcontentloaded' } );
+				expect( response.status(), url ).toBeGreaterThanOrEqual( 400 );
+				await expect( page.locator( '.edac-settings, h1.edac-welcome-title' ) ).toHaveCount( 0 );
+			}
+		} );
+	} );
+} );
