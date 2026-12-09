@@ -3,7 +3,7 @@
  * opening the panel, stepping through issues, deep links, dismissing and reopening,
  * the More options menu, Disable Styles, docking and Clear Issues.
  *
- * The page's issues are seeded (see scenario-helpers.js), so the panel loads stored
+ * The page's issues are seeded (see e2e-fixtures.js), so the panel loads stored
  * results and never starts its own scan. Its DOM order is heading, button, link,
  * justified paragraph, which is the order the panel lists the issues in.
  *
@@ -20,8 +20,8 @@ const {
 	sidebarData,
 	issueRows,
 	rowFor,
-	dismissIssue,
-} = require( './scenario-helpers' );
+	postDismiss,
+} = require( './e2e-fixtures' );
 
 const sel = {
 	panel: '#edac-highlight-panel',
@@ -314,7 +314,7 @@ test.describe( 'front-end highlighter panel', () => {
 			await dismissAndReopenFromPanel( page, link );
 		} finally {
 			// Every later test counts on all four issues being open.
-			await dismissIssue( page, link.id, { action: 'undismiss' } );
+			await postDismiss( page, link.id, { action: 'undismiss' } );
 		}
 	} );
 
@@ -361,7 +361,7 @@ test.describe( 'front-end highlighter panel', () => {
 		// Stored as entities (dismiss-issue escapes comments); the panel must show it decoded
 		// once and as text, never as markup.
 		const comment = 'Has an aria-label & <em>role</em> in production.';
-		const dismissed = await dismissIssue( page, button.id, { action: 'dismiss', reason: 'accessible', comment } );
+		const dismissed = await postDismiss( page, button.id, { action: 'dismiss', reason: 'accessible', comment } );
 
 		try {
 			expect( dismissed.status ).toBe( 200 );
@@ -378,7 +378,7 @@ test.describe( 'front-end highlighter panel', () => {
 			await expect( container.locator( '.edac-highlight-dismissed-comment-body' ) ).toHaveText( comment );
 			await expect( container.locator( '.edac-highlight-dismissed-comment-body em' ) ).toHaveCount( 0 );
 		} finally {
-			await dismissIssue( page, button.id, { action: 'undismiss' } );
+			await postDismiss( page, button.id, { action: 'undismiss' } );
 		}
 	} );
 

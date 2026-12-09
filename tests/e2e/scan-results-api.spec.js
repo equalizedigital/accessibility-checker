@@ -5,7 +5,7 @@
  *
  * Every test seeds results through `post-scan-results/<id>`, the same route the block
  * editor's scan posts to, so the outcome does not depend on how long a real scan
- * takes. See scenario-helpers.js for why no seeded post is ever opened in the editor.
+ * takes. See e2e-fixtures.js for why no seeded post is ever opened in the editor.
  */
 const { test, expect } = require( '@playwright/test' );
 const {
@@ -20,8 +20,8 @@ const {
 	sidebarData,
 	issueRows,
 	rowFor,
-	dismissIssue,
-} = require( './scenario-helpers' );
+	postDismiss,
+} = require( './e2e-fixtures' );
 
 /**
  * Create a page from a seeded fixture and store its results.
@@ -186,7 +186,7 @@ test.describe( 'rescanning a post', () => {
 
 	test( 'a dismissed issue stays dismissed when a rescan finds it again', async ( { page } ) => {
 		const row = await rowFor( page, post.id, 'empty_button' );
-		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'false_positive' } ) ).status ).toBe( 200 );
+		expect( ( await postDismiss( page, row.id, { action: 'dismiss', reason: 'false_positive' } ) ).status ).toBe( 200 );
 
 		await seedScan( page, post.id, fixture.violations );
 
@@ -198,7 +198,7 @@ test.describe( 'rescanning a post', () => {
 
 	test( 'a dismissed issue that is fixed and later comes back is open again', async ( { page } ) => {
 		const row = await rowFor( page, post.id, 'empty_button' );
-		await dismissIssue( page, row.id, { action: 'dismiss', reason: 'remediated' } );
+		await postDismiss( page, row.id, { action: 'dismiss', reason: 'remediated' } );
 
 		// Fixed: the next scan does not report it, so the row (and its dismissal) goes.
 		await seedScan( page, post.id, fixture.violations.filter( ( item ) => 'empty_button' !== item.ruleId ) );

@@ -3,7 +3,7 @@
  * Shared fixtures for the Accessibility Checker Playwright suite.
  *
  * The rules this module exists to enforce, because they are what makes the
- * difference between a suite that survives a shared Playground instance and one
+ * difference between a suite that survives a shared test site and one
  * that fails on the second run:
  *
  * 1. Nothing reads or writes global state without restoring it. Options and user
@@ -24,39 +24,32 @@ const PLUGIN_NS = '/wp-json/accessibility-checker/v1';
 const SETTINGS_PATH = '/wp-admin/admin.php?page=accessibility_checker_settings';
 
 /**
- * A REST nonce that does not navigate the page under test.
+ * REST nonces already fetched, one per browser context (that is, per logged-in user).
  *
- * `helpers.getRestNonce()` loads `/wp-admin/index.php`, which replaces the document
- * a spec is asserting on. This reuses a nonce already exposed by the page (the
- * front-end highlighter localises one), and otherwise borrows one from a sibling
- * page in the same context. The result is cached per page.
+ * @type {WeakMap<Object, string>}
+ */
+const nonces = new WeakMap();
+
+/**
+ * Get a REST nonce for whoever the page is logged in as, without navigating the page.
+ *
+ * Fetched once per browser context and reused: a nonce is valid for the session that
+ * asked for it for at least 12 hours, far longer than a run.
  *
  * @param {Object} page Playwright page.
  * @return {Promise<string>} Nonce.
  */
 async function restNonce( page ) {
-	if ( page.__edacRestNonce ) {
-		return page.__edacRestNonce;
+	const context = page.context();
+	if ( nonces.has( context ) ) {
+		return nonces.get( context );
 	}
-
-	const existing = await page.evaluate(
-		() => window.edacFrontendHighlighterApp?.restNonce || window.wpApiSettings?.nonce || null
-	);
-	if ( existing ) {
-		page.__edacRestNonce = existing;
-		return existing;
+	const res = await page.request.get( '/wp-admin/admin-ajax.php?action=rest-nonce' );
+	const nonce = ( await res.text() ).trim();
+	if ( ! res.ok() || ! /^[a-f0-9]{10}$/.test( nonce ) ) {
+		throw new Error( `Could not get a REST nonce (HTTP ${ res.status() }): ${ nonce.slice( 0, 80 ) }` );
 	}
-
-	const sibling = await page.context().newPage();
-	await sibling.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-	const nonce = await sibling.evaluate( () => window.wpApiSettings?.nonce );
-	await sibling.close();
-
-	if ( ! nonce ) {
-		throw new Error( 'Could not obtain a REST nonce.' );
-	}
-
-	page.__edacRestNonce = nonce;
+	nonces.set( context, nonce );
 	return nonce;
 }
 
@@ -257,9 +250,11 @@ async function withUserMeta( page, values, callback ) {
  * @param {string} options.content  Content.
  * @param {string} [options.type]   `posts` or `pages`.
  * @param {string} [options.status] Status (default publish).
+ * @param {string} [options.password] Post password.
+ * @param {number} [options.author]   Author user id.
  * @return {Promise<{id: number, link: string}>} Created post.
  */
-async function createPost( page, { title, content, type = 'pages', status = 'publish' } ) {
+async function createPost( page, { title, content, type = 'pages', status = 'publish', password, author } ) {
 	const nonce = await restNonce( page );
 
 	const created = await page.evaluate(
@@ -267,12 +262,12 @@ async function createPost( page, { title, content, type = 'pages', status = 'pub
 			const res = await fetch( `/wp-json/wp/v2/${ args.type }`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': args.nonce },
-				body: JSON.stringify( { title: args.title, content: args.content, status: args.status } ),
+				body: JSON.stringify( { title: args.title, content: args.content, status: args.status, ...( args.password && { password: args.password } ), ...( args.author && { author: args.author } ) } ),
 			} );
 			const json = await res.json();
-			return { id: json.id, link: json.link, code: json.code || null, message: json.message || null };
+			return { id: json.id, link: json.link, type: args.type, code: json.code || null, message: json.message || null };
 		},
-		{ type, title, content, status, nonce }
+		{ type, title, content, status, password, author, nonce }
 	);
 
 	if ( ! created.id ) {
@@ -285,11 +280,13 @@ async function createPost( page, { title, content, type = 'pages', status = 'pub
 /**
  * Delete a post and its saved scan data.
  *
- * @param {Object} page   Playwright page.
- * @param {number} id     Post id.
- * @param {string} [type] REST collection: `pages` or `posts`.
+ * @param {Object}          page   Playwright page.
+ * @param {number|Object}   post   Post id, or the `{ id, type }` createPost() returned.
+ * @param {string}          [type] REST collection: `pages` or `posts`.
  */
-async function deletePost( page, id, type = 'pages' ) {
+async function deletePost( page, post, type = 'pages' ) {
+	const id = post?.id ?? post;
+	type = post?.type || type;
 	if ( ! id ) {
 		return;
 	}
@@ -581,7 +578,7 @@ function settingsUrl( tab ) {
 /**
  * Make sure posts and pages are scannable, returning the previous option value.
  *
- * A fresh Playground install has no `edac_post_types` saved, which means the
+ * A fresh install has no `edac_post_types` saved, which means the
  * highlighter never enqueues and `post-scan-results` rejects every seed with
  * "The post type is not set to be scanned." Every spec that shows the highlighter
  * or seeds data needs this, so it lives here rather than in each file.
@@ -607,11 +604,385 @@ async function restoreOptionSnapshot( page, snapshot ) {
 	}
 }
 
+const API = '/wp-json/accessibility-checker/v1';
+
+/** Password given to every throwaway user. Never a real credential. */
+const TEST_USER_PASSWORD = 'e2e-Pass-7f3K!q';
+
+/**
+ * A short suffix that keeps fixture titles, usernames and element ids unique
+ * across runs on a reused site.
+ *
+ * @return {string} Suffix.
+ */
+function uid() {
+	return `${ Date.now().toString( 36 ) }${ Math.floor( Math.random() * 1296 ).toString( 36 ) }`;
+}
+
+/**
+ * Call the REST API as the page's user.
+ *
+ * @param {Object} page            Playwright page.
+ * @param {string} method          HTTP method.
+ * @param {string} path            Path under /wp-json, or a full /wp-json path.
+ * @param {Object} [data]          JSON body.
+ * @param {Object} [options]       Options.
+ * @param {string} [options.nonce] Nonce to send; fetched when omitted. Pass '' to send none.
+ * @return {Promise<{status: number, body: *, text: string}>} Status, parsed body (null when not JSON) and raw text.
+ */
+async function rest( page, method, path, data, { nonce } = {} ) {
+	const sendNonce = undefined === nonce ? await restNonce( page ) : nonce;
+	const url = path.startsWith( '/wp-json' ) ? path : `/wp-json${ path }`;
+	const headers = sendNonce ? { 'X-WP-Nonce': sendNonce } : {};
+	const res = await page.request.fetch( url, { method, headers, data } );
+	const text = await res.text();
+	let body = null;
+	try {
+		body = JSON.parse( text );
+	} catch ( error ) {
+		body = null;
+	}
+	return { status: res.status(), body, text };
+}
+
+/**
+ * Build one violation in the shape `processViolation()` in src/pageScanner sends.
+ *
+ * The xpath is derived from the selector, so pass an id selector (`#some-id`), as
+ * every fixture here does.
+ *
+ * @param {string} ruleId             Rule slug (the JS rule id).
+ * @param {Object} options            Options.
+ * @param {string} options.selector   Id selector of the element on the page.
+ * @param {string} options.html       Outer HTML of the element.
+ * @param {string} [options.impact]   Impact the JS rule reported.
+ * @param {string} [options.landmark] Landmark the element is in.
+ * @return {Object} Violation.
+ */
+function violation( ruleId, { selector, html, impact = 'serious', landmark = null } ) {
+	return {
+		ruleId,
+		impact,
+		html,
+		selector: [ selector ],
+		ancestry: [ `html > body ${ selector }` ],
+		xpath: [ `//*[@id="${ selector.replace( /^#/, '' ) }"]` ],
+		landmark,
+		landmarkSelector: null,
+	};
+}
+
+/**
+ * A fixture page with known problems and the violations a scan of it reports.
+ *
+ * Element ids carry the suffix so that selectors stay unique even when several
+ * fixtures are open in one run. The order of the markup is the DOM order the
+ * highlighter sorts issues into: heading, button, link, justified paragraph.
+ *
+ * @param {string} s Unique suffix from uid().
+ * @return {{content: string, violations: Array, ids: Object, titles: Object}} Fixture.
+ */
+function seededFixture( s ) {
+	const ids = {
+		heading: `e2e-h-${ s }`,
+		button: `e2e-btn-${ s }`,
+		link: `e2e-link-${ s }`,
+		justified: `e2e-just-${ s }`,
+	};
+	const html = {
+		heading: `<h3 id="${ ids.heading }">Subheading out of order</h3>`,
+		button: `<button id="${ ids.button }" type="button"></button>`,
+		link: `<a id="${ ids.link }" href="/"></a>`,
+		justified: `<p id="${ ids.justified }" style="text-align: justify;">Justified copy for the fixture.</p>`,
+	};
+	const content = [
+		html.heading,
+		'<p>Plain body copy for the fixture.</p>',
+		html.button,
+		html.link,
+		html.justified,
+	].join( '' );
+
+	return {
+		content,
+		ids,
+		titles: {
+			heading: 'Incorrect Heading Order',
+			button: 'Empty Button',
+			link: 'Empty Link',
+			justified: 'Text Justified',
+		},
+		violations: [
+			violation( 'incorrect_heading_order', { selector: `#${ ids.heading }`, html: html.heading } ),
+			// Deliberately reported with the "wrong" impact: the PHP rule's type must win.
+			violation( 'empty_button', { selector: `#${ ids.button }`, html: html.button, impact: 'minor' } ),
+			violation( 'empty_link', { selector: `#${ ids.link }`, html: html.link } ),
+			violation( 'text_justified', { selector: `#${ ids.justified }`, html: html.justified, impact: 'critical' } ),
+		],
+	};
+}
+
+/**
+ * Store scan results for a post through the scanner's own REST route.
+ *
+ * @param {Object} page       Playwright page.
+ * @param {number} postId     Post id.
+ * @param {Array}  violations Violations.
+ * @param {Object} [extra]    Extra body fields, e.g. `{ isFailure: true }`.
+ * @return {Promise<{status: number, body: *}>} Response.
+ */
+async function seedScan( page, postId, violations, extra = {} ) {
+	return rest( page, 'POST', `${ API }/post-scan-results/${ postId }`, {
+		violations,
+		densityMetrics: { elementCount: 20, contentLength: 400 },
+		...extra,
+	} );
+}
+
+/**
+ * Read everything the editor sidebar shows for a post.
+ *
+ * @param {Object} page   Playwright page.
+ * @param {number} postId Post id.
+ * @return {Promise<{status: number, body: *}>} Response.
+ */
+async function sidebarData( page, postId ) {
+	return rest( page, 'GET', `${ API }/sidebar-data/${ postId }` );
+}
+
+/**
+ * Flatten the stored issue rows out of a sidebar-data response.
+ *
+ * @param {Object} data `body.data` from sidebarData().
+ * @return {Array<Object>} Rows, each with `rule`, `id`, `ignre`, `selector`, ...
+ */
+function issueRows( data ) {
+	const groups = [ ...( data?.details?.errors || [] ), ...( data?.details?.warnings || [] ) ];
+	return groups.flatMap( ( rule ) => ( rule.details || [] ).map( ( row ) => ( { ...row, rule: rule.slug } ) ) );
+}
+
+/**
+ * The stored row for one rule, which the specs seed once per rule.
+ *
+ * @param {Object} page   Playwright page.
+ * @param {number} postId Post id.
+ * @param {string} rule   Rule slug.
+ * @return {Promise<Object>} Row.
+ */
+async function rowFor( page, postId, rule ) {
+	const { body } = await sidebarData( page, postId );
+	const row = issueRows( body.data ).find( ( item ) => item.rule === rule );
+	if ( ! row ) {
+		throw new Error( `No stored ${ rule } issue for post ${ postId }.` );
+	}
+	return row;
+}
+
+/**
+ * Get the `ajax-nonce` the meta box's admin-ajax calls send.
+ *
+ * `edac_script_vars` is printed on every admin screen except the site editor, so the
+ * dashboard is enough, for any role that can reach it. Note that this navigates the
+ * page to the dashboard.
+ *
+ * @param {Object} page Playwright page.
+ * @return {Promise<string>} Nonce.
+ */
+async function ajaxNonce( page ) {
+	await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+	const nonce = await page.evaluate( () => window.edac_script_vars?.nonce ?? null );
+	if ( ! nonce ) {
+		throw new Error( 'edac_script_vars.nonce is not printed on the dashboard for this user.' );
+	}
+	return nonce;
+}
+
+/**
+ * Call one of the meta box's admin-ajax actions and decode its double-encoded payload.
+ *
+ * These handlers `wp_send_json_success( wp_json_encode( $html ) )`, so `data` is a JSON
+ * string holding either the HTML or `{ content }`.
+ *
+ * @param {Object} page   Playwright page.
+ * @param {string} action Action name.
+ * @param {number} postId Post id.
+ * @param {string} nonce  Nonce from ajaxNonce().
+ * @return {Promise<{success: boolean, html: string, raw: *}>} Decoded response.
+ */
+async function metaBoxAjax( page, action, postId, nonce ) {
+	const res = await page.request.get(
+		`/wp-admin/admin-ajax.php?action=${ action }&post_id=${ postId }&nonce=${ nonce }`
+	);
+	const raw = await res.json();
+	if ( ! raw.success ) {
+		return { success: false, html: '', raw };
+	}
+	const decoded = JSON.parse( raw.data );
+	return { success: true, html: 'string' === typeof decoded ? decoded : decoded.content, raw };
+}
+
+/**
+ * Create a user with a role over core REST.
+ *
+ * @param {Object} page Playwright page logged in as an administrator.
+ * @param {string} role Role slug.
+ * @return {Promise<{id: number, username: string, password: string, role: string}>} User.
+ */
+async function createUser( page, role ) {
+	const username = `e2e_${ role }_${ uid() }`;
+	const { status, body } = await rest( page, 'POST', '/wp/v2/users', {
+		username,
+		email: `${ username }@example.com`,
+		password: TEST_USER_PASSWORD,
+		roles: [ role ],
+	} );
+	if ( 201 !== status ) {
+		throw new Error( `Could not create a ${ role } (HTTP ${ status }): ${ body?.code || '' }` );
+	}
+	return { id: body.id, username, password: TEST_USER_PASSWORD, role };
+}
+
+/**
+ * Delete a user, giving their content to user 1. Never throws: this runs in cleanup.
+ *
+ * @param {Object} page Playwright page logged in as an administrator.
+ * @param {Object} user User from createUser().
+ */
+async function deleteUser( page, user ) {
+	if ( ! user?.id ) {
+		return;
+	}
+	await rest( page, 'DELETE', `/wp/v2/users/${ user.id }?force=true&reassign=1` ).catch( () => null );
+}
+
+/**
+ * The login name of whoever the page is logged in as.
+ *
+ * Dismissals record `user_login` (dismiss_issue()), so tests compare against this
+ * rather than a hard-coded admin name.
+ *
+ * @param {Object} page Playwright page.
+ * @return {Promise<string>} Username.
+ */
+async function currentUsername( page ) {
+	const { status, body } = await rest( page, 'GET', '/wp/v2/users/me?context=edit' );
+	if ( 200 !== status || ! body?.username ) {
+		throw new Error( `Could not read the current user (HTTP ${ status }).` );
+	}
+	return body.username;
+}
+
+/**
+ * Open a browser context with no session at all.
+ *
+ * The empty storageState drops the admin session the config gives every context, so a request arrives with no cookies.
+ *
+ * @param {Object} browser Playwright browser.
+ * @return {Promise<Object>} Context.
+ */
+async function loggedOutContext( browser ) {
+	const context = await browser.newContext( { storageState: { cookies: [], origins: [] } } );
+	return context;
+}
+
+/**
+ * Open a fresh browser context logged in as a user, through the real login form.
+ *
+ * @param {Object} browser Playwright browser.
+ * @param {Object} user    User from createUser().
+ * @return {Promise<{context: Object, page: Object}>} Logged-in context and page.
+ */
+async function loginAs( browser, user ) {
+	const context = await loggedOutContext( browser );
+	const page = await context.newPage();
+	await page.goto( '/wp-login.php', { waitUntil: 'domcontentloaded' } );
+	await page.fill( '#user_login', user.username );
+	await page.fill( '#user_pass', user.password );
+	await Promise.all( [
+		page.waitForURL( /wp-admin/, { waitUntil: 'domcontentloaded' } ),
+		page.click( '#wp-submit' ),
+	] );
+	return { context, page };
+}
+
+/**
+ * Read the current value of every field the fixes REST route knows about.
+ *
+ * @param {Object} page Playwright page logged in as an administrator.
+ * @return {Promise<Object>} `{ [fixSlug]: { fields: { [option]: value } } }`.
+ */
+async function getFixes( page ) {
+	const { status, body } = await rest( page, 'GET', `${ API }/fixes` );
+	expect( status ).toBe( 200 );
+	return body;
+}
+
+/**
+ * Set fix options through the route the highlighter's fix modal uses.
+ *
+ * @param {Object} page     Playwright page logged in as an administrator.
+ * @param {string} fixSlug  Fix slug.
+ * @param {Object} settings `{ [option]: value }`.
+ * @return {Promise<{status: number, body: *}>} Response.
+ */
+async function updateFix( page, fixSlug, settings ) {
+	return rest( page, 'POST', `${ API }/fixes/update`, { [ fixSlug ]: settings } );
+}
+
+/**
+ * Put fix options back the way getFixes() found them.
+ *
+ * @param {Object} page     Playwright page.
+ * @param {Object} snapshot Result of getFixes().
+ * @param {string} fixSlug  Fix slug.
+ */
+async function restoreFix( page, snapshot, fixSlug ) {
+	const fields = snapshot?.[ fixSlug ]?.fields;
+	if ( ! fields ) {
+		return;
+	}
+	await updateFix( page, fixSlug, fields );
+}
+
+
+/**
+ * POST a raw body to the dismiss endpoint, so a spec can send invalid input too.
+ *
+ * @param {Object} page    Playwright page.
+ * @param {number} issueId Issue row id.
+ * @param {Object} body    `{ action, reason, comment, largeBatch }`.
+ * @return {Promise<{status: number, body: *}>} Response.
+ */
+async function postDismiss( page, issueId, body ) {
+	return rest( page, 'POST', `${ API }/dismiss-issue/${ issueId }`, body );
+}
+
 module.exports = {
 	E2E_NS,
+	API,
+	TEST_USER_PASSWORD,
 	PLUGIN_NS,
 	SETTINGS_PATH,
 	api,
+	rest,
+	uid,
+	violation,
+	seededFixture,
+	seedScan,
+	sidebarData,
+	issueRows,
+	rowFor,
+	postDismiss,
+	ajaxNonce,
+	metaBoxAjax,
+	createUser,
+	deleteUser,
+	currentUsername,
+	loggedOutContext,
+	loginAs,
+	getFixes,
+	updateFix,
+	restoreFix,
 	pluginApi,
 	readState,
 	setOption,

@@ -200,7 +200,7 @@ async function openElementorEditor( page, postId, timeout = 240_000 ) {
  * Elementor editor rescans the page" test.fixme in elementor.spec.js — the
  * same crash reproduces there too, from a genuinely dirtied document and even
  * via the real Publish button, so this appears to be a real Elementor
- * 4.3.1 / WordPress Playground incompatibility, not something this helper can
+ * 4.3.1 / wp-env incompatibility, not something this helper can
  * route around.
  *
  * @param {Object} page   Playwright page.

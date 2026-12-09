@@ -19,7 +19,7 @@ const {
 	ajaxNonce,
 	metaBoxAjax,
 	loggedOutContext,
-} = require( './scenario-helpers' );
+} = require( './e2e-fixtures' );
 
 const FORM = 'form[action="options.php"]';
 

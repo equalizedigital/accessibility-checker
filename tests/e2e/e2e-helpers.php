@@ -24,7 +24,7 @@ const EDAC_E2E_OPT_IN_META = [
  * An allowlist rather than a prefix match: `update_option()` on an arbitrary key
  * from a test route would be a remote option-write primitive. Every key here is
  * one the plugin itself reads, and every spec that writes one restores the
- * previous value in `finally` — the Playground instance is shared between tests
+ * previous value in `finally` — the test site is shared between tests
  * and, while iterating, between runs.
  *
  * @return string[]
@@ -569,7 +569,7 @@ add_action(
 					return current_user_can( 'manage_options' );
 				},
 				// Which database the site runs on, so specs can skip what a test database
-				// cannot do. Playground's SQLite integration defines DB_ENGINE as 'sqlite';
+				// cannot do. the SQLite integration defines DB_ENGINE as 'sqlite';
 				// a regular install (wp-env included) leaves it undefined and uses MySQL.
 				'callback'            => function () {
 					return [

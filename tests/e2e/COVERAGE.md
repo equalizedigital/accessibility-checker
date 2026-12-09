@@ -20,7 +20,7 @@ Two shared modules carry every new spec:
   Settings API form, read an option back, assert the page carries no PHP
   diagnostics.
 
-Rules the specs follow, because the Playground instance is shared between tests and
+Rules the specs follow, because the test site is shared between tests and
 between runs:
 
 1. No `waitForTimeout()`. Every wait is on a real signal: a REST response, an

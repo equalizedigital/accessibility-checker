@@ -13,7 +13,7 @@ const {
 	trackScanSaveEvents,
 	waitForScanSaveEvents,
 } = require( './helpers' );
-const { rest, deletePost } = require( './scenario-helpers' );
+const { rest, deletePost } = require( './e2e-fixtures' );
 
 const PROFILE_PAGE = '/wp-admin/profile.php';
 const ROOT = '#wp-admin-bar-accessibility-checker';
@@ -151,7 +151,7 @@ test.describe( 'admin-bar menu', () => {
 
 test.describe( 'dashboard widget', () => {
 	test( 'fills in the per-post-type counts from the REST stats', async ( { page } ) => {
-		// Skipped on SQLite (WordPress Playground). Issues_Query::distinct_count() uses
+		// Skipped on SQLite (wp-env). Issues_Query::distinct_count() uses
 		// `COUNT( DISTINCT rule, object )`, which MySQL accepts and SQLite does not, so there
 		// every distinct_* stat is null and the widget shows "0" errors and blank contrast
 		// and warning cells. The suite is moving to wp-env, which runs MySQL.

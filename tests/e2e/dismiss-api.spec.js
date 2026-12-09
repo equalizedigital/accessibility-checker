@@ -16,11 +16,11 @@ const {
 	seedScan,
 	sidebarData,
 	rowFor,
-	dismissIssue,
+	postDismiss,
 	ajaxNonce,
 	metaBoxAjax,
 	currentUsername,
-} = require( './scenario-helpers' );
+} = require( './e2e-fixtures' );
 
 test.describe( 'dismissing an issue over REST', () => {
 	let post;
@@ -39,7 +39,7 @@ test.describe( 'dismissing an issue over REST', () => {
 	test( 'a dismissal records who, when, why and the comment', async ( { page } ) => {
 		const username = await currentUsername( page );
 		const row = await rowFor( page, post.id, 'empty_button' );
-		const res = await dismissIssue( page, row.id, {
+		const res = await postDismiss( page, row.id, {
 			action: 'dismiss',
 			reason: 'accessible',
 			comment: 'Checked with a screen reader.',
@@ -65,7 +65,7 @@ test.describe( 'dismissing an issue over REST', () => {
 		const before = ( await sidebarData( page, post.id ) ).body.data.summary;
 		const row = await rowFor( page, post.id, 'empty_button' );
 
-		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'false_positive' } ) ).status ).toBe( 200 );
+		expect( ( await postDismiss( page, row.id, { action: 'dismiss', reason: 'false_positive' } ) ).status ).toBe( 200 );
 		// The summary is regenerated when the panel asks for it, as the meta box does after a dismissal.
 		const nonce = await ajaxNonce( page );
 		await metaBoxAjax( page, 'edac_summary_ajax', post.id, nonce );
@@ -80,9 +80,9 @@ test.describe( 'dismissing an issue over REST', () => {
 
 	test( 'reopening clears the reason, comment, user and date', async ( { page } ) => {
 		const row = await rowFor( page, post.id, 'empty_link' );
-		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'remediated', comment: 'Fixed in theme.' } ) ).status ).toBe( 200 );
+		expect( ( await postDismiss( page, row.id, { action: 'dismiss', reason: 'remediated', comment: 'Fixed in theme.' } ) ).status ).toBe( 200 );
 
-		const res = await dismissIssue( page, row.id, { action: 'undismiss' } );
+		const res = await postDismiss( page, row.id, { action: 'undismiss' } );
 		expect( res.status ).toBe( 200 );
 		expect( res.body.ignre ).toBe( false );
 		expect( res.body.ignre_reason ).toBeNull();
@@ -99,10 +99,10 @@ test.describe( 'dismissing an issue over REST', () => {
 		test( `the legacy "${ action }" action still ${ dismissed ? 'dismisses' : 'reopens' }`, async ( { page } ) => {
 			const row = await rowFor( page, post.id, 'incorrect_heading_order' );
 			if ( ! dismissed ) {
-				expect( ( await dismissIssue( page, row.id, { action: 'dismiss' } ) ).status ).toBe( 200 );
+				expect( ( await postDismiss( page, row.id, { action: 'dismiss' } ) ).status ).toBe( 200 );
 			}
 
-			const res = await dismissIssue( page, row.id, { action } );
+			const res = await postDismiss( page, row.id, { action } );
 			expect( res.status ).toBe( 200 );
 			expect( res.body.ignre ).toBe( dismissed );
 			expect( String( ( await rowFor( page, post.id, 'incorrect_heading_order' ) ).ignre ) ).toBe( dismissed ? '1' : '0' );
@@ -111,7 +111,7 @@ test.describe( 'dismissing an issue over REST', () => {
 
 	test( 'an unknown action is rejected and changes nothing', async ( { page } ) => {
 		const row = await rowFor( page, post.id, 'empty_button' );
-		const res = await dismissIssue( page, row.id, { action: 'delete' } );
+		const res = await postDismiss( page, row.id, { action: 'delete' } );
 		expect( res.status ).toBe( 400 );
 		expect( res.body.code ).toBe( 'rest_invalid_param' );
 		expect( String( ( await rowFor( page, post.id, 'empty_button' ) ).ignre ) ).toBe( '0' );
@@ -119,14 +119,14 @@ test.describe( 'dismissing an issue over REST', () => {
 
 	test( 'a request with no action is rejected', async ( { page } ) => {
 		const row = await rowFor( page, post.id, 'empty_button' );
-		const res = await dismissIssue( page, row.id, { reason: 'accessible' } );
+		const res = await postDismiss( page, row.id, { reason: 'accessible' } );
 		expect( res.status ).toBe( 400 );
 		expect( res.body.code ).toBe( 'rest_missing_callback_param' );
 	} );
 
 	test( 'markup in a comment is stripped to the allowed tags and stored escaped', async ( { page } ) => {
 		const row = await rowFor( page, post.id, 'empty_button' );
-		const res = await dismissIssue( page, row.id, {
+		const res = await postDismiss( page, row.id, {
 			action: 'dismiss',
 			reason: 'accessible',
 			comment: 'Tom & Jerry <strong>ok</strong><script>alert(1)</script><img src=x onerror=alert(2)>',
@@ -141,7 +141,7 @@ test.describe( 'dismissing an issue over REST', () => {
 
 	test( 'the meta box shows the saved comment as plain text, not markup', async ( { page } ) => {
 		const row = await rowFor( page, post.id, 'empty_button' );
-		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'accessible', comment: 'Tom & Jerry <em>said</em> so' } ) ).status ).toBe( 200 );
+		expect( ( await postDismiss( page, row.id, { action: 'dismiss', reason: 'accessible', comment: 'Tom & Jerry <em>said</em> so' } ) ).status ).toBe( 200 );
 
 		const nonce = await ajaxNonce( page );
 		const details = await metaBoxAjax( page, 'edac_details_ajax', post.id, nonce );
@@ -158,7 +158,7 @@ test.describe( 'dismissing an issue over REST', () => {
 
 	test( 'the meta box Details panel shows the dismissed count next to the open count', async ( { page } ) => {
 		const row = await rowFor( page, post.id, 'empty_button' );
-		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'accessible' } ) ).status ).toBe( 200 );
+		expect( ( await postDismiss( page, row.id, { action: 'dismiss', reason: 'accessible' } ) ).status ).toBe( 200 );
 
 		const nonce = await ajaxNonce( page );
 		const { html } = await metaBoxAjax( page, 'edac_details_ajax', post.id, nonce );
@@ -179,7 +179,7 @@ test.describe( 'dismissing an issue over REST', () => {
 
 	test( 'dismissing across every page (largeBatch) needs a capability the free plugin does not grant', async ( { page } ) => {
 		const row = await rowFor( page, post.id, 'empty_button' );
-		const res = await dismissIssue( page, row.id, { action: 'dismiss', largeBatch: true } );
+		const res = await postDismiss( page, row.id, { action: 'dismiss', largeBatch: true } );
 
 		expect( res.status ).toBe( 403 );
 		expect( String( ( await rowFor( page, post.id, 'empty_button' ) ).ignre ) ).toBe( '0' );
@@ -187,12 +187,12 @@ test.describe( 'dismissing an issue over REST', () => {
 
 	test( 'issue id 0 is refused', async ( { page } ) => {
 		// The route pattern accepts 0; the permission callback refuses any id below 1.
-		const res = await dismissIssue( page, 0, { action: 'dismiss' } );
+		const res = await postDismiss( page, 0, { action: 'dismiss' } );
 		expect( res.status ).toBe( 403 );
 	} );
 
 	test( 'dismissing an issue id that does not exist is reported as not found', async ( { page } ) => {
-		const res = await dismissIssue( page, 987654321, { action: 'dismiss', reason: 'accessible' } );
+		const res = await postDismiss( page, 987654321, { action: 'dismiss', reason: 'accessible' } );
 
 		// Probable bug. For a user who can dismiss on any post (administrators always can),
 		// the permission check never looks the issue up, and the single-row UPDATE matching
@@ -205,7 +205,7 @@ test.describe( 'dismissing an issue over REST', () => {
 	test( 'the sidebar data reflects a dismissal without the meta box refreshing it', async ( { page } ) => {
 		const before = ( await sidebarData( page, post.id ) ).body.data.summary;
 		const row = await rowFor( page, post.id, 'empty_button' );
-		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'accessible' } ) ).status ).toBe( 200 );
+		expect( ( await postDismiss( page, row.id, { action: 'dismiss', reason: 'accessible' } ) ).status ).toBe( 200 );
 
 		// Probable bug. sidebar-data reads the cached `_edac_summary` post meta, which only
 		// Summary_Generator writes, and dismiss-issue never calls it. The meta box happens to
@@ -223,7 +223,7 @@ test.describe( 'dismissing an issue over REST', () => {
 	// This pins the current behaviour so a change to it is deliberate.
 	test( 'a reason outside the registered list is stored as sent', async ( { page } ) => {
 		const row = await rowFor( page, post.id, 'empty_button' );
-		const res = await dismissIssue( page, row.id, { action: 'dismiss', reason: 'because-i-said-so' } );
+		const res = await postDismiss( page, row.id, { action: 'dismiss', reason: 'because-i-said-so' } );
 		expect( res.status ).toBe( 200 );
 		expect( ( await rowFor( page, post.id, 'empty_button' ) ).ignre_reason ).toBe( 'because-i-said-so' );
 	} );

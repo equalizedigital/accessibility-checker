@@ -1,6 +1,6 @@
 # Playwright specs — Accessibility Checker
 
-Written from a manual test wave against `release/1.50.0` in WordPress Playground. The suite now runs against wp-env.
+Written from a manual test wave against `release/1.50.0` in wp-env. The suite now runs against wp-env.
 
 ## Why a separate suite
 
@@ -68,7 +68,7 @@ screen, save, read-back).
 | Spec | Covers | Notes |
 |------|--------|-------|
 | `highlighter.spec.js` | Panel renders with its controls (front end and inside the Elementor preview); description renders title / WCAG link / severity badge; the scan still reports the expected rules on a page with known issues; no `elementor-clickable` on a published page | The last one is the negative case for the clickable-links fix |
-| `elementor.spec.js` | The editor↔preview wiring: `after:save` triggers a rescan; autosave does **not**; the listener detaches on `pagehide`; the listener survives a slow editor init; the scan is scoped to the page edit area | Only the scan-scope case runs — the other four are `test.fixme`, see the comments in-file. The save/rescan case is fixme'd for an environment reason, not a product bug: Elementor 4.3.1 (seen under the earlier Playground setup) crashes inside its own `beforeSave` hook under WordPress Playground. Not retried on wp-env |
+| `elementor.spec.js` | The editor↔preview wiring: `after:save` triggers a rescan; autosave does **not**; the listener detaches on `pagehide`; the listener survives a slow editor init; the scan is scoped to the page edit area | Only the scan-scope case runs — the other four are `test.fixme`, see the comments in-file. The save/rescan case is fixme'd for an environment reason, not a product bug: Elementor 4.3.1 (seen under the earlier Playground setup) crashes inside its own `beforeSave` hook under wp-env. Not retried on wp-env |
 | `email-opt-in.spec.js` | Modal opens with dialog semantics and an inert background, and restores on close | Mirrors the PRO-1013 / dialog-semantics changes. Resets the user's seen-modal meta first through a test-only REST route (`e2e-helpers.php`, mapped in as a mu-plugin by `.wp-env.json`). That route hands back what it found and the spec puts it back in `afterEach` (`restoreOptIn()`), so a reused instance keeps the admin's own opt-in state |
 | `gutenberg.spec.js` | Block editor: the meta box Details tab lists the fixture's known rules; the sidebar opens from the header and reports problems; saving triggers a rescan and refetches sidebar data | The Meta Boxes pane starts collapsed (`expandMetaBoxes()` opens it by keyboard — the resize handle blocks a click). The panel falls back to the Summary tab when scan data arrives, so the Details test retries click + assertion together. Every editor open turns off the WordPress onboarding guide (`dismissWelcomeGuide()`): on an instance whose admin never closed it, it opens over the canvas and the editor behind it is inert, so nothing in it can be clicked |
 | `settings.spec.js` | A checkbox and a radio persist across a save; "Block Editor Metabox" off and a post type unchecked each remove the meta box from the editor | Each test reads what the option was and restores it in `finally` — the site is shared. Unchecking a post type purges that post type's saved scan data site-wide, so that test is skipped unless this run booted the instance itself |
@@ -84,7 +84,7 @@ screen, save, read-back).
 
 ### Seeded specs
 
-`scenario-helpers.js` stores scan results through `accessibility-checker/v1/post-scan-results/<id>`, the same route the scanner posts to, so the specs above that say "Seeded" exercise the real storage, summary, panel and dismissal code without waiting on a scan. Two rules keep that deterministic: a seeded post is never opened in the block editor (it rescans on load and replaces the rows), and the highlighter is never opened on a post with no stored rows (it starts its own scan).
+`e2e-fixtures.js` stores scan results through `accessibility-checker/v1/post-scan-results/<id>`, the same route the scanner posts to, so the specs above that say "Seeded" exercise the real storage, summary, panel and dismissal code without waiting on a scan. Two rules keep that deterministic: a seeded post is never opened in the block editor (it rescans on load and replaces the rows), and the highlighter is never opened on a post with no stored rows (it starts its own scan).
 
 Its `deletePost()` flushes a post's issues before deleting it: nothing purges on permanent deletion until the orphaned-issues cron runs, so without that every fixture would leave orphaned rows in the site-wide counts.
 
@@ -100,7 +100,7 @@ Some tests assert behaviour the plugin does not have yet. Each one does its setu
 
 The scenario specs change site-wide state and put it back in `finally`: the General settings form (every field's value, checked and disabled state), fix options, the role map on the Permissions tab, the admin-bar display mode, and a fixture post type that `POST edac-e2e/v1/fixture-post-type` registers while a test needs one. That is only safe one test at a time, which `workers: 1` in `playwright.config.js` guarantees. Run them in parallel against one site (a wp-env config with more workers, say) and one test can see another's half-made change.
 
-A reused Playground instance must have been booted with this checkout's `e2e-helpers.php`. Global setup checks for every route the file registers, and stops with a message when one is missing rather than letting a spec fail on a 404 halfway through.
+A reused wp-env site must have been booted with this checkout's `e2e-helpers.php`. Global setup checks for every route the file registers, and stops with a message when one is missing rather than letting a spec fail on a 404 halfway through.
 
 ## Known gaps these drafts still do not close
 

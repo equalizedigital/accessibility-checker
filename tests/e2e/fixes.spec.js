@@ -16,7 +16,7 @@ const {
 	getFixes,
 	updateFix,
 	restoreFix,
-} = require( './scenario-helpers' );
+} = require( './e2e-fixtures' );
 
 const FIXES_PAGE = `${ SETTINGS_PAGE }&tab=fixes`;
 
