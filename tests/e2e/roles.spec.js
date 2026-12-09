@@ -329,6 +329,36 @@ test.describe( 'roles', () => {
 			await page.locator( '#edac-perm-role' ).selectOption( role );
 		}
 
+		/**
+		 * Set one capability for one role through the Permissions tab and save.
+		 *
+		 * @param {Object}  page    Playwright page.
+		 * @param {string}  role    Role slug.
+		 * @param {string}  cap     Capability slug.
+		 * @param {boolean} granted Whether to grant it.
+		 */
+		async function setCapability( page, role, cap, granted ) {
+			await openRole( page, role );
+			await page.locator( `#edac-perm-${ role }-${ cap }` ).setChecked( granted );
+			await Promise.all( [
+				page.waitForURL( /updated=/ ),
+				page.getByRole( 'button', { name: 'Save Permissions' } ).click(),
+			] );
+		}
+
+		/**
+		 * Whether a role currently holds a capability, as the Permissions tab shows it.
+		 *
+		 * @param {Object} page Playwright page.
+		 * @param {string} role Role slug.
+		 * @param {string} cap  Capability slug.
+		 * @return {Promise<boolean>} Granted.
+		 */
+		async function hasCapability( page, role, cap ) {
+			await openRole( page, role );
+			return page.locator( `#edac-perm-${ role }-${ cap }` ).isChecked();
+		}
+
 		test( 'the capabilities a role cannot hold are shown but disabled', async ( { page } ) => {
 			await openRole( page, 'subscriber' );
 
@@ -348,6 +378,23 @@ test.describe( 'roles', () => {
 
 			await page.locator( '#edac-perm-role' ).selectOption( 'contributor' );
 			await expect( page.locator( `#edac-perm-contributor-${ HIGHLIGHTER_CAP }` ) ).not.toBeChecked();
+		} );
+
+		test( 'granting a contributor the highlighter shows it to them, and revoking hides it', async ( { page } ) => {
+			const contributor = sessions.contributor.page;
+			const original = await hasCapability( page, 'contributor', HIGHLIGHTER_CAP );
+			try {
+				await setCapability( page, 'contributor', HIGHLIGHTER_CAP, true );
+				await expect( page.locator( '.notice-success' ) ).toContainText( 'Permissions saved.' );
+				await contributor.goto( adminPage.link, { waitUntil: 'load' } );
+				await expect( contributor.locator( '#edac-highlight-panel' ) ).toHaveCount( 1 );
+
+				await setCapability( page, 'contributor', HIGHLIGHTER_CAP, false );
+				await contributor.goto( adminPage.link, { waitUntil: 'load' } );
+				await expect( contributor.locator( '#edac-highlight-panel' ) ).toHaveCount( 0 );
+			} finally {
+				await setCapability( page, 'contributor', HIGHLIGHTER_CAP, original );
+			}
 		} );
 	} );
 } );
