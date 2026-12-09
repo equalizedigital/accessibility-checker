@@ -147,5 +147,23 @@ test.describe( 'footer accessibility statement', () => {
 		await expect( include ).not.toBeChecked();
 		// Nothing was saved: this is the page's own behaviour, not a stored change.
 	} );
+
+	test( 'a javascript: policy URL is thrown away on save', async ( { page } ) => {
+		await withSettings( page, async ( p ) => {
+			await p.locator( '#edac_accessibility_policy_page' ).fill( 'javascript:alert(document.cookie)' );
+		}, async () => {
+			await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
+			await expect( page.locator( '#edac_accessibility_policy_page' ) ).toHaveValue( '' );
+		} );
+	} );
+
+	test( 'a policy URL typed without a scheme is saved as an http URL', async ( { page } ) => {
+		await withSettings( page, async ( p ) => {
+			await p.locator( '#edac_accessibility_policy_page' ).fill( 'example.com/accessibility' );
+		}, async () => {
+			await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
+			await expect( page.locator( '#edac_accessibility_policy_page' ) ).toHaveValue( 'http://example.com/accessibility' );
+		} );
+	} );
 } );
 
