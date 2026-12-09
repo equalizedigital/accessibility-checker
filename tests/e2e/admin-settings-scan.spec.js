@@ -8,6 +8,11 @@
  * of test pollution to debug.
  */
 const { test, expect } = require( '@playwright/test' );
+const fs = require( 'fs' );
+const { DISPOSABLE_MARKER } = require( './helpers' );
+
+const DISPOSABLE_INSTANCE = fs.existsSync( DISPOSABLE_MARKER );
+
 const {
 	gotoSettings,
 	submitSettings,
@@ -50,6 +55,10 @@ test.describe( 'settings — scan configuration', () => {
 	} );
 
 	test( 'unchecking a post type persists after saving', async ( { page } ) => {
+		test.skip(
+			! DISPOSABLE_INSTANCE,
+			'Unchecking a post type purges that type\'s scan data site-wide; only the throwaway instance this run booted is safe.'
+		);
 		await withSettings( page, SCAN_OPTIONS, async () => {
 			await setOption( page, 'edac_post_types', [ 'post', 'page' ] );
 			await gotoSettings( page );
@@ -67,6 +76,10 @@ test.describe( 'settings — scan configuration', () => {
 	} );
 
 	test( 're-checking a post type adds it back', async ( { page } ) => {
+		test.skip(
+			! DISPOSABLE_INSTANCE,
+			'Unchecking a post type purges that type\'s scan data site-wide; only the throwaway instance this run booted is safe.'
+		);
 		await withSettings( page, SCAN_OPTIONS, async () => {
 			await setOption( page, 'edac_post_types', [ 'page' ] );
 			await gotoSettings( page );

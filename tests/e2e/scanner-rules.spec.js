@@ -11,7 +11,13 @@
  * `img_alt_missing` set, or the rule is useless on a real site.
  */
 const { test, expect } = require( '@playwright/test' );
-const { createPost, deletePost, ensureScannablePostTypes, restoreOptionSnapshot } = require( './e2e-fixtures' );
+const {
+	createPost,
+	deletePost,
+	withOptions,
+	ensureScannablePostTypes,
+	restoreOptionSnapshot,
+} = require( './e2e-fixtures' );
 const { runScan } = require( './helpers' );
 
 /**
@@ -39,7 +45,7 @@ test.describe( 'scanner rules', () => {
 			'<img id="empty-alt" alt="" src="/wp-content/plugins/accessibility-checker/assets/images/logo.svg">',
 			'<img id="good-alt" alt="A description" src="/wp-content/plugins/accessibility-checker/assets/images/logo.svg">',
 			'<a id="linked-img" href="/"><img src="/wp-content/plugins/accessibility-checker/assets/images/logo.svg"></a>',
-			'<img id="redundant" alt="image of a logo" src="/wp-content/plugins/accessibility-checker/assets/images/logo.svg">',
+			'<img id="redundant" alt="Company logo" title="Company logo" src="/wp-content/plugins/accessibility-checker/assets/images/logo.svg">',
 		].join( '' ),
 		links: [
 			'<h1>Links</h1>',
@@ -70,7 +76,9 @@ test.describe( 'scanner rules', () => {
 			'<p><u>Underlined text</u></p>',
 		].join( '' ),
 		plain: [ '<h1>Headings present</h1>', '<p>Body copy.</p>' ].join( '' ),
-		noHeadings: [ '<p>Only a paragraph, no headings at all.</p>' ].join( '' ),
+		// The rule only applies to long content (>400 words) and counts h2-h6 or ARIA
+		// headings as subheadings (src/pageScanner/checks/has-subheadings-if-long-content.js).
+		noHeadings: `<h1>No subheadings here</h1><p>Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it. Accessible content needs structure so that everyone can navigate it.</p>`,
 	};
 
 	test.beforeAll( async ( { browser } ) => {
@@ -147,6 +155,7 @@ test.describe( 'scanner rules', () => {
 	} );
 
 	test( 'does not flag descriptive link text as ambiguous', async ( { page } ) => {
+		await page.goto( fixtures.links.link, { waitUntil: 'load' } );
 		const findings = await runScan( page );
 		const onProperLink = findings.filter( ( finding ) => finding.selector.includes( 'proper' ) );
 		expect( onProperLink.map( ( finding ) => finding.rule ) ).not.toContain( 'link_ambiguous_text' );
@@ -174,7 +183,7 @@ test.describe( 'scanner rules', () => {
 
 	test( 'flags a heading order that starts too deep', async ( { page } ) => {
 		const rules = await scanRules( page, fixtures.structure.link );
-		expect( rules ).toContain( 'incorrect_heading_order' );
+		expect( rules ).toContain( 'heading-order' );
 	} );
 
 	test( 'flags an empty table header cell', async ( { page } ) => {
@@ -189,17 +198,17 @@ test.describe( 'scanner rules', () => {
 
 	test( 'flags an input with no label', async ( { page } ) => {
 		const rules = await scanRules( page, fixtures.forms.link );
-		expect( rules ).toContain( 'missing_form_label' );
+		expect( rules ).toContain( 'label' );
 	} );
 
 	test( 'flags a broken ARIA reference', async ( { page } ) => {
 		const rules = await scanRules( page, fixtures.forms.link );
-		expect( rules ).toContain( 'broken_aria_reference' );
+		expect( rules ).toContain( 'aria_broken_reference' );
 	} );
 
 	test( 'flags an iframe with no title', async ( { page } ) => {
 		const rules = await scanRules( page, fixtures.forms.link );
-		expect( rules ).toContain( 'iframe_missing_title' );
+		expect( rules ).toContain( 'frame-title' );
 	} );
 
 	test( 'flags justified text', async ( { page } ) => {
@@ -214,13 +223,17 @@ test.describe( 'scanner rules', () => {
 
 	test( 'does not flag a page whose headings are in order', async ( { page } ) => {
 		const rules = await scanRules( page, fixtures.plain.link );
-		expect( rules ).not.toContain( 'incorrect_heading_order' );
+		expect( rules ).not.toContain( 'heading-order' );
 		expect( rules ).not.toContain( 'missing_headings' );
 	} );
 
-	test( 'flags a page with no headings at all', async ( { page } ) => {
-		const rules = await scanRules( page, fixtures.noHeadings.link );
-		expect( rules ).toContain( 'missing_headings' );
+	test( 'flags long content with no subheadings', async ( { page } ) => {
+		// The highlighter adds its own aria-level="2" heading to scannable pages, which
+		// would satisfy the check, so scan the page while it is not a scannable type.
+		await withOptions( page, { edac_post_types: [ 'post' ] }, async () => {
+			const rules = await scanRules( page, fixtures.noHeadings.link );
+			expect( rules ).toContain( 'missing_headings' );
+		} );
 	} );
 
 	test( 'a clean page produces a short violation list', async ( { page } ) => {

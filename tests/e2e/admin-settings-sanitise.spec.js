@@ -15,7 +15,11 @@
  * `admin-settings-content.spec.js`; nothing here repeats it.
  */
 const { test, expect } = require( '@playwright/test' );
+const fs = require( 'fs' );
 const { gotoSettings, submitSettings, withSettings, optionValue } = require( './e2e-admin' );
+const { DISPOSABLE_MARKER } = require( './helpers' );
+
+const DISPOSABLE_INSTANCE = fs.existsSync( DISPOSABLE_MARKER );
 const {
 	createPost,
 	deletePost,
@@ -60,6 +64,10 @@ test.describe( 'settings — sanitising on save', () => {
 	} );
 
 	test( 'saving with nothing selected purges every scannable type and stores an empty selection', async ( { page } ) => {
+		test.skip(
+			! DISPOSABLE_INSTANCE,
+			'Unchecking a post type purges that type\'s scan data site-wide; only the throwaway instance this run booted is safe.'
+		);
 		await withSettings( page, SANITISE_OPTIONS, async () => {
 			// The purge this test provokes is site-wide for the selected types, so
 			// the only rows it may take are its own: both fixtures are created here

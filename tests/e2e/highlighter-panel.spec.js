@@ -86,8 +86,11 @@ test.describe( 'highlighter panel', () => {
 	} );
 
 	test( 'defaults to the right-hand side of the page', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await expect( page.locator( '#edac-highlight-panel' ) ).toHaveClass( /edac-highlight-panel--right/ );
+		// A reused instance may already be set to left; pin the documented default.
+		await withOptions( page, { edac_frontend_highlighter_position: 'right' }, async () => {
+			await openHighlighter( page, fixture.link );
+			await expect( page.locator( '#edac-highlight-panel' ) ).toHaveClass( /edac-highlight-panel--right/ );
+		} );
 	} );
 
 	test( 'honours the configured left-hand position', async ( { page } ) => {
@@ -182,10 +185,14 @@ test.describe( 'highlighter panel', () => {
 		await expect( total ).toHaveAttribute( 'aria-level', '3' );
 	} );
 
-	test( 'pagination is empty until an issue is selected', async ( { page } ) => {
+	test( 'pagination shows the issue selected on load', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toHaveText( '' );
+		// refreshIssues() selects the first issue as soon as the list arrives
+		// (index.js:1023-1033), so the pagination is never left blank.
+		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of 3', {
+			timeout: 120_000,
+		} );
 	} );
 
 	test( 'next and previous are enabled once issues load', async ( { page } ) => {

@@ -44,7 +44,7 @@ option is a remote option-write primitive. Add keys there deliberately.
 | File | Tests | Runtime | Proves |
 |---|---|---|---|
 | `highlighter-panel.spec.js` | 32 | fast | Panel chrome, dialog semantics, focus in/out, Escape, summary counts, pagination, description, code toggle, empty state, live region |
-| `highlighter-matching.spec.js` | 28 | fast | Selector → ancestry → normalised-HTML match order, unmatched/hidden notices, selected classes, min-width/height helpers, next/prev wrap, duplicate elements, landmark highlighting |
+| `highlighter-matching.spec.js` | 27 | fast | Selector → ancestry → normalised-HTML match order, unmatched/hidden notices, selected classes, min-width/height helpers, next/prev wrap, duplicate elements, landmark highlighting |
 | `highlighter-dismiss.spec.js` | 24 | medium | Dismiss disclosure, reasons, comment, stored-row effect, dismissed state, reopen, comment sanitising, failure path, focus and announcements |
 | `highlighter-menu.spec.js` | 24 | medium | `role="menu"` keyboard contract, move/dock/disable-styles, Clear Issues confirmation + stored effect, Rescan announcements |
 | `highlighter-keyboard.spec.js` | 17 | medium | Keyboard-only reachability and activation of every panel control, focus trap, radio arrow keys |
@@ -74,7 +74,7 @@ option is a remote option-write primitive. Add keys there deliberately.
 | `rest-contract.spec.js` | 25 | medium | Auth matrix, scan payload validation, failure refusal (422), stale-row purge, dismiss/undismiss storage, clear-issues scoping |
 | `pro-paths.spec.js` | 17 | skipped on free | Pro-only surfaces, each skipped cleanly when Pro is absent |
 
-Total: **473** `test()` declarations across the 30 files above, **481** runs — the
+Total: **472** `test()` declarations across the 30 files above, **480** runs — the
 `admin-screens.spec.js` loop declaration runs nine times and the counter sees it once.
 
 ## Slow files

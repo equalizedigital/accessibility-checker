@@ -16,7 +16,11 @@ const {
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
 } = require( './e2e-fixtures' );
-const { gotoSettings, submitSettings, withSettings } = require( './e2e-admin' );
+const fs = require( 'fs' );
+const { gotoSettings, submitSettings, withSettings, isProInstalled } = require( './e2e-admin' );
+const { DISPOSABLE_MARKER } = require( './helpers' );
+
+const DISPOSABLE_INSTANCE = fs.existsSync( DISPOSABLE_MARKER );
 
 test.describe( 'settings — post type purge', () => {
 	let snapshot;
@@ -52,6 +56,10 @@ test.describe( 'settings — post type purge', () => {
 	} );
 
 	test( 'deselecting pages deletes the page scan rows', async ( { page } ) => {
+		test.skip(
+			! DISPOSABLE_INSTANCE,
+			'This save purges scan data site-wide for the deselected post type; it only runs on the throwaway instance this run booted.'
+		);
 		await withSettings( page, [ 'edac_post_types' ], async () => {
 			await gotoSettings( page );
 			await page.locator( '#edac_post_types_page' ).uncheck();
@@ -62,6 +70,10 @@ test.describe( 'settings — post type purge', () => {
 	} );
 
 	test( 'deselecting pages leaves post scan rows alone', async ( { page } ) => {
+		test.skip(
+			! DISPOSABLE_INSTANCE,
+			'This save purges scan data site-wide for the deselected post type; it only runs on the throwaway instance this run booted.'
+		);
 		await withSettings( page, [ 'edac_post_types' ], async () => {
 			await gotoSettings( page );
 			await page.locator( '#edac_post_types_page' ).uncheck();
@@ -72,6 +84,10 @@ test.describe( 'settings — post type purge', () => {
 	} );
 
 	test( 'the purge removes the stored summary meta too', async ( { page } ) => {
+		test.skip(
+			! DISPOSABLE_INSTANCE,
+			'This save purges scan data site-wide for the deselected post type; it only runs on the throwaway instance this run booted.'
+		);
 		await withSettings( page, [ 'edac_post_types' ], async () => {
 			await gotoSettings( page );
 			await page.locator( '#edac_post_types_page' ).uncheck();
@@ -90,6 +106,10 @@ test.describe( 'settings — post type purge', () => {
 	} );
 
 	test( 're-selecting the type does not bring the scan data back', async ( { page } ) => {
+		test.skip(
+			! DISPOSABLE_INSTANCE,
+			'This save purges scan data site-wide for the deselected post type; it only runs on the throwaway instance this run booted.'
+		);
 		await withSettings( page, [ 'edac_post_types' ], async () => {
 			await gotoSettings( page );
 			await page.locator( '#edac_post_types_page' ).uncheck();
@@ -113,10 +133,14 @@ test.describe( 'settings — post type purge', () => {
 		} );
 	} );
 
-	test( 'the settings warning names the data loss', async ( { page } ) => {
+	test( 'a free install shows the upgrade pointer where the data-loss warning would be', async ( { page } ) => {
+		test.skip( await isProInstalled( page ), 'Pro is installed, so the upgrade pointer is not rendered.' );
 		await gotoSettings( page );
-		await expect( page.locator( '.edac-description' ) ).toContainText(
-			'removing a previously selected post type will remove its scanned information'
-		);
+
+		// EDAC_KEY_VALID is defined and false on a free install, so the pointer branch
+		// wins (includes/options-page.php:1302-1317) and the warning is not rendered.
+		await expect(
+			page.locator( '.edac-description a', { hasText: 'upgrade to pro' } )
+		).toHaveAttribute( 'href', /equalizeddigital/ );
 	} );
 } );

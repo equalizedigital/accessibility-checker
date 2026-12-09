@@ -34,7 +34,7 @@ const PREFIX = 'edac-ajax';
  * @return {Promise<Object>} `{ httpOk, success, data, raw }`.
  */
 async function ajax( page, action, params = {} ) {
-	const nonce = await page.evaluate( () => window.edacScriptVars?.nonce || null );
+	const nonce = await page.evaluate( () => window.edac_script_vars?.nonce || null );
 
 	const result = await page.evaluate(
 		async ( args ) => {
@@ -72,6 +72,25 @@ async function ajax( page, action, params = {} ) {
 		data,
 		raw: result.body,
 	};
+}
+
+/**
+ * The error code from a `wp_send_json_error( WP_Error )` payload.
+ *
+ * WordPress has shipped both shapes (a list of `{ code, message }` entries and a
+ * code-keyed map), so accept either rather than pinning one core version.
+ *
+ * @param {*} data Response `data`.
+ * @return {string|undefined} Error code.
+ */
+function errorCode( data ) {
+	if ( Array.isArray( data ) ) {
+		return data[ 0 ]?.code;
+	}
+	if ( data && typeof data === 'object' ) {
+		return Object.keys( data )[ 0 ];
+	}
+	return undefined;
 }
 
 test.describe( 'admin ajax panels', () => {
@@ -196,7 +215,8 @@ test.describe( 'admin ajax panels', () => {
 		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 		const response = await ajax( page, 'edac_details_ajax', { post_id: dismissedFixture.id } );
 
-		expect( response.data ).toMatch( /data-action="(unignore|enable|undismiss)"/ );
+		expect( response.data ).toMatch( /data-action="disable"/ );
+		expect( response.data ).toContain( 'Reopen Issue' );
 	} );
 
 	test( 'the details endpoint rejects a bad nonce', async ( { page } ) => {
@@ -214,12 +234,12 @@ test.describe( 'admin ajax panels', () => {
 		);
 
 		expect( result.success ).toBe( false );
-		expect( String( result.data?.code ) ).toBe( '-1' );
+		expect( String( errorCode( result.data ) ) ).toBe( '-1' );
 	} );
 
 	test( 'the details endpoint requires a post id', async ( { page } ) => {
 		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const nonce = await page.evaluate( () => window.edacScriptVars.nonce );
+		const nonce = await page.evaluate( () => window.edac_script_vars.nonce );
 		const result = await page.evaluate(
 			async ( args ) => {
 				const res = await fetch( `/wp-admin/admin-ajax.php?action=edac_details_ajax&nonce=${ args.nonce }`, {
@@ -231,7 +251,7 @@ test.describe( 'admin ajax panels', () => {
 		);
 
 		expect( result.success ).toBe( false );
-		expect( String( result.data?.code ) ).toBe( '-2' );
+		expect( String( errorCode( result.data ) ) ).toBe( '-2' );
 	} );
 
 	test( 'the summary endpoint returns the passed-checks markup', async ( { page } ) => {
@@ -239,15 +259,15 @@ test.describe( 'admin ajax panels', () => {
 		const response = await ajax( page, 'edac_summary_ajax', { post_id: fixture.id } );
 
 		expect( response.success ).toBe( true );
-		expect( response.data ).toContain( 'edac-summary' );
-		expect( response.data ).toMatch( /Passed|passed/ );
+		expect( response.data.content ).toContain( 'edac-summary' );
+		expect( response.data.content ).toMatch( /Passed|passed/ );
 	} );
 
 	test( 'the summary endpoint includes the simplified summary guidance', async ( { page } ) => {
 		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 		const response = await ajax( page, 'edac_summary_ajax', { post_id: fixture.id } );
 
-		expect( response.data ).toContain( 'Simplified summary' );
+		expect( response.data.content ).toContain( 'Simplified summary' );
 	} );
 
 	test( 'the readability endpoint returns a grade', async ( { page } ) => {
@@ -262,7 +282,7 @@ test.describe( 'admin ajax panels', () => {
 		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 		const response = await ajax( page, 'edac_readability_ajax', { post_id: fixture.id } );
 
-		expect( response.data ).toMatch( /has not been included|does not require|too high/i );
+		expect( response.data ).toMatch( /does not contain enough content|not necessary|higher than 9th grade/i );
 	} );
 
 	test( 'the summary endpoint rejects a bad nonce', async ( { page } ) => {
@@ -279,6 +299,6 @@ test.describe( 'admin ajax panels', () => {
 		);
 
 		expect( result.success ).toBe( false );
-		expect( String( result.data?.code ) ).toBe( '-1' );
+		expect( String( errorCode( result.data ) ) ).toBe( '-1' );
 	} );
 } );

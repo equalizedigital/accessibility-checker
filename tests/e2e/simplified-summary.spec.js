@@ -217,13 +217,26 @@ test.describe( 'simplified summary output', () => {
 		await expect( page.locator( '.edac-simplified-summary' ) ).toHaveCount( 1 );
 	} );
 
-	test( 'the summary renders on pages as well as posts', async ( { page } ) => {
-		await withSummaryOptions(
-			page,
-			{ edac_simplified_summary_prompt: 'when required', edac_simplified_summary_position: 'after' },
-			async () => {
-				await expect( page.locator( '.edac-simplified-summary' ) ).toBeVisible();
-			}
-		);
+	test( 'the summary renders on posts as well as pages', async ( { page } ) => {
+		const post = await createPost( page, {
+			title: `Summary post ${ Date.now() }`,
+			content: '<h1>Summary post</h1><p>Post body marker.</p>',
+			type: 'posts',
+		} );
+		await setSummary( page, post.id, SUMMARY );
+
+		try {
+			await withOptions(
+				page,
+				{ edac_simplified_summary_prompt: 'when required', edac_simplified_summary_position: 'after' },
+				async () => {
+					await page.goto( post.link, { waitUntil: 'load' } );
+					await expect( page.locator( '.edac-simplified-summary' ) ).toBeVisible();
+					await expect( page.locator( '.edac-simplified-summary p' ) ).toHaveText( SUMMARY );
+				}
+			);
+		} finally {
+			await deletePost( page, post.id, 'posts' );
+		}
 	} );
 } );

@@ -67,7 +67,9 @@ test.describe( 'highlighter access gates', () => {
 	} );
 
 	test( 'a logged-out visitor does not get the highlighter', async ( { browser } ) => {
-		const context = await browser.newContext();
+		// Pass an empty state explicitly: Playwright Test applies configured context
+		// options to browser.newContext(), which would keep the admin cookies.
+		const context = await browser.newContext( { storageState: { cookies: [], origins: [] } } );
 		const page = await context.newPage();
 		await page.goto( fixture.link, { waitUntil: 'domcontentloaded' } );
 
@@ -98,8 +100,10 @@ test.describe( 'highlighter access gates', () => {
 	} );
 
 	test( 'the highlighter data endpoint refuses a password-protected post', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const nonce = await page.evaluate( () => window.edacScriptVars.nonce );
+		// This endpoint needs the `frontend-highlighter` nonce, which the front-end app
+		// localises; the admin bundle's `edac_script_vars.nonce` is a different action.
+		await openHighlighter( page, fixture.link );
+		const nonce = await page.evaluate( () => window.edacFrontendHighlighterApp.nonce );
 
 		const body = await page.evaluate(
 			async ( args ) => {
@@ -116,7 +120,7 @@ test.describe( 'highlighter access gates', () => {
 	} );
 
 	test( 'the highlighter data endpoint refuses a bad nonce', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+		await page.goto( fixture.link, { waitUntil: 'domcontentloaded' } );
 
 		const body = await page.evaluate(
 			async ( args ) => {
@@ -135,7 +139,7 @@ test.describe( 'highlighter access gates', () => {
 	test( 'the dismiss endpoint refuses a logged-out request', async ( { browser } ) => {
 		// A fresh context has no cookies: the REST permission callback must reject it
 		// before it can touch the issue row.
-		const context = await browser.newContext();
+		const context = await browser.newContext( { storageState: { cookies: [], origins: [] } } );
 		const page = await context.newPage();
 		await page.goto( '/', { waitUntil: 'domcontentloaded' } );
 
@@ -153,7 +157,7 @@ test.describe( 'highlighter access gates', () => {
 	} );
 
 	test( 'the clear-issues endpoint refuses a logged-out request', async ( { browser } ) => {
-		const context = await browser.newContext();
+		const context = await browser.newContext( { storageState: { cookies: [], origins: [] } } );
 		const page = await context.newPage();
 		await page.goto( '/', { waitUntil: 'domcontentloaded' } );
 

@@ -50,12 +50,29 @@ test.describe( 'editor details ignore panel', () => {
 	async function openDetails( page ) {
 		await openBlockEditor( page, fixture.id );
 		await expandMetaBoxes( page );
-		await page.locator( '#edac-details-tab' ).click();
-		await page.locator( '.edac-details-rule-records-record' ).first().waitFor( {
-			state: 'attached',
-			timeout: 180_000,
-		} );
-		return page.locator( '.edac-details-rule-records-record-actions-ignore' ).first();
+
+		// The first scan re-selects Summary when it completes, so retry the tab click
+		// and the wait together (gutenberg.spec.js uses the same pattern).
+		await expect( async () => {
+			await page.locator( '#edac-details-tab' ).click();
+			await expect( page.locator( '.edac-details-rule-title-arrow' ).first() ).toBeVisible( {
+				timeout: 2_000,
+			} );
+		} ).toPass( { timeout: 180_000 } );
+
+		// Records live inside a collapsed rule panel (`display: none` until the
+		// heading arrow is pressed), so expand the first rule before using it.
+		const arrow = page.locator( '.edac-details-rule-title-arrow' ).first();
+		if ( ( await arrow.getAttribute( 'aria-expanded' ) ) !== 'true' ) {
+			await arrow.click();
+		}
+
+		const controls = await arrow.getAttribute( 'aria-controls' );
+		const panel = page.locator( `#${ controls }` );
+		const record = panel.locator( '.edac-details-rule-records-record' ).first();
+		await record.waitFor( { state: 'visible', timeout: 120_000 } );
+
+		return record.locator( '.edac-details-rule-records-record-actions-ignore' );
 	}
 
 	/**
@@ -80,7 +97,7 @@ test.describe( 'editor details ignore panel', () => {
 	 */
 	async function storedRow( page, issueId ) {
 		const nonce = await page.evaluate(
-			() => window.edac_editor_app?.restNonce || window.edacScriptVars?.restNonce
+			() => window.edac_editor_app?.restNonce || window.edac_script_vars?.restNonce
 		);
 		const result = await page.evaluate(
 			async ( args ) => {

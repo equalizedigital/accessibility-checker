@@ -10,7 +10,16 @@
  * the stored rows, so a spec that pinned a seeded id would fail on a real editor.
  */
 const { test, expect } = require( '@playwright/test' );
-const { createPost, deletePost, seedIssues, getIssues, ensureScannablePostTypes, restoreOptionSnapshot } = require( './e2e-fixtures' );
+const {
+	createPost,
+	deletePost,
+	seedIssues,
+	getIssues,
+	readState,
+	setOption,
+	ensureScannablePostTypes,
+	restoreOptionSnapshot,
+} = require( './e2e-fixtures' );
 const { openBlockEditor, expandMetaBoxes } = require( './helpers' );
 
 const PREFIX = 'edac-editor';
@@ -24,11 +33,16 @@ const MARKUP = [
 
 test.describe( 'block editor metabox', () => {
 	let snapshot;
+	let metaboxSnapshot;
 	let fixture;
 
 	test.beforeAll( async ( { browser } ) => {
 		const page = await browser.newPage();
 		snapshot = await ensureScannablePostTypes( page );
+		// A reused instance can have the metabox switched off, in which case the editor
+		// never provides the tabs these tests drive.
+		metaboxSnapshot = await readState( page, { options: [ 'edac_show_metabox_in_block_editor' ] } );
+		await setOption( page, 'edac_show_metabox_in_block_editor', 1 );
 		fixture = await createPost( page, {
 			title: `Editor metabox ${ Date.now() }`,
 			content: MARKUP,
@@ -59,6 +73,7 @@ test.describe( 'block editor metabox', () => {
 	test.afterAll( async ( { browser } ) => {
 		const page = await browser.newPage();
 		await deletePost( page, fixture?.id );
+		await restoreOptionSnapshot( page, metaboxSnapshot );
 		await restoreOptionSnapshot( page, snapshot );
 		await page.close();
 	} );
@@ -102,60 +117,82 @@ test.describe( 'block editor metabox', () => {
 
 	test( 'clicking the analysis tab reveals the details panel', async ( { page } ) => {
 		await openEditor( page );
-		await page.locator( '#edac-details-tab' ).click();
-
-		await expect( page.locator( '#edac-details-tab' ) ).toHaveAttribute( 'aria-selected', 'true' );
-		await expect( page.locator( '#edac-details-panel' ) ).toBeVisible();
-		await expect( page.locator( '#edac-summary-panel' ) ).toBeHidden();
+		await expect( async () => {
+			await page.locator( '#edac-details-tab' ).click();
+			await expect( page.locator( '#edac-details-tab' ) ).toHaveAttribute( 'aria-selected', 'true', {
+				timeout: 2_000,
+			} );
+			await expect( page.locator( '#edac-details-panel' ) ).toBeVisible();
+			await expect( page.locator( '#edac-summary-panel' ) ).toBeHidden();
+		} ).toPass( { timeout: 180_000 } );
 	} );
 
 	test( 'clicking the readability tab reveals its panel', async ( { page } ) => {
 		await openEditor( page );
-		await page.locator( '#edac-readability-tab' ).click();
-
-		await expect( page.locator( '#edac-readability-panel' ) ).toBeVisible();
-		await expect( page.locator( '#edac-readability-tab' ) ).toHaveAttribute( 'aria-selected', 'true' );
+		await expect( async () => {
+			await page.locator( '#edac-readability-tab' ).click();
+			await expect( page.locator( '#edac-readability-panel' ) ).toBeVisible( { timeout: 2_000 } );
+			await expect( page.locator( '#edac-readability-tab' ) ).toHaveAttribute( 'aria-selected', 'true' );
+		} ).toPass( { timeout: 180_000 } );
 	} );
 
 	test( 'ArrowRight moves to the next tab', async ( { page } ) => {
 		await openEditor( page );
-		await page.locator( '#edac-summary-tab' ).focus();
-		await page.keyboard.press( 'ArrowRight' );
 
-		await expect( page.locator( '#edac-details-tab' ) ).toHaveAttribute( 'aria-selected', 'true' );
+		// The editor's first scan re-selects Summary when it completes, so the action
+		// and assertion are retried together (same pattern as gutenberg.spec.js).
+		await expect( async () => {
+			await page.locator( '#edac-summary-tab' ).focus();
+			await page.keyboard.press( 'ArrowRight' );
+			await expect( page.locator( '#edac-details-tab' ) ).toHaveAttribute( 'aria-selected', 'true', {
+				timeout: 2_000,
+			} );
+		} ).toPass( { timeout: 180_000 } );
 	} );
 
 	test( 'ArrowLeft from the first tab wraps to the last', async ( { page } ) => {
 		await openEditor( page );
-		await page.locator( '#edac-summary-tab' ).focus();
-		await page.keyboard.press( 'ArrowLeft' );
-
-		await expect( page.locator( '#edac-readability-tab' ) ).toHaveAttribute( 'aria-selected', 'true' );
+		await expect( async () => {
+			await page.locator( '#edac-summary-tab' ).focus();
+			await page.keyboard.press( 'ArrowLeft' );
+			await expect( page.locator( '#edac-readability-tab' ) ).toHaveAttribute( 'aria-selected', 'true', {
+				timeout: 2_000,
+			} );
+		} ).toPass( { timeout: 180_000 } );
 	} );
 
 	test( 'Home returns to the first tab', async ( { page } ) => {
 		await openEditor( page );
-		await page.locator( '#edac-details-tab' ).click();
-		await page.locator( '#edac-details-tab' ).focus();
-		await page.keyboard.press( 'Home' );
-
-		await expect( page.locator( '#edac-summary-tab' ) ).toHaveAttribute( 'aria-selected', 'true' );
+		await expect( async () => {
+			await page.locator( '#edac-details-tab' ).click();
+			await page.locator( '#edac-details-tab' ).focus();
+			await page.keyboard.press( 'Home' );
+			await expect( page.locator( '#edac-summary-tab' ) ).toHaveAttribute( 'aria-selected', 'true', {
+				timeout: 2_000,
+			} );
+		} ).toPass( { timeout: 180_000 } );
 	} );
 
 	test( 'End moves to the last tab', async ( { page } ) => {
 		await openEditor( page );
-		await page.locator( '#edac-summary-tab' ).focus();
-		await page.keyboard.press( 'End' );
-
-		await expect( page.locator( '#edac-readability-tab' ) ).toHaveAttribute( 'aria-selected', 'true' );
+		await expect( async () => {
+			await page.locator( '#edac-summary-tab' ).focus();
+			await page.keyboard.press( 'End' );
+			await expect( page.locator( '#edac-readability-tab' ) ).toHaveAttribute( 'aria-selected', 'true', {
+				timeout: 2_000,
+			} );
+		} ).toPass( { timeout: 180_000 } );
 	} );
 
 	test( 'the details panel lists the empty button rule', async ( { page } ) => {
 		await openEditor( page );
-		await page.locator( '#edac-details-tab' ).click();
-		await expect( page.locator( '.edac-details-rule-title' ) ).toContainText( 'Empty Button', {
-			timeout: 180_000,
-		} );
+		await expect( async () => {
+			await page.locator( '#edac-details-tab' ).click();
+			await expect( page.locator( '#edac-details-rule-heading-empty_button' ) ).toContainText(
+				'Empty Button',
+				{ timeout: 2_000 }
+			);
+		} ).toPass( { timeout: 180_000 } );
 	} );
 
 	test( 'the details panel links each issue to the page', async ( { page } ) => {
@@ -228,8 +265,14 @@ test.describe( 'block editor metabox', () => {
 		await page.locator( '#edac-details-tab' ).click();
 		await page.locator( '#edac-summary-tab' ).click();
 
-		await expect( page.locator( '#edac-summary-panel [role="progressbar"]' ) ).toBeAttached( {
+		// The metabox renders an aria-hidden progress circle plus screen-reader text,
+		// not the dashboard widget's role="progressbar" contract
+		// (admin/class-ajax.php:99-126).
+		await expect( page.locator( '#edac-summary-panel .edac-summary-total' ) ).toContainText( '%', {
 			timeout: 180_000,
 		} );
+		await expect( page.locator( '#edac-summary-panel .screen-reader-text' ).first() ).toContainText(
+			'Passed Checks'
+		);
 	} );
 } );

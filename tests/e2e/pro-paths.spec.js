@@ -17,6 +17,7 @@ const {
 	createPost,
 	deletePost,
 	seedIssues,
+	readState,
 	openHighlighter,
 	openHighlighterPanel,
 	tooltips,
@@ -28,6 +29,7 @@ const PRO_PLUGIN_ROW = 'tr[data-plugin="accessibility-checker-pro/accessibility-
 const PREFIX = 'edac-pro';
 
 let proAvailable = false;
+let proLicensed = false;
 
 /**
  * The Version header from the main plugin file.
@@ -47,7 +49,17 @@ test.describe( 'pro paths', () => {
 	test.beforeAll( async ( { browser } ) => {
 		const page = await browser.newPage();
 		await page.goto( '/wp-admin/plugins.php', { waitUntil: 'load' } );
-		proAvailable = ( await page.locator( PRO_PLUGIN_ROW ).count() ) > 0;
+		// A row proves installation only; the licence-dependent screens also need the
+		// plugin active and a valid key.
+		const row = page.locator( PRO_PLUGIN_ROW );
+		proAvailable =
+			( await row.count() ) > 0 &&
+			( await row.evaluate( ( el ) => String( el.className ) ) ).includes( 'active' );
+
+		if ( proAvailable ) {
+			const state = await readState( page, { options: [ 'edacp_license_status' ] } );
+			proLicensed = 'valid' === state.options.edacp_license_status?.value;
+		}
 
 		if ( proAvailable ) {
 			snapshot = await ensureScannablePostTypes( page );
@@ -97,14 +109,14 @@ test.describe( 'pro paths', () => {
 	} );
 
 	test( 'the welcome header names Pro', async ( { page } ) => {
-		test.skip( ! proAvailable, 'Accessibility Checker Pro is not installed.' );
+		test.skip( ! proLicensed, 'Pro is not installed with a valid licence.' );
 		await page.goto( '/wp-admin/admin.php?page=accessibility_checker', { waitUntil: 'load' } );
 		await expect( page.locator( '.edac-welcome-title' ) ).toContainText( 'Accessibility Checker Pro' );
 		await expect( page.locator( '.edac-welcome-header-version' ) ).toContainText( 'v' );
 	} );
 
 	test( 'the welcome page shows the most recent test summary', async ( { page } ) => {
-		test.skip( ! proAvailable, 'Accessibility Checker Pro is not installed.' );
+		test.skip( ! proLicensed, 'Pro is not installed with a valid licence.' );
 		await page.goto( '/wp-admin/admin.php?page=accessibility_checker', { waitUntil: 'load' } );
 		await expect( page.locator( '#edac_welcome_page_summary h2' ).first() ).toContainText(
 			'Most Recent Test Summary'
@@ -112,7 +124,7 @@ test.describe( 'pro paths', () => {
 	} );
 
 	test( 'the summary ring exposes a percentage', async ( { page } ) => {
-		test.skip( ! proAvailable, 'Accessibility Checker Pro is not installed.' );
+		test.skip( ! proLicensed, 'Pro is not installed with a valid licence.' );
 		await page.goto( '/wp-admin/admin.php?page=accessibility_checker', { waitUntil: 'load' } );
 		const ring = page.locator( '.edac-circle-progress' ).first();
 		await expect( ring ).toHaveAttribute( 'role', 'progressbar' );
@@ -120,13 +132,13 @@ test.describe( 'pro paths', () => {
 	} );
 
 	test( 'the summary offers an update-counts action', async ( { page } ) => {
-		test.skip( ! proAvailable, 'Accessibility Checker Pro is not installed.' );
+		test.skip( ! proLicensed, 'Pro is not installed with a valid licence.' );
 		await page.goto( '/wp-admin/admin.php?page=accessibility_checker', { waitUntil: 'load' } );
 		await expect( page.locator( '#edac_clear_cached_stats' ) ).toHaveText( 'Update Counts' );
 	} );
 
 	test( 'the summary links to the issues explorer', async ( { page } ) => {
-		test.skip( ! proAvailable, 'Accessibility Checker Pro is not installed.' );
+		test.skip( ! proLicensed, 'Pro is not installed with a valid licence.' );
 		await page.goto( '/wp-admin/admin.php?page=accessibility_checker', { waitUntil: 'load' } );
 		await expect( page.locator( 'a', { hasText: 'View All Open Issues' } ) ).toHaveAttribute(
 			'href',
@@ -169,7 +181,7 @@ test.describe( 'pro paths', () => {
 	} );
 
 	test( 'the highlighter offers a global dismissal', async ( { page } ) => {
-		test.skip( ! proAvailable, 'Accessibility Checker Pro is not installed.' );
+		test.skip( ! proLicensed, 'Pro is not installed with a valid licence.' );
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
@@ -180,7 +192,7 @@ test.describe( 'pro paths', () => {
 	} );
 
 	test( 'a global dismissal updates every matching issue locally', async ( { page } ) => {
-		test.skip( ! proAvailable, 'Accessibility Checker Pro is not installed.' );
+		test.skip( ! proLicensed, 'Pro is not installed with a valid licence.' );
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
@@ -195,7 +207,7 @@ test.describe( 'pro paths', () => {
 	} );
 
 	test( 'the highlighter explains issues in an expandable panel', async ( { page } ) => {
-		test.skip( ! proAvailable, 'Accessibility Checker Pro is not installed.' );
+		test.skip( ! proLicensed, 'Pro is not installed with a valid licence.' );
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
@@ -214,19 +226,19 @@ test.describe( 'pro paths', () => {
 	} );
 
 	test( 'the scan speed setting is editable in Pro', async ( { page } ) => {
-		test.skip( ! proAvailable, 'Accessibility Checker Pro is not installed.' );
+		test.skip( ! proLicensed, 'Pro is not installed with a valid licence.' );
 		await page.goto( '/wp-admin/admin.php?page=accessibility_checker_settings', { waitUntil: 'load' } );
 		await expect( page.locator( '#edacp_full_site_scan_speed' ) ).toBeEnabled();
 	} );
 
 	test( 'archive scanning is editable in Pro', async ( { page } ) => {
-		test.skip( ! proAvailable, 'Accessibility Checker Pro is not installed.' );
+		test.skip( ! proLicensed, 'Pro is not installed with a valid licence.' );
 		await page.goto( '/wp-admin/admin.php?page=accessibility_checker_settings', { waitUntil: 'load' } );
 		await expect( page.locator( '#edacp_enable_archive_scanning' ) ).toBeEnabled();
 	} );
 
 	test( 'Pro adds a license tab', async ( { page } ) => {
-		test.skip( ! proAvailable, 'Accessibility Checker Pro is not installed.' );
+		test.skip( ! proLicensed, 'Pro is not installed with a valid licence.' );
 		await page.goto( '/wp-admin/admin.php?page=accessibility_checker_settings', { waitUntil: 'load' } );
 		await expect( page.locator( '.nav-tab-wrapper a[href*="tab=license"]' ) ).toHaveCount( 1 );
 	} );

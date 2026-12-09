@@ -105,11 +105,17 @@ test.describe( 'settings — simplified summary', () => {
 	} );
 
 	test( 'the manual insertion snippet is shown with both signatures', async ( { page } ) => {
-		await gotoSettings( page );
-		const snippet = page.locator( '#ac-simplified-summary-option-code' );
-		await expect( snippet ).toBeVisible();
-		await expect( snippet.locator( 'kbd' ).first() ).toHaveText( 'edac_get_simplified_summary();' );
-		await expect( snippet.locator( 'kbd' ).nth( 1 ) ).toHaveText( 'edac_get_simplified_summary($post);' );
+		// The snippet is hidden unless the position is manual; a fresh install stores
+		// "after" (includes/activation.php:28) and src/admin/index.js:60-66 only shows
+		// it for "none".
+		await withSettings( page, [ 'edac_simplified_summary_position' ], async () => {
+			await setOption( page, 'edac_simplified_summary_position', 'none' );
+			await gotoSettings( page );
+			const snippet = page.locator( '#ac-simplified-summary-option-code' );
+			await expect( snippet ).toBeVisible();
+			await expect( snippet.locator( 'kbd' ).first() ).toHaveText( 'edac_get_simplified_summary();' );
+			await expect( snippet.locator( 'kbd' ).nth( 1 ) ).toHaveText( 'edac_get_simplified_summary($post);' );
+		} );
 	} );
 
 	test( 'the summary heading field is locked on a free install', async ( { page } ) => {
@@ -202,7 +208,11 @@ test.describe( 'settings — footer accessibility statement', () => {
 			await page.locator( '#edac_add_footer_accessibility_statement' ).uncheck();
 			await submitSettings( page );
 
-			const preview = page.locator( '#edac_accessibility_statement_preview' );
+			// The field key is not a rendered id: locate the row by its heading and
+			// read the callback's cell (includes/options-page.php:1437-1440).
+			const preview = page
+				.locator( 'tr', { has: page.locator( 'th', { hasText: 'Accessibility Statement Preview' } ) } )
+				.locator( 'td' );
 			await expect( preview ).toHaveText( '' );
 		} );
 	} );
@@ -213,7 +223,9 @@ test.describe( 'settings — footer accessibility statement', () => {
 			await page.locator( '#edac_add_footer_accessibility_statement' ).check();
 			await submitSettings( page );
 
-			const preview = page.locator( '#edac_accessibility_statement_preview' );
+			const preview = page
+				.locator( 'tr', { has: page.locator( 'th', { hasText: 'Accessibility Statement Preview' } ) } )
+				.locator( 'td' );
 			await expect( preview ).toContainText( 'uses' );
 			await expect( preview ).toContainText( /to monitor our website.s accessibility/ );
 		} );

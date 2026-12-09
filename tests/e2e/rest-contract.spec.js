@@ -358,8 +358,11 @@ test.describe( 'plugin REST contracts', () => {
 		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 		const result = await seedIssues( page, 999999, standardViolations() );
 
+		// edit_post() on a missing post fails first, so WordPress returns
+		// rest_forbidden rather than the handler's "post is not valid" message
+		// (includes/classes/class-rest-api.php:94-106).
 		expect( result.ok ).toBe( false );
-		expect( result.body.message ).toMatch( /not valid/i );
+		expect( result.body.code ).toBe( 'rest_forbidden' );
 	} );
 
 	test( 'a violation for a rule outside the JS rule set is ignored', async ( { page } ) => {

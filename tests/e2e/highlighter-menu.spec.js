@@ -15,6 +15,7 @@ const {
 	standardMarkup,
 	openHighlighter,
 	openHighlighterPanel,
+	withOptions,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
 } = require( './e2e-fixtures' );
@@ -128,14 +129,16 @@ test.describe( 'highlighter menu', () => {
 	} );
 
 	test( 'the menu exposes the five panel actions in order', async ( { page } ) => {
-		await openMenu( page );
-		const items = page.locator( '#edac-highlight-menu [role="menuitem"]' );
-		await expect( items ).toHaveCount( 5 );
-		await expect( items.nth( 0 ) ).toHaveText( /Move to Left/ );
-		await expect( items.nth( 1 ) ).toHaveText( /Dock Panel/ );
-		await expect( items.nth( 2 ) ).toHaveText( /Rescan This Page/ );
-		await expect( items.nth( 3 ) ).toHaveText( /Clear Issues/ );
-		await expect( items.nth( 4 ) ).toHaveText( /Disable Styles/ );
+		await withOptions( page, { edac_frontend_highlighter_position: 'right' }, async () => {
+			await openMenu( page );
+			const items = page.locator( '#edac-highlight-menu [role="menuitem"]' );
+			await expect( items ).toHaveCount( 5 );
+			await expect( items.nth( 0 ) ).toHaveText( /Move to Left/ );
+			await expect( items.nth( 1 ) ).toHaveText( /Dock Panel/ );
+			await expect( items.nth( 2 ) ).toHaveText( /Rescan This Page/ );
+			await expect( items.nth( 3 ) ).toHaveText( /Clear Issues/ );
+			await expect( items.nth( 4 ) ).toHaveText( /Disable Styles/ );
+		} );
 	} );
 
 	test( 'ArrowDown moves focus to the next item', async ( { page } ) => {

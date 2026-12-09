@@ -19,11 +19,46 @@
  * mid-way still leaves identifiable content behind for the next run to clean.
  */
 
-const { getRestNonce } = require( './helpers' );
-
 const E2E_NS = '/wp-json/edac-e2e/v1';
 const PLUGIN_NS = '/wp-json/accessibility-checker/v1';
 const SETTINGS_PATH = '/wp-admin/admin.php?page=accessibility_checker_settings';
+
+/**
+ * A REST nonce that does not navigate the page under test.
+ *
+ * `helpers.getRestNonce()` loads `/wp-admin/index.php`, which replaces the document
+ * a spec is asserting on. This reuses a nonce already exposed by the page (the
+ * front-end highlighter localises one), and otherwise borrows one from a sibling
+ * page in the same context. The result is cached per page.
+ *
+ * @param {Object} page Playwright page.
+ * @return {Promise<string>} Nonce.
+ */
+async function restNonce( page ) {
+	if ( page.__edacRestNonce ) {
+		return page.__edacRestNonce;
+	}
+
+	const existing = await page.evaluate(
+		() => window.edacFrontendHighlighterApp?.restNonce || window.wpApiSettings?.nonce || null
+	);
+	if ( existing ) {
+		page.__edacRestNonce = existing;
+		return existing;
+	}
+
+	const sibling = await page.context().newPage();
+	await sibling.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+	const nonce = await sibling.evaluate( () => window.wpApiSettings?.nonce );
+	await sibling.close();
+
+	if ( ! nonce ) {
+		throw new Error( 'Could not obtain a REST nonce.' );
+	}
+
+	page.__edacRestNonce = nonce;
+	return nonce;
+}
 
 /**
  * Call one of the test-only REST routes from inside the logged-in page.
@@ -36,7 +71,7 @@ const SETTINGS_PATH = '/wp-admin/admin.php?page=accessibility_checker_settings';
  * @return {Promise<Object>} Parsed response body.
  */
 async function api( page, route, { method = 'GET', body } = {} ) {
-	const nonce = await getRestNonce( page );
+	const nonce = await restNonce( page );
 
 	return page.evaluate(
 		async ( args ) => {
@@ -75,7 +110,7 @@ async function api( page, route, { method = 'GET', body } = {} ) {
  * @return {Promise<Object>} Parsed response body.
  */
 async function pluginApi( page, route, { method = 'GET', body } = {} ) {
-	const nonce = await getRestNonce( page );
+	const nonce = await restNonce( page );
 
 	return page.evaluate(
 		async ( args ) => {
@@ -225,7 +260,7 @@ async function withUserMeta( page, values, callback ) {
  * @return {Promise<{id: number, link: string}>} Created post.
  */
 async function createPost( page, { title, content, type = 'pages', status = 'publish' } ) {
-	const nonce = await getRestNonce( page );
+	const nonce = await restNonce( page );
 
 	const created = await page.evaluate(
 		async ( args ) => {
@@ -260,7 +295,7 @@ async function deletePost( page, id, type = 'pages' ) {
 	}
 	await resetPost( page, id );
 
-	const nonce = await getRestNonce( page );
+	const nonce = await restNonce( page );
 	await page.evaluate(
 		async ( args ) => {
 			await fetch( `/wp-json/wp/v2/${ args.type }/${ args.id }?force=true`, {
@@ -507,7 +542,9 @@ function tooltips( page ) {
  * @return {Promise<Object>} The issue title locator.
  */
 async function selectIssue( page, index = 0 ) {
-	await tooltips( page ).nth( index ).click();
+	// Markers are appended in response order but pagination follows DOM order, so
+	// index by the app's own sorted index rather than node order.
+	await page.locator( `.edac-highlight-btn[data-sorted-index="${ index }"]` ).click();
 	const title = page.locator( '.edac-highlight-panel-description-title-text' );
 	await title.waitFor( { state: 'visible', timeout: 120_000 } );
 	await expectNonEmptyText( title );

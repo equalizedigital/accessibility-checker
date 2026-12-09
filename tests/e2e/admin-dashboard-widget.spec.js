@@ -15,6 +15,9 @@ const {
 	deletePost,
 	seedIssues,
 	flushStats,
+	pluginApi,
+	readState,
+	setUserMeta,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
 	withUserMeta,
@@ -54,10 +57,15 @@ function violations() {
 
 test.describe( 'dashboard widget', () => {
 	let snapshot;
+	let ctaSnapshot;
 	let fixture;
 
 	test.beforeAll( async ( { browser } ) => {
 		const page = await browser.newPage();
+		// With the CTA already dismissed, the widget omits the whole summary block
+		// (admin/class-widgets.php:59-83), so clear it for the file and restore it.
+		ctaSnapshot = await readState( page, { meta: [ 'edac_dashboard_cta_dismissed' ] } );
+		await setUserMeta( page, 'edac_dashboard_cta_dismissed', null );
 		snapshot = await ensureScannablePostTypes( page );
 
 		fixture = await createPost( page, {
@@ -80,6 +88,8 @@ test.describe( 'dashboard widget', () => {
 		const page = await browser.newPage();
 		await deletePost( page, fixture?.id );
 		await flushStats( page );
+		const cta = ctaSnapshot.meta.edac_dashboard_cta_dismissed;
+		await setUserMeta( page, 'edac_dashboard_cta_dismissed', cta?.isSet ? cta.value : null );
 		await restoreOptionSnapshot( page, snapshot );
 		await page.close();
 	} );
@@ -128,40 +138,56 @@ test.describe( 'dashboard widget', () => {
 		await expect( ring ).toHaveAttribute( 'aria-valuenow', /^\d+(\.\d+)?$/ );
 	} );
 
-	test( 'the URL count reflects the scanned fixture', async ( { page } ) => {
+	test( 'the URL count matches the site-wide stats', async ( { page } ) => {
+		// Counts are site-wide (admin/class-scans-stats.php:159-168), so a reused
+		// instance may already hold scanned posts. Compare with the same source.
+		const stats = ( await pluginApi( page, '/scans-stats' ) ).body.stats;
 		await openDashboard( page );
-		await expect( page.locator( '#edac-summary-info-count' ) ).not.toHaveText( '-', { timeout: 120_000 } );
-		await expect( page.locator( '#edac-summary-info-count' ) ).toHaveText( '1' );
+		await expect( page.locator( '#edac-summary-info-count' ) ).toHaveText(
+			String( stats.posts_scanned ),
+			{ timeout: 120_000 }
+		);
 	} );
 
-	test( 'the error box counts the two seeded errors', async ( { page } ) => {
+	test( 'the error box matches the site-wide error count', async ( { page } ) => {
+		const stats = ( await pluginApi( page, '/scans-stats' ) ).body.stats;
 		await openDashboard( page );
-		await expect( page.locator( '#edac-summary-info-errors' ) ).toHaveText( '2', { timeout: 120_000 } );
+		await expect( page.locator( '#edac-summary-info-errors' ) ).toHaveText(
+			String( stats.distinct_errors_without_contrast ),
+			{ timeout: 120_000 }
+		);
 	} );
 
-	test( 'the contrast box stays at zero without contrast issues', async ( { page } ) => {
+	test( 'the contrast box matches the site-wide contrast count', async ( { page } ) => {
+		const stats = ( await pluginApi( page, '/scans-stats' ) ).body.stats;
 		await openDashboard( page );
-		await expect( page.locator( '#edac-summary-info-contrast-errors' ) ).toHaveText( '0', {
-			timeout: 120_000,
-		} );
+		await expect( page.locator( '#edac-summary-info-contrast-errors' ) ).toHaveText(
+			String( stats.distinct_contrast_errors ),
+			{ timeout: 120_000 }
+		);
 	} );
 
-	test( 'the warnings box counts the seeded warning', async ( { page } ) => {
+	test( 'the warnings box matches the site-wide warning count', async ( { page } ) => {
+		const stats = ( await pluginApi( page, '/scans-stats' ) ).body.stats;
 		await openDashboard( page );
-		await expect( page.locator( '#edac-summary-info-warnings' ) ).toHaveText( '1', { timeout: 120_000 } );
+		await expect( page.locator( '#edac-summary-info-warnings' ) ).toHaveText(
+			String( stats.distinct_warnings ),
+			{ timeout: 120_000 }
+		);
 	} );
 
 	test( 'the issues table is grouped by post type', async ( { page } ) => {
 		await openDashboard( page );
 		const table = page.locator( '#edac_dashboard_scan_summary .edac-issues-summary' );
 		await expect( table ).not.toHaveClass( /edac-hidden/, { timeout: 120_000 } );
-		await expect( table.locator( 'th' ) ).toHaveText( [ 'Post Type', 'Problems', 'Contrast', 'Needs Review' ] );
+		await expect( table.locator( 'thead th' ) ).toHaveText( [ 'Post Type', 'Problems', 'Contrast', 'Needs Review' ] );
 	} );
 
-	test( 'the pages row gets its own cells', async ( { page } ) => {
+	test( 'the pages row is filled with numeric counts', async ( { page } ) => {
 		await openDashboard( page );
-		await expect( page.locator( '#page-errors' ) ).toHaveText( '2', { timeout: 120_000 } );
-		await expect( page.locator( '#page-warnings' ) ).toHaveText( '1' );
+		await expect( page.locator( '#page-errors' ) ).toHaveText( /^\d+$/, { timeout: 120_000 } );
+		await expect( page.locator( '#page-contrast-errors' ) ).toHaveText( /^\d+$/ );
+		await expect( page.locator( '#page-warnings' ) ).toHaveText( /^\d+$/ );
 	} );
 
 	test( 'the has-issues notice is revealed', async ( { page } ) => {
@@ -200,12 +226,12 @@ test.describe( 'dashboard widget', () => {
 	test( 'closing the upgrade modal records the dismissal', async ( { page } ) => {
 		await withUserMeta( page, { edac_dashboard_cta_dismissed: null }, async () => {
 			await openDashboard( page );
-			const request = page.waitForResponse(
-				( response ) => response.url().includes( 'admin-ajax.php' ) && response.status() === 200,
-				{ timeout: 60_000 }
-			);
+			// Any admin-ajax 200 (heartbeat included) would satisfy a response wait, so
+			// wait for the effect the handler produces before reading stored state.
 			await page.locator( '.edac-widget-modal-content-close' ).click();
-			await request;
+			await expect( page.locator( '#edac_dashboard_scan_summary .edac-summary' ) ).toHaveCount( 0, {
+				timeout: 60_000,
+			} );
 
 			expect( await metaValue( page, 'edac_dashboard_cta_dismissed' ) ).toBeTruthy();
 		} );

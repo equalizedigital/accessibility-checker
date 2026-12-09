@@ -173,13 +173,15 @@ test.describe( 'highlighter keyboard', () => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 
+		// The first issue is selected on load, so Enter on Next moves to the second.
+		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of' );
 		await page.locator( '#edac-highlight-next' ).focus();
 		await page.keyboard.press( 'Enter' );
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of' );
+		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '2 of' );
 
 		await page.locator( '#edac-highlight-previous' ).focus();
 		await page.keyboard.press( 'Enter' );
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( 'of' );
+		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of' );
 	} );
 
 	test( 'the options menu opens from the keyboard', async ( { page } ) => {

@@ -14,6 +14,7 @@ const {
 	createPost,
 	deletePost,
 	flushStats,
+	seedIssues,
 	pluginApi,
 	withOptions,
 	ensureScannablePostTypes,
@@ -46,6 +47,9 @@ test.describe( 'site health', () => {
 			title: `Site health fixture ${ Date.now() }`,
 			content: `<h1>Clean fixture</h1><p>Body copy with a good alt image.</p><img alt="Logo" src="/wp-content/plugins/accessibility-checker/assets/images/logo.svg">`,
 		} );
+		// posts_scanned counts scan metadata, which only a scan writes; an empty
+		// violation list still records the scan (class-rest-api.php:636-652).
+		await seedIssues( page, cleanFixture.id, [] );
 		await flushStats( page );
 		await page.close();
 	} );
@@ -74,20 +78,20 @@ test.describe( 'site health', () => {
 		);
 	} );
 
-	test( 'unconfigured post types are critical', async ( { page } ) => {
+	test( 'unconfigured post types report the critical result', async ( { page } ) => {
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
 		await withOptions( page, { edac_post_types: [] }, async () => {
 			await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-			await expect( block( page, 'edac_post_types' ) ).toHaveClass( /health-check-critical/ );
+			// WordPress groups results under Status headings rather than tagging the
+			// panel with a status class, so the result label is the assertion.
 			await expect( block( page, 'edac_post_types' ) ).toContainText(
 				'No post types selected for accessibility checking'
 			);
 		} );
 	} );
 
-	test( 'configured post types are good', async ( { page } ) => {
+	test( 'configured post types report the good result', async ( { page } ) => {
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-		await expect( block( page, 'edac_post_types' ) ).toHaveClass( /health-check-good/ );
 		await expect( block( page, 'edac_post_types' ) ).toContainText(
 			'Post types are configured for accessibility checking'
 		);
@@ -98,7 +102,7 @@ test.describe( 'site health', () => {
 		await flushStats( page );
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
 
-		await expect( block( page, 'edac_scanned' ) ).toHaveClass( /health-check-good/ );
+		await expect( block( page, 'edac_scanned' ) ).toContainText( 'Content is being checked for accessibility' );
 	} );
 
 	test( 'the scanned test label follows the scanned-post count', async ( { page } ) => {
@@ -109,10 +113,8 @@ test.describe( 'site health', () => {
 
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
 		if ( scanned === 0 ) {
-			await expect( block( page, 'edac_scanned' ) ).toHaveClass( /health-check-recommended/ );
 			await expect( block( page, 'edac_scanned' ) ).toContainText( 'Content has not been checked' );
 		} else {
-			await expect( block( page, 'edac_scanned' ) ).toHaveClass( /health-check-good/ );
 			await expect( block( page, 'edac_scanned' ) ).toContainText( 'Content is being checked' );
 		}
 	} );
@@ -126,10 +128,8 @@ test.describe( 'site health', () => {
 
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
 		if ( errors > 0 || warnings > 0 ) {
-			await expect( block( page, 'edac_issues' ) ).toHaveClass( /health-check-recommended/ );
 			await expect( block( page, 'edac_issues' ) ).toContainText( 'Accessibility issues detected' );
 		} else {
-			await expect( block( page, 'edac_issues' ) ).toHaveClass( /health-check-good/ );
 			await expect( block( page, 'edac_issues' ) ).toContainText( 'No accessibility issues detected' );
 		}
 	} );

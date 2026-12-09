@@ -198,6 +198,14 @@ test.describe( 'admin keyboard', () => {
 					if ( field.getAttribute( 'aria-label' ) || field.getAttribute( 'aria-labelledby' ) ) {
 						return false;
 					}
+					// Native buttons take their name from value (WordPress's #submit).
+					if (
+						field.tagName === 'INPUT' &&
+						[ 'submit', 'reset', 'button' ].includes( field.type ) &&
+						field.value
+					) {
+						return false;
+					}
 					if ( field.id && document.querySelector( `label[for="${ CSS.escape( field.id ) }"]` ) ) {
 						return false;
 					}

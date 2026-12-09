@@ -33,6 +33,10 @@ test.describe( 'admin welcome page', () => {
 		expect( version ).toBeTruthy();
 
 		await expect( page.locator( '.edac-welcome-title' ) ).toContainText( 'Accessibility Checker' );
+
+		// A licensed Pro renders EDACP_VERSION instead (partials/welcome-page.php:24-36),
+		// which is a different product version, so only the free branch pins the string.
+		test.skip( await isProInstalled( page ), 'Pro is installed; the header shows the Pro version.' );
 		await expect( page.locator( '.edac-welcome-header-version' ) ).toContainText( version );
 	} );
 
@@ -71,20 +75,20 @@ test.describe( 'admin welcome page', () => {
 		}
 	} );
 
-	test( 'the support section covers each support route', async ( { page } ) => {
+	test( 'the support section covers the free support routes', async ( { page } ) => {
+		test.skip( await isProInstalled( page ), 'Pro replaces the free support card with a ticket link.' );
 		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
+
 		const headings = await page.locator( '.edac-support-section h3' ).allTextContents();
+		// Free and licensed Pro are alternatives, never both (partials/welcome-page.php:134-158).
 		expect( headings ).toEqual(
-			expect.arrayContaining( [
-				'Plugin Support',
-				'Free Plugin Support',
-				'Office Hours',
-				'Auditing and Remediation',
-			] )
+			expect.arrayContaining( [ 'Free Plugin Support', 'Office Hours', 'Auditing and Remediation' ] )
 		);
+		expect( headings ).not.toContain( 'Plugin Support' );
 	} );
 
 	test( 'the free support route points at the WordPress.org forum', async ( { page } ) => {
+		test.skip( await isProInstalled( page ), 'Pro replaces the free support card with a ticket link.' );
 		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
 		await expect( page.locator( 'a', { hasText: 'Go to Support Forum' } ) ).toHaveAttribute(
 			'href',
