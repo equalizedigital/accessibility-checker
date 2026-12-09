@@ -11,10 +11,9 @@ const fs = require( 'fs' );
 const os = require( 'os' );
 const path = require( 'path' );
 const { chromium } = require( '@playwright/test' );
-const { DISPOSABLE_MARKER } = require( './helpers' );
+const { DISPOSABLE_MARKER, BASE_URL } = require( './helpers' );
 
 const PORT = process.env.E2E_PORT || 9400;
-const BASE_URL = process.env.E2E_BASE_URL || `http://127.0.0.1:${ PORT }`;
 const REPO_ROOT = path.resolve( __dirname, '..', '..' );
 const AUTH_DIR = path.resolve( __dirname, '.auth' );
 const PID_FILE = path.join( AUTH_DIR, 'playground.pid' );

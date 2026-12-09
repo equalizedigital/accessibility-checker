@@ -1,4 +1,4 @@
-/* global module, __dirname */
+/* global module, __dirname, process */
 /**
  * Shared helpers for the Playwright drafts.
  *
@@ -11,6 +11,12 @@ const path = require( 'path' );
 const { expect } = require( '@playwright/test' );
 
 const PLUGIN_SLUG = 'accessibility-checker';
+
+/**
+ * Where the WordPress under test answers. One definition for the config, global
+ * setup and the helpers, so E2E_PORT moves all of them together.
+ */
+const BASE_URL = process.env.E2E_BASE_URL || `http://127.0.0.1:${ process.env.E2E_PORT || 9400 }`;
 
 /**
  * Marker global-setup.js writes when this run booted the Playground instance
@@ -455,6 +461,7 @@ function expectNoPhpErrors( html ) {
 
 module.exports = {
 	PLUGIN_SLUG,
+	BASE_URL,
 	DISPOSABLE_MARKER,
 	sel,
 	FIXTURE_CONTENT,
