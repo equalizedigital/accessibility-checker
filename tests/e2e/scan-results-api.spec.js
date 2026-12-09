@@ -127,3 +127,46 @@ test.describe( 'stored scan results', () => {
 	} );
 } );
 
+test.describe( 'rescanning a post', () => {
+	let post;
+	let fixture;
+
+	test.beforeEach( async ( { page } ) => {
+		( { post, fixture } = await seededPage( page ) );
+	} );
+
+	test.afterEach( async ( { page } ) => {
+		await deletePost( page, post );
+	} );
+
+	test( 'resubmitting the same results keeps the same issue ids', async ( { page } ) => {
+		const before = issueRows( ( await sidebarData( page, post.id ) ).body.data );
+
+		const again = await seedScan( page, post.id, fixture.violations );
+		expect( again.status ).toBe( 200 );
+
+		const after = issueRows( ( await sidebarData( page, post.id ) ).body.data );
+		expect( after ).toHaveLength( before.length );
+		expect( after.map( ( row ) => row.id ).sort() ).toEqual( before.map( ( row ) => row.id ).sort() );
+	} );
+
+	test( 'the same violation reported twice in one scan is stored once', async ( { page } ) => {
+		const button = fixture.violations.find( ( item ) => 'empty_button' === item.ruleId );
+		await seedScan( page, post.id, [ button, button ] );
+
+		const rows = issueRows( ( await sidebarData( page, post.id ) ).body.data );
+		expect( rows ).toHaveLength( 1 );
+		expect( rows[ 0 ].rule ).toBe( 'empty_button' );
+	} );
+
+	test( 'two elements failing the same rule are stored as two issues', async ( { page } ) => {
+		const second = violation( 'empty_button', { selector: '#another-empty-button', html: '<button id="another-empty-button"></button>' } );
+		await seedScan( page, post.id, [ ...fixture.violations, second ] );
+
+		const { body } = await sidebarData( page, post.id );
+		const button = body.data.details.errors.find( ( rule ) => 'empty_button' === rule.slug );
+		expect( button.count ).toBe( 2 );
+		expect( body.data.summary.errors ).toBe( 4 );
+	} );
+} );
+
