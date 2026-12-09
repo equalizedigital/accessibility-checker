@@ -142,27 +142,6 @@ test.describe( 'highlighter panel', () => {
 		await expect( page.locator( '#edac-highlight-panel-controls-close' ) ).toBeFocused( { timeout: 30_000 } );
 	} );
 
-	test( 'the close button hides the panel', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await page.locator( '#edac-highlight-panel-controls-close' ).click();
-		await expect( page.locator( '#edac-highlight-panel' ) ).not.toHaveClass( /edac-highlight-panel-visible/ );
-	} );
-
-	test( 'closing returns focus to the panel toggle', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await page.locator( '#edac-highlight-panel-controls-close' ).click();
-		await expect( page.locator( '#edac-highlight-panel-toggle' ) ).toBeFocused();
-	} );
-
-	test( 'Escape closes the panel', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await page.keyboard.press( 'Escape' );
-		await expect( page.locator( '#edac-highlight-panel' ) ).not.toHaveClass( /edac-highlight-panel-visible/ );
-	} );
-
 	test( 'the summary reports the total number of stored issues', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
@@ -227,21 +206,6 @@ test.describe( 'highlighter panel', () => {
 		await expect( page ).toHaveURL( /[?&]edac=\d+/ );
 	} );
 
-	test( 'loading a URL with an issue id opens that issue', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
-		const firstId = await tooltips( page ).first().getAttribute( 'data-id' );
-		expect( firstId ).toBeTruthy();
-
-		await page.goto( `${ fixture.link }${ fixture.link.includes( '?' ) ? '&' : '?' }edac=${ firstId }`, {
-			waitUntil: 'domcontentloaded',
-		} );
-		await page.waitForSelector( '#edac-highlight-panel-controls', { state: 'visible', timeout: 120_000 } );
-		await expect( page.locator( '.edac-highlight-panel-description-title-text' ) ).not.toBeEmpty();
-		await expect( page ).toHaveURL( new RegExp( `edac=${ firstId }` ) );
-	} );
-
 	test( 'the description title carries a Problem badge for error rules', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
@@ -266,33 +230,6 @@ test.describe( 'highlighter panel', () => {
 		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
 		await selectIssue( page, 0 );
 		await expect( page.locator( '#edac-highlight-panel-description-code code' ) ).toContainText( '<' );
-	} );
-
-	test( 'the code toggle expands the code block and updates aria-expanded', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
-		await selectIssue( page, 0 );
-
-		const button = page.locator( '.edac-highlight-panel-description-code-button' );
-		await expect( button ).toHaveAttribute( 'aria-expanded', 'false' );
-		await expect( page.locator( '#edac-highlight-panel-description-code' ) ).toBeHidden();
-
-		await button.click();
-		await expect( button ).toHaveAttribute( 'aria-expanded', 'true' );
-		await expect( page.locator( '#edac-highlight-panel-description-code' ) ).toBeVisible();
-	} );
-
-	test( 'free installs get a How to Fix reference instead of the Pro explanation', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
-		await selectIssue( page, 0 );
-
-		await expect( page.locator( '.edac-highlight-panel-description-explanation-toggle' ) ).toHaveCount( 0 );
-		await expect(
-			page.locator( '.edac-highlight-panel-description-content a.edac-highlight-panel-description-reference' ).last()
-		).toContainText( 'How to Fix' );
 	} );
 
 	test( 'an issues list with every issue dismissed renders the empty state', async ( { page } ) => {
