@@ -139,4 +139,44 @@ test.describe( 'roles', () => {
 			await expect( sessions.subscriber.page.locator( '#edac_dashboard_scan_summary' ) ).toHaveCount( 0 );
 		} );
 	} );
+
+	test.describe( 'front-end highlighter visibility', () => {
+		/**
+		 * Load a page and report whether the highlighter was loaded for it.
+		 *
+		 * Waits for 'load' so the app has had both of its init events; when it is not
+		 * enqueued at all, its settings global is missing too. Its flags come through
+		 * wp_localize_script, which turns booleans into "1" and "", so compare as booleans.
+		 *
+		 * @param {Object} page Playwright page.
+		 * @param {string} url  URL.
+		 * @return {Promise<{panel: number, settings: Object|null}>} Result.
+		 */
+		async function highlighterOn( page, url ) {
+			await page.goto( url, { waitUntil: 'load' } );
+			return {
+				panel: await page.locator( '#edac-highlight-panel' ).count(),
+				settings: await page.evaluate( () => window.edacFrontendHighlighterApp ?? null ),
+			};
+		}
+
+		test( 'an editor gets the highlighter on someone else\'s page and may dismiss there', async () => {
+			const result = await highlighterOn( sessions.editor.page, adminPage.link );
+			expect( result.panel ).toBe( 1 );
+			expect( Boolean( result.settings.canDismiss ) ).toBe( true );
+			expect( Boolean( result.settings.userCanFix ) ).toBe( false );
+		} );
+
+		test( 'an author gets the highlighter on their own post and may dismiss there', async () => {
+			const result = await highlighterOn( sessions.author.page, authorPost.link );
+			expect( result.panel ).toBe( 1 );
+			expect( Boolean( result.settings.canDismiss ) ).toBe( true );
+		} );
+
+		test( 'an author gets the highlighter on someone else\'s page but may not dismiss there', async () => {
+			const result = await highlighterOn( sessions.author.page, adminPage.link );
+			expect( result.panel ).toBe( 1 );
+			expect( Boolean( result.settings.canDismiss ) ).toBe( false );
+		} );
+	} );
 } );
