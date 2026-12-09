@@ -204,5 +204,29 @@ test.describe( 'front-end highlighter panel', () => {
 		await expect( page.locator( sel.controls ) ).toBeHidden();
 		await expect( page.locator( sel.toggle ) ).toBeFocused();
 	} );
+
+	test( 'the More options menu opens, moves with the arrow keys and wraps', async ( { page } ) => {
+		await openPanel( page );
+		const menuButton = page.locator( sel.menuButton );
+		const items = page.locator( `${ sel.menu } [role="menuitem"]` );
+
+		await menuButton.click();
+		await expect( menuButton ).toHaveAttribute( 'aria-expanded', 'true' );
+		await expect( page.locator( sel.menu ) ).toBeVisible();
+		await expect( items.first() ).toBeFocused();
+
+		await page.keyboard.press( 'ArrowDown' );
+		await expect( items.nth( 1 ) ).toBeFocused();
+
+		await page.keyboard.press( 'ArrowUp' );
+		await page.keyboard.press( 'ArrowUp' );
+		await expect( items.last() ).toBeFocused();
+
+		// Clicking the menu button again closes the menu.
+		await menuButton.click();
+		await expect( page.locator( sel.menu ) ).toBeHidden();
+		await expect( menuButton ).toHaveAttribute( 'aria-expanded', 'false' );
+		await expect( page.locator( sel.controls ) ).toBeVisible();
+	} );
 } );
 
