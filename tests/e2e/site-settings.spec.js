@@ -442,4 +442,38 @@ test.describe( 'settings page behaviour', () => {
 		await manual.check();
 		await expect( page.locator( '#ac-simplified-summary-option-code' ) ).toBeVisible( { timeout: 5_000 } );
 	} );
+
+	test( 'the Pro-only scan settings are shown but cannot be changed', async ( { page } ) => {
+		await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
+		await expect( page.locator( '#edacp_full_site_scan_speed' ) ).toBeDisabled();
+		await expect( page.locator( '#edacp_enable_archive_scanning' ) ).toBeDisabled();
+		await expect( page.locator( '#edacp_scan_all_taxonomies' ) ).toBeDisabled();
+		await expect( page.locator( '#edacp_simplified_summary_heading' ) ).toBeDisabled();
+	} );
+
+	test( 'post types other than posts and pages are offered but locked', async ( { page } ) => {
+		await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
+		await expect( page.locator( '#edac_post_types_post' ) ).toBeEnabled();
+		await expect( page.locator( '#edac_post_types_page' ) ).toBeEnabled();
+
+		const others = page.locator( 'input[name="edac_post_types[]"]:not([value="post"]):not([value="page"])' );
+		const count = await others.count();
+		for ( let i = 0; i < count; i++ ) {
+			await expect( others.nth( i ) ).toBeDisabled();
+		}
+	} );
+
+	test( 'the General tab is current by default and for an unknown tab', async ( { page } ) => {
+		const nav = page.getByRole( 'navigation', { name: 'Accessibility Checker Settings' } );
+
+		await page.goto( SETTINGS_PAGE, { waitUntil: 'domcontentloaded' } );
+		await expect( nav.locator( '[aria-current="true"]' ) ).toHaveText( /General/ );
+
+		await page.goto( `${ SETTINGS_PAGE }&tab=not-a-tab`, { waitUntil: 'domcontentloaded' } );
+		await expect( nav.locator( '[aria-current="true"]' ) ).toHaveText( /General/ );
+		await expect( page.locator( FORM ) ).toHaveCount( 1 );
+
+		await page.goto( `${ SETTINGS_PAGE }&tab=fixes`, { waitUntil: 'domcontentloaded' } );
+		await expect( nav.locator( '[aria-current="true"]' ) ).toHaveText( /Fixes/ );
+	} );
 } );
