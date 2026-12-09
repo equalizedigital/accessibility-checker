@@ -13,23 +13,14 @@ const { expect } = require( '@playwright/test' );
 const PLUGIN_SLUG = 'accessibility-checker';
 
 /**
+/**
  * Where the WordPress under test answers. One definition for the config, global
  * setup and the helpers, so E2E_PORT moves all of them together.
  */
-const BASE_URL = process.env.E2E_BASE_URL || `http://127.0.0.1:${ process.env.E2E_PORT || 9400 }`;
+const BASE_URL = process.env.E2E_BASE_URL || `http://localhost:${ process.env.E2E_PORT || 8889 }`;
 
 /**
- * Cookie that opts a browser out of Playground's `--login` auto-login.
- *
- * global-setup.js boots Playground with `--login`, which signs in as admin any request
- * arriving without this cookie. Anything that must reach WordPress without a session
- * (a cookieless fetch, a logged-out visitor, a login through the form) sets it first.
- * Other environments ignore it.
- */
-const AUTO_LOGIN_OPT_OUT_COOKIE = 'playground_auto_login_already_happened';
-
-/**
- * Marker global-setup.js writes when this run booted the Playground instance
+ * Marker global-setup.js writes when this run started the site
  * itself, and removes when it reused one that was already running.
  *
  * A marker rather than a check for the pid file: the pid file can be left behind
@@ -324,7 +315,7 @@ async function waitForEditorChrome( page ) {
  * Switch off the block editor's onboarding guide, and say whether the page it was found
  * on has to be reloaded to clear it.
  *
- * On a site whose admin has never dismissed it — every fresh Playground instance, so
+ * On a site whose admin has never dismissed it — every fresh test site, so
  * every CI run — the guide opens over the canvas as soon as the editor is up. It is a
  * modal: its overlay swallows pointer events and the editor behind it is inert, so the
  * editor's own controls (the "Meta Boxes" pane toggle, the Accessibility Checker header
@@ -472,7 +463,6 @@ function expectNoPhpErrors( html ) {
 module.exports = {
 	PLUGIN_SLUG,
 	BASE_URL,
-	AUTO_LOGIN_OPT_OUT_COOKIE,
 	DISPOSABLE_MARKER,
 	sel,
 	FIXTURE_CONTENT,

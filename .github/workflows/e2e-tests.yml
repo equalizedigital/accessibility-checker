@@ -1,9 +1,9 @@
 name: E2E Tests
 
 on:
-  # Manual only: global-setup.js boots a full WordPress Playground instance with
-  # Elementor, which costs 2-3 minutes on its own — too slow to run on every push
-  # or PR. Trigger from the Actions tab when you want to verify this branch.
+  # Manual only: the suite starts a wp-env (Docker) site and drives real editors,
+  # which is too slow to run on every push or PR. Trigger from the Actions tab when
+  # you want to verify a branch.
   workflow_dispatch:
     inputs:
       e2e_slow:
@@ -21,7 +21,7 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.GITHUB_TOKEN }}"}}'
       E2E_SLOW: ${{ inputs.e2e_slow }}
@@ -49,19 +49,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-node-
 
-      # Playground's CLI (pinned in global-setup.js) lands in ~/.npm/_npx, and it
-      # keeps downloaded WordPress zips in ~/.wordpress-playground. Neither is in
-      # the lockfile-keyed npm cache above, so cache them on the pinned version.
-      - name: Cache Playground CLI and WordPress downloads
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.npm/_npx
-            ~/.wordpress-playground
-          key: ${{ runner.os }}-playground-${{ hashFiles('tests/e2e/global-setup.js') }}
-
       # Runs composer install and npm run build via the postinstall script — the
-      # Playground mount serves build/ directly, so the suite needs it fresh
+      # wp-env mounts this checkout, build/ included, so the suite needs it fresh
       # every run regardless of whether node_modules itself changed.
       - name: Install dependencies and build
         run: npm install

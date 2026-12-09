@@ -1,9 +1,9 @@
 /* global process, module, __dirname */
 /**
- * Draft Playwright config for end-to-end checks in WordPress Playground.
+ * Draft Playwright config for end-to-end checks against a wp-env (Docker) site.
  *
- * Playground runs PHP as WASM in Node — very slow on small hardware — so the
- * timeouts here are deliberately huge and tunable through the environment.
+ * Timeouts are generous and tunable through the environment, so a slow machine or a
+ * cold Docker start does not turn into false failures.
  */
 const path = require( 'path' );
 const { defineConfig, devices } = require( '@playwright/test' );
@@ -15,9 +15,7 @@ const scale = ( ms ) => Math.round( ms * SLOW );
 module.exports = defineConfig( {
 	testDir: __dirname,
 	globalSetup: require.resolve( './global-setup.js' ),
-	globalTeardown: require.resolve( './global-teardown.js' ),
-	// One worker: Playground is a single-process PHP-WASM instance and each test
-	// pays for a page load, not a container start.
+	// One worker: the specs share one WordPress site and some change its options.
 	workers: 1,
 	fullyParallel: false,
 	// No retries: a retry re-pays the boot cost and hides real flakiness.

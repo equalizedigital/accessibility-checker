@@ -1,62 +1,24 @@
 /* global process, module, __dirname */
 /**
- * Boots WordPress Playground and saves a logged-in storage state.
+ * Starts the wp-env "tests" site and saves a logged-in storage state.
  *
- * Playground (CLI) runs PHP as WASM inside Node, so the WordPress instance lives
- * in memory for the duration of the run. Reuses an already-running instance on
- * the same port, which is what you want while iterating on specs locally.
+ * wp-env (Docker) is configured by `.wp-env.json` at the repo root: this working copy and
+ * Elementor are installed and active, and `e2e-helpers.php` is mapped in as a mu-plugin.
+ * A site already answering on the base URL is reused, and it is left running afterwards.
  */
-const { spawn } = require( 'child_process' );
+const { execFileSync } = require( 'child_process' );
 const fs = require( 'fs' );
-const os = require( 'os' );
 const path = require( 'path' );
 const { chromium } = require( '@playwright/test' );
-const { DISPOSABLE_MARKER, BASE_URL, AUTO_LOGIN_OPT_OUT_COOKIE } = require( './helpers' );
+const { DISPOSABLE_MARKER, BASE_URL } = require( './helpers' );
 
-const PORT = process.env.E2E_PORT || 9400;
 const REPO_ROOT = path.resolve( __dirname, '..', '..' );
 const AUTH_DIR = path.resolve( __dirname, '.auth' );
-const PID_FILE = path.join( AUTH_DIR, 'playground.pid' );
-// REST namespace registered by e2e-helpers.php, installed as a mu-plugin below.
+// REST namespace registered by e2e-helpers.php, mapped in as a mu-plugin by .wp-env.json.
 const E2E_REST_NAMESPACE = 'edac-e2e/v1';
 // Pinned so the npx install is cacheable in CI; bump deliberately.
-const PLAYGROUND_VERSION = process.env.E2E_PLAYGROUND_VERSION || '3.1.62';
-// Playground warns below 6 workers (deadlocks on file locks), so default to that.
-const PLAYGROUND_WORKERS = process.env.E2E_PLAYGROUND_WORKERS || 6;
-const BOOT_TIMEOUT = Number( process.env.E2E_BOOT_TIMEOUT || 300_000 );
-
-/**
- * Blueprint: Elementor plus this working copy, mounted over the plugin directory.
- *
- * @return {Object} Playground blueprint.
- */
-function blueprint() {
-	return {
-		preferredVersions: { php: '8.3', wp: 'latest' },
-		steps: [
-			{ step: 'login' },
-			// Test-only REST routes (see e2e-helpers.php).
-			{
-				step: 'writeFile',
-				path: '/wordpress/wp-content/mu-plugins/e2e-helpers.php',
-				data: fs.readFileSync( path.join( __dirname, 'e2e-helpers.php' ), 'utf8' ),
-			},
-			{
-				step: 'installPlugin',
-				pluginData: { resource: 'wordpress.org/plugins', slug: 'elementor' },
-				options: { activate: true },
-			},
-			// The working copy is only mounted over wp-content/plugins/accessibility-checker
-			// (via --mount below) — mounting a plugin's files does not add it to
-			// active_plugins, so it has to be activated explicitly or every one of its
-			// own admin pages 403s and none of its hooks ever run.
-			{
-				step: 'activatePlugin',
-				pluginPath: 'accessibility-checker/accessibility-checker.php',
-			},
-		],
-	};
-}
+const WP_ENV_VERSION = process.env.E2E_WP_ENV_VERSION || '10.39.0';
+const BOOT_TIMEOUT = Number( process.env.E2E_BOOT_TIMEOUT || 600_000 );
 
 /**
  * Is something already serving the base URL?
@@ -88,23 +50,16 @@ function expectedE2eRoutes() {
 /**
  * Does the running instance register every test-only REST route this checkout expects?
  *
- * The blueprint's `writeFile` step only runs when this process boots the instance,
- * so an instance started by an earlier run (or a different branch) has no
- * `edac-e2e/v1` routes, or an older set, and a spec using a missing one would fail
- * mid-test instead. There is no way to install the mu-plugin into an instance that is
- * already up, so the only answer is to say so and stop.
+ * A site that is not this checkout's wp-env site has no `edac-e2e/v1` routes, or has an
+ * older set, and a spec using a missing one would fail mid-test, so setup stops with a
+ * message instead.
  *
  * @param {string} url Base URL.
  * @return {Promise<boolean>} Whether every route is registered.
  */
 async function hasE2eRoutes( url ) {
 	try {
-		// Without this cookie, an instance started with --login answers a cookieless
-		// request with an auto-login redirect instead of the REST index, and a reused
-		// instance would always look like it is missing the e2e routes.
-		const res = await fetch( `${ url }/wp-json/`, {
-			headers: { Cookie: `${ AUTO_LOGIN_OPT_OUT_COOKIE }=1` },
-		} );
+		const res = await fetch( `${ url }/wp-json/` );
 		const index = await res.json();
 		const routes = index.routes || {};
 		return Array.isArray( index.namespaces ) &&
@@ -116,103 +71,35 @@ async function hasE2eRoutes( url ) {
 }
 
 /**
- * Wait for a line matching the pattern on a child process's output.
+ * Run a wp-env command, echoing its output so a slow first start can be watched.
  *
- * The child's own output is echoed to this process's stderr as it arrives (not
- * just buffered for a failure message) so a slow boot can be watched live, and
- * the last portion of it is attached to a timeout/early-exit error — without
- * this, either failure mode was previously just "Timed out waiting for
- * /Ready!.../" or "exited early with code 1" with no way to tell why (e.g. npx
- * failing to resolve the CLI package, or a WASM/JSPI incompatibility on a very
- * new Node version).
- *
- * @param {Object} child   Child process.
- * @param {RegExp} pattern Pattern to wait for.
- * @param {number} timeout Milliseconds to wait.
- * @return {Promise<void>} Resolves when matched.
+ * @param {...string} args Command and arguments.
  */
-function waitForLog( child, pattern, timeout ) {
-	return new Promise( ( resolve, reject ) => {
-		let recent = '';
-		const remember = ( chunk ) => {
-			recent = ( recent + String( chunk ) ).slice( -4000 );
-		};
-
-		const timer = setTimeout( () => {
-			reject( new Error( `Timed out waiting for ${ pattern }. Last output:\n${ recent }` ) );
-		}, timeout );
-		const scan = ( chunk ) => {
-			const text = String( chunk );
-			process.stderr.write( `[playground] ${ text }` );
-			remember( text );
-			if ( pattern.test( text ) ) {
-				clearTimeout( timer );
-				resolve();
-			}
-		};
-		child.stdout.on( 'data', scan );
-		child.stderr.on( 'data', scan );
-		child.on( 'exit', ( code ) => {
-			clearTimeout( timer );
-			reject( new Error( `Playground exited early with code ${ code }. Last output:\n${ recent }` ) );
-		} );
+function wpEnv( ...args ) {
+	execFileSync( 'npx', [ '--yes', `@wordpress/env@${ WP_ENV_VERSION }`, ...args ], {
+		cwd: REPO_ROOT,
+		stdio: 'inherit',
+		timeout: BOOT_TIMEOUT,
 	} );
 }
 
 module.exports = async () => {
 	fs.mkdirSync( AUTH_DIR, { recursive: true } );
 
-	// Only the instance this run boots itself is throwaway: global-teardown.js stops
-	// that one and leaves a pre-existing one running, so the marker says which specs
-	// may be destructive. Written/removed per run — the pid file can outlive an
-	// interrupted run, so it cannot be used for this.
+	// Marks a site this run started, which is what lets specs be destructive.
 	fs.rmSync( DISPOSABLE_MARKER, { force: true } );
 
 	if ( ! ( await isUp( BASE_URL ) ) ) {
-		const dir = fs.mkdtempSync( path.join( os.tmpdir(), 'edac-playground-' ) );
-		const blueprintPath = path.join( dir, 'blueprint.json' );
-		fs.writeFileSync( blueprintPath, JSON.stringify( blueprint(), null, 2 ) );
-
-		const child = spawn(
-			'npx',
-			[
-				'--yes',
-				`@wp-playground/cli@${ PLAYGROUND_VERSION }`,
-				'server',
-				`--blueprint=${ blueprintPath }`,
-				`--port=${ PORT }`,
-				'--login',
-				`--workers=${ PLAYGROUND_WORKERS }`,
-				// mount-before-install (not the post-install --mount): the blueprint's
-				// activatePlugin step below needs the plugin's files on disk already, and
-				// --mount only attaches after the site + blueprint steps have run.
-				`--mount-before-install=${ REPO_ROOT }:/wordpress/wp-content/plugins/accessibility-checker`,
-			],
-			{ stdio: [ 'ignore', 'pipe', 'pipe' ], detached: true }
-		);
-		fs.writeFileSync( PID_FILE, String( child.pid ) );
-		await waitForLog( child, /Ready! WordPress is running/, BOOT_TIMEOUT );
+		wpEnv( 'start' );
+		// The specs call /wp-json, which needs pretty permalinks.
+		wpEnv( 'run', 'tests-cli', 'wp', 'rewrite', 'structure', '/%postname%/', '--hard' );
 		fs.writeFileSync( DISPOSABLE_MARKER, '' );
 	} else if ( ! ( await hasE2eRoutes( BASE_URL ) ) ) {
-		throw new Error(
-			`The Playground instance on ${ BASE_URL } is missing ${ E2E_REST_NAMESPACE } REST routes — ` +
-				`it was booted with an older tests/e2e/e2e-helpers.php (or none), and the blueprint ` +
-				`that installs it only runs for an instance this process starts. Stop it and run again.`
-		);
+		throw new Error( `The site on ${ BASE_URL } is missing ${ E2E_REST_NAMESPACE } REST routes. Is it this checkout's wp-env site, started from this checkout?` );
 	}
 
 	const browser = await chromium.launch( { channel: 'chrome' } );
 	const page = await browser.newPage();
-	// Opt out of Playground's --login auto-login before reaching the form. Otherwise the
-	// browser arrives already signed in, wp-login.php's wp_attempt_focus() script clears
-	// the password field 200ms after load, and a fill that lands inside that window is
-	// wiped: the form then refuses to submit ("Please fill out this field") and the wait
-	// below times out. Intermittent, because it depends on when the fill happens.
-	await page.context().addCookies( [ {
-		name: AUTO_LOGIN_OPT_OUT_COOKIE,
-		value: '1',
-		url: BASE_URL,
-	} ] );
 	await page.goto( `${ BASE_URL }/wp-login.php`, { waitUntil: 'domcontentloaded' } );
 	await page.fill( '#user_login', process.env.E2E_ADMIN_USER || 'admin' );
 	await page.fill( '#user_pass', process.env.E2E_ADMIN_PASS || 'password' );
