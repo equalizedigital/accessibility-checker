@@ -84,6 +84,12 @@ Elementor specifically needs `E2E_EDITOR_TIMEOUT` (default 240s) just to render 
 | `fixes.spec.js` | Fixes tab (free vs locked fixes, dependent/required skip-link fields, native validation, save notice), the fixes REST routes (shape, sanitising, unknown fix, unrelated option keys), and front-end effects of the tabindex, title, focus-outline, lang/dir and skip-link fixes | Snapshots each fix through `GET /fixes` and restores it |
 | `admin-ui.spec.js` | Admin-bar display modes from the profile screen and keyboard flyouts; dashboard widget counts; meta box tabs by keyboard (arrows wrap, Home/End) | The meta box test waits for the on-load scan to save before pressing keys. The widget test is skipped on SQLite (Playground): see below |
 
+### Seeded specs
+
+`scenario-helpers.js` stores scan results through `accessibility-checker/v1/post-scan-results/<id>`, the same route the scanner posts to, so the specs above that say "Seeded" exercise the real storage, summary, panel and dismissal code without waiting on a scan. Two rules keep that deterministic: a seeded post is never opened in the block editor (it rescans on load and replaces the rows), and the highlighter is never opened on a post with no stored rows (it starts its own scan).
+
+Its `deletePost()` flushes a post's issues before deleting it: deleting over REST skips the plugin's purge, so without that every fixture would leave orphaned rows in the site-wide counts.
+
 ## Known gaps these drafts still do not close
 
 Keyboard-only navigation and AT announcements in the modal; the standalone issues page and global-ignore flows; screenshot/visual diffs for the
