@@ -9,7 +9,10 @@ const { test, expect } = require( '@playwright/test' );
 const { SETTINGS_PAGE } = require( './helpers' );
 const {
 	API,
+	uid,
 	rest,
+	createPost,
+	deletePost,
 	getFixes,
 	updateFix,
 	restoreFix,
@@ -49,6 +52,18 @@ async function restoreAllFixes( page, snapshot ) {
 	for ( const fixSlug of Object.keys( snapshot || {} ) ) {
 		await restoreFix( page, snapshot, fixSlug );
 	}
+}
+
+/**
+ * Load a page and return the data the plugin passed to its front-end fixes script.
+ *
+ * @param {Object} page Playwright page.
+ * @param {string} url  URL.
+ * @return {Promise<Object>} `window.edac_frontend_fixes`.
+ */
+async function frontendFixesData( page, url ) {
+	await page.goto( url, { waitUntil: 'load' } );
+	return page.evaluate( () => window.edac_frontend_fixes ?? null );
 }
 
 test.describe( 'the Fixes tab', () => {
@@ -251,3 +266,54 @@ test.describe( 'the fixes REST routes', () => {
 	} );
 } );
 
+test.describe( 'fixes on the front end', () => {
+	let post;
+
+	test.beforeAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		post = await createPost( page, {
+			title: `Fixes ${ uid() }`,
+			content: [
+				'<p><a id="fx-positive" href="/" tabindex="3">Positive tabindex</a></p>',
+				'<div id="fx-div-button" role="button">Div button</div>',
+				'<p><span id="fx-negative" tabindex="-1">Programmatic focus only</span></p>',
+				'<p><a id="fx-anchor-button" role="button">Anchor button</a></p>',
+				'<img id="fx-img" src="/wp-content/plugins/accessibility-checker/assets/images/logo.svg" alt="" title="Company logo">',
+				'<p><a id="fx-icon-link" href="/" title="Home"></a></p>',
+				'<p><a id="fx-text-link" href="/" title="Duplicate">Visible text</a></p>',
+				'<p><button id="fx-labelled" type="button" aria-label="Close dialog" title="Close"></button></p>',
+				'<main id="fx-main"><p>Main content.</p></main>',
+			].join( '' ),
+		} );
+		await page.close();
+	} );
+
+	test.afterAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		await deletePost( page, post );
+		await page.close();
+	} );
+
+	test( 'with a fix off, the page gets none of its data', async ( { page } ) => {
+		await withFix( page, 'remove_tabindex', { edac_fix_remove_tabindex: 0 }, async () => {
+			const data = await frontendFixesData( page, post.link );
+			expect( data?.tabindex ).toBeUndefined();
+			await expect( page.locator( '#fx-positive' ) ).toHaveAttribute( 'tabindex', '3' );
+		} );
+	} );
+
+	test( 'the tabindex fix flattens positive tabindex and makes role=button elements focusable', async ( { page } ) => {
+		await withFix( page, 'remove_tabindex', { edac_fix_remove_tabindex: 1 }, async () => {
+			const data = await frontendFixesData( page, post.link );
+			expect( data.tabindex.enabled ).toBe( true );
+
+			await expect( page.locator( '#fx-positive' ) ).toHaveAttribute( 'tabindex', '0' );
+			await expect( page.locator( '#fx-positive' ) ).toHaveClass( /edac-focusable-modified/ );
+			await expect( page.locator( '#fx-div-button' ) ).toHaveAttribute( 'tabindex', '0' );
+			await expect( page.locator( '#fx-div-button' ) ).toHaveClass( /edac-focusable/ );
+			await expect( page.locator( '#fx-anchor-button' ) ).toHaveAttribute( 'tabindex', '0' );
+			// -1 means "focusable from script only" and must be left alone.
+			await expect( page.locator( '#fx-negative' ) ).toHaveAttribute( 'tabindex', '-1' );
+		} );
+	} );
+} );
