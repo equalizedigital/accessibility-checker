@@ -8,6 +8,7 @@
 const { test, expect } = require( '@playwright/test' );
 const { SETTINGS_PAGE } = require( './helpers' );
 const {
+	rest,
 	getFixes,
 	updateFix,
 	restoreFix,
@@ -193,6 +194,24 @@ test.describe( 'the fixes REST routes', () => {
 		await withFix( page, 'skip_link', { edac_fix_add_skip_link_target_id: '<b>main</b>\n' }, async () => {
 			expect( ( await getFixes( page ) ).skip_link.fields.edac_fix_add_skip_link_target_id ).toBe( 'main' );
 		} );
+	} );
+
+	test( 'an unknown fix is a 404 and changes nothing', async ( { page } ) => {
+		const res = await updateFix( page, 'not_a_fix', { edac_fix_add_skip_link: 1 } );
+		expect( res.status ).toBe( 404 );
+		expect( res.body.code ).toBe( 'edac_fix_not_found' );
+	} );
+
+	test( 'a setting that does not belong to the fix is ignored, so no other option can be written', async ( { page } ) => {
+		const before = await rest( page, 'GET', '/wp/v2/settings' );
+		const res = await updateFix( page, 'skip_link', { blogdescription: 'pwned by e2e' } );
+
+		// The response must still be clean JSON (no PHP notice in front of it).
+		expect( res.status ).toBe( 200 );
+		expect( res.body?.success ).toBe( true );
+
+		const after = await rest( page, 'GET', '/wp/v2/settings' );
+		expect( after.body.description ).toBe( before.body.description );
 	} );
 } );
 
