@@ -125,6 +125,38 @@ test.describe( 'dismissing an issue over REST', () => {
 		expect( res.body.code ).toBe( 'rest_missing_callback_param' );
 	} );
 
+	test( 'markup in a comment is stripped to the allowed tags and stored escaped', async ( { page } ) => {
+		const row = await rowFor( page, post.id, 'empty_button' );
+		const res = await dismissIssue( page, row.id, {
+			action: 'dismiss',
+			reason: 'accessible',
+			comment: 'Tom & Jerry <strong>ok</strong><script>alert(1)</script><img src=x onerror=alert(2)>',
+		} );
+
+		expect( res.status ).toBe( 200 );
+		const comment = res.body.ignre_comment;
+		expect( comment ).not.toMatch( /<script|<img|onerror/i );
+		expect( comment ).toContain( 'Tom &amp; Jerry' );
+		expect( comment ).toContain( '&lt;strong&gt;ok&lt;/strong&gt;' );
+	} );
+
+	test( 'the meta box shows the saved comment as plain text, not markup', async ( { page } ) => {
+		const row = await rowFor( page, post.id, 'empty_button' );
+		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'accessible', comment: 'Tom & Jerry <em>said</em> so' } ) ).status ).toBe( 200 );
+
+		const nonce = await ajaxNonce( page );
+		const details = await metaBoxAjax( page, 'edac_details_ajax', post.id, nonce );
+		expect( details.success ).toBe( true );
+
+		// Parse the panel the way the browser would and read the textarea's value.
+		const value = await page.evaluate( ( { html, id } ) => {
+			const doc = new DOMParser().parseFromString( html, 'text/html' );
+			return doc.querySelector( `#edac-details-rule-records-record-ignore-comment-${ id }` )?.value ?? null;
+		}, { html: details.html, id: row.id } );
+
+		expect( value ).toBe( 'Tom & Jerry <em>said</em> so' );
+	} );
+
 	test( 'issue id 0 is refused', async ( { page } ) => {
 		const res = await dismissIssue( page, 0, { action: 'dismiss' } );
 		expect( [ 401, 403 ] ).toContain( res.status );
