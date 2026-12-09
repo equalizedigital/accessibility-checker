@@ -178,6 +178,14 @@ test.describe( 'dismissing an issue over REST', () => {
 		expect( counts.dismissed ).toBe( '1 Dismissed Issue' );
 	} );
 
+	test( 'dismissing across every page (largeBatch) needs a capability the free plugin does not grant', async ( { page } ) => {
+		const row = await rowFor( page, post.id, 'empty_button' );
+		const res = await dismissIssue( page, row.id, { action: 'dismiss', largeBatch: true } );
+
+		expect( res.status ).toBe( 403 );
+		expect( String( ( await rowFor( page, post.id, 'empty_button' ) ).ignre ) ).toBe( '0' );
+	} );
+
 	test( 'issue id 0 is refused', async ( { page } ) => {
 		const res = await dismissIssue( page, 0, { action: 'dismiss' } );
 		expect( [ 401, 403 ] ).toContain( res.status );
