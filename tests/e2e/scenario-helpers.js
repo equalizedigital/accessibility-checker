@@ -25,6 +25,7 @@
  * Nothing here depends on Playground: the same calls work against wp-env or any other
  * WordPress the suite is pointed at.
  */
+const { expect } = require( '@playwright/test' );
 const { BASE_URL, AUTO_LOGIN_OPT_OUT_COOKIE } = require( './helpers' );
 
 const API = '/wp-json/accessibility-checker/v1';
@@ -405,6 +406,45 @@ async function loginAs( browser, user ) {
 	return { context, page };
 }
 
+/**
+ * Read the current value of every field the fixes REST route knows about.
+ *
+ * @param {Object} page Playwright page logged in as an administrator.
+ * @return {Promise<Object>} `{ [fixSlug]: { fields: { [option]: value } } }`.
+ */
+async function getFixes( page ) {
+	const { status, body } = await rest( page, 'GET', `${ API }/fixes` );
+	expect( status ).toBe( 200 );
+	return body;
+}
+
+/**
+ * Set fix options through the route the highlighter's fix modal uses.
+ *
+ * @param {Object} page     Playwright page logged in as an administrator.
+ * @param {string} fixSlug  Fix slug.
+ * @param {Object} settings `{ [option]: value }`.
+ * @return {Promise<{status: number, body: *}>} Response.
+ */
+async function updateFix( page, fixSlug, settings ) {
+	return rest( page, 'POST', `${ API }/fixes/update`, { [ fixSlug ]: settings } );
+}
+
+/**
+ * Put fix options back the way getFixes() found them.
+ *
+ * @param {Object} page     Playwright page.
+ * @param {Object} snapshot Result of getFixes().
+ * @param {string} fixSlug  Fix slug.
+ */
+async function restoreFix( page, snapshot, fixSlug ) {
+	const fields = snapshot?.[ fixSlug ]?.fields;
+	if ( ! fields ) {
+		return;
+	}
+	await updateFix( page, fixSlug, fields );
+}
+
 module.exports = {
 	API,
 	TEST_USER_PASSWORD,
@@ -426,4 +466,7 @@ module.exports = {
 	deleteUser,
 	loggedOutContext,
 	loginAs,
+	getFixes,
+	updateFix,
+	restoreFix,
 };
