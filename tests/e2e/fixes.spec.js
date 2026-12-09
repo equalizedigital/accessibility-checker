@@ -15,6 +15,21 @@ const {
 
 const FIXES_PAGE = `${ SETTINGS_PAGE }&tab=fixes`;
 
+/**
+ * Put every fix back the way a getFixes() snapshot found it.
+ *
+ * Needed after a save from the Fixes tab: options.php writes every field on the tab,
+ * not just the one the test changed (see "turning the skip link off and on again" below).
+ *
+ * @param {Object} page     Playwright page.
+ * @param {Object} snapshot Result of getFixes().
+ */
+async function restoreAllFixes( page, snapshot ) {
+	for ( const fixSlug of Object.keys( snapshot || {} ) ) {
+		await restoreFix( page, snapshot, fixSlug );
+	}
+}
+
 test.describe( 'the Fixes tab', () => {
 	test( 'lists the free fixes as usable and the Pro fixes as locked', async ( { page } ) => {
 		await page.goto( FIXES_PAGE, { waitUntil: 'load' } );
@@ -82,6 +97,32 @@ test.describe( 'the Fixes tab', () => {
 			expect( ( await getFixes( page ) ).skip_link.fields.edac_fix_add_skip_link ).toBe( snapshot.skip_link.fields.edac_fix_add_skip_link );
 		} finally {
 			await restoreFix( page, snapshot, 'skip_link' );
+		}
+	} );
+
+	test( 'saving a fix from the tab persists it and reminds you to rescan', async ( { page } ) => {
+		const snapshot = await getFixes( page );
+		try {
+			expect( ( await updateFix( page, 'focus_outline', { edac_fix_focus_outline: 0 } ) ).status ).toBe( 200 );
+			await page.goto( FIXES_PAGE, { waitUntil: 'load' } );
+			await page.locator( '#edac_fix_focus_outline' ).check();
+			await Promise.all( [
+				page.waitForURL( /settings-updated=true/ ),
+				page.locator( '#edac-fixes-page #submit' ).click(),
+			] );
+
+			// WordPress's common.js moves notices up under the page heading, outside the
+			// tab's own wrapper, so find it by its text rather than by its container.
+			const rescanNotice = page.locator( '.notice-warning', { hasText: 'please rescan your site' } );
+			await expect( rescanNotice ).toHaveCount( 1 );
+			await expect( page.locator( '#edac_fix_focus_outline' ) ).toBeChecked();
+			expect( Number( ( await getFixes( page ) ).focus_outline.fields.edac_fix_focus_outline ) ).toBe( 1 );
+
+			// The notice is shown once, not on every visit.
+			await page.reload( { waitUntil: 'load' } );
+			await expect( rescanNotice ).toHaveCount( 0 );
+		} finally {
+			await restoreAllFixes( page, snapshot );
 		}
 	} );
 } );
