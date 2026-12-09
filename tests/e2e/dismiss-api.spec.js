@@ -157,6 +157,27 @@ test.describe( 'dismissing an issue over REST', () => {
 		expect( value ).toBe( 'Tom & Jerry <em>said</em> so' );
 	} );
 
+	test( 'the meta box Details panel shows the dismissed count next to the open count', async ( { page } ) => {
+		const row = await rowFor( page, post.id, 'empty_button' );
+		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'accessible' } ) ).status ).toBe( 200 );
+
+		const nonce = await ajaxNonce( page );
+		const { html } = await metaBoxAjax( page, 'edac_details_ajax', post.id, nonce );
+
+		const counts = await page.evaluate( ( markup ) => {
+			const doc = new DOMParser().parseFromString( markup, 'text/html' );
+			const heading = doc.querySelector( '#edac-details-rule-heading-empty_button' );
+			const rule = heading?.closest( '.edac-details-rule' );
+			return {
+				open: rule?.querySelector( '.edac-details-rule-count' )?.textContent.replace( /\D/g, '' ),
+				dismissed: rule?.querySelector( '.edac-details-rule-count-ignore' )?.textContent.trim(),
+			};
+		}, html );
+
+		expect( counts.open ).toBe( '0' );
+		expect( counts.dismissed ).toBe( '1 Dismissed Issue' );
+	} );
+
 	test( 'issue id 0 is refused', async ( { page } ) => {
 		const res = await dismissIssue( page, 0, { action: 'dismiss' } );
 		expect( [ 401, 403 ] ).toContain( res.status );
