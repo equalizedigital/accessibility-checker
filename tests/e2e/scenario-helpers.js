@@ -288,6 +288,49 @@ async function dismissIssue( page, issueId, body ) {
 	return rest( page, 'POST', `${ API }/dismiss-issue/${ issueId }`, body );
 }
 
+/**
+ * Get the `ajax-nonce` the meta box's admin-ajax calls send.
+ *
+ * `edac_script_vars` is printed on every admin screen except the site editor, so the
+ * dashboard is enough, for any role that can reach it. Note that this navigates the
+ * page to the dashboard.
+ *
+ * @param {Object} page Playwright page.
+ * @return {Promise<string>} Nonce.
+ */
+async function ajaxNonce( page ) {
+	await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+	const nonce = await page.evaluate( () => window.edac_script_vars?.nonce ?? null );
+	if ( ! nonce ) {
+		throw new Error( 'edac_script_vars.nonce is not printed on the dashboard for this user.' );
+	}
+	return nonce;
+}
+
+/**
+ * Call one of the meta box's admin-ajax actions and decode its double-encoded payload.
+ *
+ * These handlers `wp_send_json_success( wp_json_encode( $html ) )`, so `data` is a JSON
+ * string holding either the HTML or `{ content }`.
+ *
+ * @param {Object} page   Playwright page.
+ * @param {string} action Action name.
+ * @param {number} postId Post id.
+ * @param {string} nonce  Nonce from ajaxNonce().
+ * @return {Promise<{success: boolean, html: string, raw: *}>} Decoded response.
+ */
+async function metaBoxAjax( page, action, postId, nonce ) {
+	const res = await page.request.get(
+		`/wp-admin/admin-ajax.php?action=${ action }&post_id=${ postId }&nonce=${ nonce }`
+	);
+	const raw = await res.json();
+	if ( ! raw.success ) {
+		return { success: false, html: '', raw };
+	}
+	const decoded = JSON.parse( raw.data );
+	return { success: true, html: 'string' === typeof decoded ? decoded : decoded.content, raw };
+}
+
 module.exports = {
 	API,
 	uid,
@@ -302,4 +345,6 @@ module.exports = {
 	issueRows,
 	rowFor,
 	dismissIssue,
+	ajaxNonce,
+	metaBoxAjax,
 };

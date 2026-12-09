@@ -15,8 +15,11 @@ const {
 	deletePost,
 	seededFixture,
 	seedScan,
+	sidebarData,
 	rowFor,
 	dismissIssue,
+	ajaxNonce,
+	metaBoxAjax,
 } = require( './scenario-helpers' );
 
 const ADMIN_USER = process.env.E2E_ADMIN_USER || 'admin';
@@ -57,5 +60,22 @@ test.describe( 'dismissing an issue over REST', () => {
 		expect( String( stored.ignre ) ).toBe( '1' );
 		expect( stored.ignre_reason ).toBe( 'accessible' );
 		expect( stored.ignre_user_name ).toBe( ADMIN_USER );
+	} );
+
+	test( 'a dismissed issue moves from the problem count to the dismissed count', async ( { page } ) => {
+		const before = ( await sidebarData( page, post.id ) ).body.data.summary;
+		const row = await rowFor( page, post.id, 'empty_button' );
+
+		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'false_positive' } ) ).status ).toBe( 200 );
+		// The summary is regenerated when the panel asks for it, as the meta box does after a dismissal.
+		const nonce = await ajaxNonce( page );
+		await metaBoxAjax( page, 'edac_summary_ajax', post.id, nonce );
+
+		const after = ( await sidebarData( page, post.id ) ).body.data.summary;
+		expect( after.errors ).toBe( before.errors - 1 );
+		expect( after.ignored ).toBe( before.ignored + 1 );
+		expect( after.warnings ).toBe( before.warnings );
+		// The fixture's only empty_button issue is now dismissed, so that rule passes.
+		expect( after.passed_tests ).toBeGreaterThan( before.passed_tests );
 	} );
 } );
