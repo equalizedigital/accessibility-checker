@@ -336,4 +336,27 @@ test.describe( 'fixes on the front end', () => {
 			await expect( page.locator( '#fx-labelled' ) ).toHaveClass( /edac-removed-title/ );
 		} );
 	} );
+
+	test( 'the focus outline fix prints its style only when on', async ( { page } ) => {
+		await withFix( page, 'focus_outline', { edac_fix_focus_outline: 1 }, async () => {
+			await page.goto( post.link, { waitUntil: 'domcontentloaded' } );
+			await expect( page.locator( 'style#edac-fix-focus-outline' ) ).toHaveCount( 1 );
+		} );
+		await withFix( page, 'focus_outline', { edac_fix_focus_outline: 0 }, async () => {
+			await page.goto( post.link, { waitUntil: 'domcontentloaded' } );
+			await expect( page.locator( 'style#edac-fix-focus-outline' ) ).toHaveCount( 0 );
+		} );
+	} );
+
+	test( 'the lang and dir fix tells the page the site language and direction', async ( { page } ) => {
+		await withFix( page, 'lang_and_dir', { edac_fix_add_lang_and_dir: 1 }, async () => {
+			const data = await frontendFixesData( page, post.link );
+			const siteLanguage = ( await rest( page, 'GET', '/wp/v2/settings' ) ).body.language || 'en_US';
+
+			expect( data.lang_and_dir.enabled ).toBe( true );
+			expect( data.lang_and_dir.lang ).toBe( siteLanguage.replace( '_', '-' ) );
+			expect( data.lang_and_dir.dir ).toBe( 'ltr' );
+			await expect( page.locator( 'html' ) ).toHaveAttribute( 'lang', data.lang_and_dir.lang );
+		} );
+	} );
 } );
