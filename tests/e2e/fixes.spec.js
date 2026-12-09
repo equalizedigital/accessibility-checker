@@ -125,5 +125,26 @@ test.describe( 'the Fixes tab', () => {
 			await restoreAllFixes( page, snapshot );
 		}
 	} );
+
+	test( 'turning the skip link off and on again keeps its configured target', async ( { page } ) => {
+		const snapshot = await getFixes( page );
+		try {
+			expect( ( await updateFix( page, 'skip_link', { edac_fix_add_skip_link: 1, edac_fix_add_skip_link_target_id: 'main' } ) ).status ).toBe( 200 );
+			await page.goto( FIXES_PAGE, { waitUntil: 'load' } );
+			await page.locator( '#edac_fix_add_skip_link' ).uncheck();
+			await Promise.all( [ page.waitForURL( /settings-updated=true/ ), page.locator( '#edac-fixes-page #submit' ).click() ] );
+			expect( Number( ( await getFixes( page ) ).skip_link.fields.edac_fix_add_skip_link ) ).toBe( 0 );
+
+			// Probable bug. Unchecking the skip link disables its target fields
+			// (src/admin/fixes-page/conditional-disable-settings.js), disabled fields are not
+			// submitted, and options.php saves an option it registered but did not receive
+			// as null, so the target ID the site owner typed in is wiped. Turning the skip
+			// link back on later means rediscovering the theme's main-content ID.
+			test.fail( true, 'Probable bug: saving with the skip link off wipes its target' );
+			expect( ( await getFixes( page ) ).skip_link.fields.edac_fix_add_skip_link_target_id ).toBe( 'main' );
+		} finally {
+			await restoreAllFixes( page, snapshot );
+		}
+	} );
 } );
 
