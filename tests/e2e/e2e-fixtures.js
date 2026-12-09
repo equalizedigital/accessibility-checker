@@ -19,6 +19,8 @@
  * mid-way still leaves identifiable content behind for the next run to clean.
  */
 
+const { expect } = require( '@playwright/test' );
+
 const E2E_NS = '/wp-json/edac-e2e/v1';
 const PLUGIN_NS = '/wp-json/accessibility-checker/v1';
 const SETTINGS_PATH = '/wp-admin/admin.php?page=accessibility_checker_settings';
@@ -54,6 +56,29 @@ async function restNonce( page ) {
 }
 
 /**
+ * Send one REST request as the page's user, from the browser's request context so it
+ * works from any page, including the blank one `browser.newPage()` opens.
+ *
+ * @param {Object} page   Playwright page.
+ * @param {string} url    Full `/wp-json/...` path.
+ * @param {string} method HTTP method.
+ * @param {Object} [body] JSON body.
+ * @return {Promise<{status: number, ok: boolean, body: Object}>} Response.
+ */
+async function request( page, url, method, body ) {
+	const nonce = await restNonce( page );
+	const res = await page.request.fetch( url, { method, headers: { 'X-WP-Nonce': nonce }, data: body } );
+	const text = await res.text();
+	let json;
+	try {
+		json = JSON.parse( text );
+	} catch ( error ) {
+		json = { raw: text };
+	}
+	return { status: res.status(), ok: res.ok(), body: json };
+}
+
+/**
  * Call one of the test-only REST routes from inside the logged-in page.
  *
  * @param {Object} page             Playwright page.
@@ -64,32 +89,7 @@ async function restNonce( page ) {
  * @return {Promise<Object>} Parsed response body.
  */
 async function api( page, route, { method = 'GET', body } = {} ) {
-	const nonce = await restNonce( page );
-
-	return page.evaluate(
-		async ( args ) => {
-			const init = {
-				method: args.method,
-				headers: { 'X-WP-Nonce': args.nonce },
-				credentials: 'same-origin',
-			};
-			if ( args.body !== undefined ) {
-				init.headers[ 'Content-Type' ] = 'application/json';
-				init.body = JSON.stringify( args.body );
-			}
-
-			const res = await fetch( args.url, init );
-			const text = await res.text();
-			let json = null;
-			try {
-				json = JSON.parse( text );
-			} catch ( error ) {
-				json = { raw: text };
-			}
-			return { status: res.status, ok: res.ok, body: json };
-		},
-		{ url: E2E_NS + route, method, body, nonce }
-	);
+	return request( page, E2E_NS + route, method, body );
 }
 
 /**
@@ -103,32 +103,7 @@ async function api( page, route, { method = 'GET', body } = {} ) {
  * @return {Promise<Object>} Parsed response body.
  */
 async function pluginApi( page, route, { method = 'GET', body } = {} ) {
-	const nonce = await restNonce( page );
-
-	return page.evaluate(
-		async ( args ) => {
-			const init = {
-				method: args.method,
-				headers: { 'X-WP-Nonce': args.nonce },
-				credentials: 'same-origin',
-			};
-			if ( args.body !== undefined ) {
-				init.headers[ 'Content-Type' ] = 'application/json';
-				init.body = JSON.stringify( args.body );
-			}
-
-			const res = await fetch( args.url, init );
-			const text = await res.text();
-			let json = null;
-			try {
-				json = JSON.parse( text );
-			} catch ( error ) {
-				json = { raw: text };
-			}
-			return { status: res.status, ok: res.ok, body: json };
-		},
-		{ url: PLUGIN_NS + route, method, body, nonce }
-	);
+	return request( page, PLUGIN_NS + route, method, body );
 }
 
 /**
@@ -255,26 +230,14 @@ async function withUserMeta( page, values, callback ) {
  * @return {Promise<{id: number, link: string}>} Created post.
  */
 async function createPost( page, { title, content, type = 'pages', status = 'publish', password, author } ) {
-	const nonce = await restNonce( page );
+	const payload = { title, content, status, ...( password && { password } ), ...( author && { author } ) };
+	const { body } = await request( page, `/wp-json/wp/v2/${ type }`, 'POST', payload );
 
-	const created = await page.evaluate(
-		async ( args ) => {
-			const res = await fetch( `/wp-json/wp/v2/${ args.type }`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': args.nonce },
-				body: JSON.stringify( { title: args.title, content: args.content, status: args.status, ...( args.password && { password: args.password } ), ...( args.author && { author: args.author } ) } ),
-			} );
-			const json = await res.json();
-			return { id: json.id, link: json.link, type: args.type, code: json.code || null, message: json.message || null };
-		},
-		{ type, title, content, status, password, author, nonce }
-	);
-
-	if ( ! created.id ) {
-		throw new Error( `Could not create ${ type }: ${ created.code } ${ created.message || '' }` );
+	if ( ! body.id ) {
+		throw new Error( `Could not create ${ type }: ${ body.code } ${ body.message || '' }` );
 	}
 
-	return created;
+	return { id: body.id, link: body.link, type };
 }
 
 /**
@@ -291,17 +254,7 @@ async function deletePost( page, post, type = 'pages' ) {
 		return;
 	}
 	await resetPost( page, id );
-
-	const nonce = await restNonce( page );
-	await page.evaluate(
-		async ( args ) => {
-			await fetch( `/wp-json/wp/v2/${ args.type }/${ args.id }?force=true`, {
-				method: 'DELETE',
-				headers: { 'X-WP-Nonce': args.nonce },
-			} );
-		},
-		{ id, type, nonce }
-	);
+	await request( page, `/wp-json/wp/v2/${ type }/${ id }?force=true`, 'DELETE' );
 }
 
 /**
