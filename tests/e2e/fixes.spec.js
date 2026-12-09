@@ -8,6 +8,7 @@
 const { test, expect } = require( '@playwright/test' );
 const { SETTINGS_PAGE } = require( './helpers' );
 const {
+	API,
 	rest,
 	getFixes,
 	updateFix,
@@ -212,6 +213,26 @@ test.describe( 'the fixes REST routes', () => {
 
 		const after = await rest( page, 'GET', '/wp/v2/settings' );
 		expect( after.body.description ).toBe( before.body.description );
+	} );
+
+	test( 'fix-fields describes a fix for the fix modal', async ( { page } ) => {
+		const res = await rest( page, 'GET', `${ API }/fix-fields/focus_outline` );
+		expect( res.status ).toBe( 200 );
+		expect( res.body.fix_slug ).toBe( 'focus_outline' );
+		expect( res.body.fix_name ).not.toBe( '' );
+		expect( res.body.fields.edac_fix_focus_outline.type ).toBe( 'checkbox' );
+	} );
+
+	test( 'fix-fields for an unknown fix is a 404', async ( { page } ) => {
+		const res = await rest( page, 'GET', `${ API }/fix-fields/not_a_fix` );
+		expect( res.status ).toBe( 404 );
+	} );
+
+	test( 'fix-fields reports a fix whose option is named after it as enabled', async ( { page } ) => {
+		await withFix( page, 'focus_outline', { edac_fix_focus_outline: 1 }, async () => {
+			const res = await rest( page, 'GET', `${ API }/fix-fields/focus_outline` );
+			expect( res.body.enabled ).toBe( true );
+		} );
 	} );
 } );
 
