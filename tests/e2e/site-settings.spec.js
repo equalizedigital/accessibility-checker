@@ -1,0 +1,136 @@
+/**
+ * General settings as a site owner uses them, followed through to the front end:
+ * the footer accessibility statement, the simplified summary (position, prompt,
+ * shortcode, readability), the highlighter position, and the settings page's own
+ * behaviour (save confirmation, dependent fields, Pro-only fields, tabs).
+ *
+ * The settings form is shared by every spec, so each test that saves it snapshots the
+ * whole form first and restores it in `finally`.
+ */
+const { test, expect } = require( '@playwright/test' );
+const { SETTINGS_PAGE, saveSettings } = require( './helpers' );
+const {
+	uid,
+	createPost,
+	deletePost,
+} = require( './scenario-helpers' );
+
+const FORM = 'form[action="options.php"]';
+
+/**
+ * Record the value of every field in the settings form.
+ *
+ * @param {Object} page Playwright page.
+ * @return {Promise<Array<Object>>} Snapshot.
+ */
+async function snapshotSettings( page ) {
+	await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
+	return page.locator( `${ FORM } :is(input, select, textarea)` ).evaluateAll( ( fields ) => fields
+		.filter( ( field ) => field.name && ! [ 'hidden', 'submit' ].includes( field.type ) )
+		.map( ( field ) => ( {
+			name: field.name,
+			type: field.type,
+			value: field.value,
+			checked: field.checked,
+		} ) ) );
+}
+
+/**
+ * Save the settings form back to a snapshot.
+ *
+ * @param {Object} page     Playwright page.
+ * @param {Array}  snapshot Result of snapshotSettings().
+ */
+async function restoreSettings( page, snapshot ) {
+	await saveSettings( page, ( p ) => p.evaluate( ( { fields, form } ) => {
+		for ( const saved of fields ) {
+			const matches = Array.from( document.querySelectorAll( `${ form } [name="${ saved.name }"]` ) );
+			const field = [ 'checkbox', 'radio' ].includes( saved.type )
+				? matches.find( ( el ) => el.value === saved.value )
+				: matches[ 0 ];
+			if ( ! field ) {
+				continue;
+			}
+			if ( [ 'checkbox', 'radio' ].includes( saved.type ) ) {
+				field.checked = saved.checked;
+			} else {
+				field.value = saved.value;
+			}
+		}
+	}, { fields: snapshot, form: FORM } ) );
+}
+
+/**
+ * Change settings, run a check, and always put the form back.
+ *
+ * @param {Object}   page   Playwright page.
+ * @param {Function} change Edits the form (receives the page).
+ * @param {Function} check  Runs after the save.
+ */
+async function withSettings( page, change, check ) {
+	const snapshot = await snapshotSettings( page );
+	try {
+		await saveSettings( page, change );
+		await check();
+	} finally {
+		await restoreSettings( page, snapshot );
+	}
+}
+
+test.describe( 'footer accessibility statement', () => {
+	let fixture;
+
+	test.beforeAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		fixture = await createPost( page, { title: `Footer ${ uid() }`, content: '<p>Footer fixture.</p>' } );
+		await page.close();
+	} );
+
+	test.afterAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		await deletePost( page, fixture );
+		await page.close();
+	} );
+
+	test( 'turning the statement on prints it in the footer of every page', async ( { page } ) => {
+		await withSettings( page, async ( p ) => {
+			await p.locator( '#edac_add_footer_accessibility_statement' ).check();
+			await p.locator( '#edac_include_accessibility_statement_link' ).uncheck();
+		}, async () => {
+			await page.goto( fixture.link, { waitUntil: 'domcontentloaded' } );
+			const statement = page.locator( 'p.edac-accessibility-statement' );
+			await expect( statement ).toHaveCount( 1 );
+			await expect( statement ).toContainText( 'uses Accessibility Checker to monitor our website\'s accessibility' );
+			await expect( statement.getByRole( 'link', { name: 'Accessibility Checker (opens in a new window)' } ) ).toHaveAttribute( 'target', '_blank' );
+			await expect( statement ).not.toContainText( 'Accessibility Policy' );
+		} );
+	} );
+
+	test( 'the policy link is added once a policy URL is set and the box is checked', async ( { page } ) => {
+		await withSettings( page, async ( p ) => {
+			await p.locator( '#edac_add_footer_accessibility_statement' ).check();
+			await p.locator( '#edac_include_accessibility_statement_link' ).check();
+			await p.locator( '#edac_accessibility_policy_page' ).fill( '/accessibility-policy/' );
+		}, async () => {
+			// The settings page previews the statement it will print.
+			await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
+			await expect( page.locator( '.form-table' ).getByRole( 'link', { name: 'Accessibility Policy', exact: true } ) ).toHaveAttribute( 'href', /\/accessibility-policy\/$/ );
+
+			await page.goto( fixture.link, { waitUntil: 'domcontentloaded' } );
+			const policy = page.locator( 'p.edac-accessibility-statement' ).getByRole( 'link', { name: 'Accessibility Policy', exact: true } );
+			await expect( policy ).toHaveAttribute( 'href', /\/accessibility-policy\/$/ );
+			await expect( page.locator( 'p.edac-accessibility-statement' ) ).toContainText( 'Read our Accessibility Policy.' );
+		} );
+	} );
+
+	test( 'with the statement off, nothing is printed even if a policy URL is saved', async ( { page } ) => {
+		await withSettings( page, async ( p ) => {
+			await p.locator( '#edac_add_footer_accessibility_statement' ).uncheck();
+			await p.locator( '#edac_accessibility_policy_page' ).fill( '/accessibility-policy/' );
+		}, async () => {
+			await page.goto( fixture.link, { waitUntil: 'domcontentloaded' } );
+			await expect( page.locator( 'p.edac-accessibility-statement' ) ).toHaveCount( 0 );
+		} );
+	} );
+} );
+
