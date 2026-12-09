@@ -288,3 +288,24 @@ test.describe( 'rejected scan results', () => {
 	} );
 } );
 
+test.describe( 'a post with no stored results', () => {
+	test( 'a post that was never scanned reports zeroed defaults', async ( { page } ) => {
+		const fresh = await createPost( page, { title: `Never scanned ${ uid() }`, content: '<p>Hello.</p>' } );
+		try {
+			const { status, body } = await sidebarData( page, fresh.id );
+			expect( status ).toBe( 200 );
+			expect( body.data.summary ).toMatchObject( {
+				passed_tests: 0,
+				errors: 0,
+				contrast_errors: 0,
+				warnings: 0,
+				ignored: 0,
+			} );
+			expect( issueRows( body.data ) ).toHaveLength( 0 );
+			expect( body.data.readability.simplified_summary ).toBe( '' );
+		} finally {
+			await deletePost( page, fresh );
+		}
+	} );
+} );
+
