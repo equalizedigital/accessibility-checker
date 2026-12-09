@@ -16,6 +16,7 @@ const {
 	seededFixture,
 	seedScan,
 	sidebarData,
+	issueRows,
 } = require( './scenario-helpers' );
 
 /**
@@ -100,6 +101,29 @@ test.describe( 'stored scan results', () => {
 		const passedSlugs = data.details.passed.map( ( rule ) => rule.slug );
 		expect( passedSlugs ).not.toContain( 'empty_button' );
 		expect( passedSlugs ).not.toContain( 'text_justified' );
+	} );
+
+	test( 'the PHP rule type wins over the impact the scanner reported', async () => {
+		const rows = issueRows( data );
+		// Seeded as impact "minor", stored as the rule's type.
+		expect( rows.find( ( row ) => 'empty_button' === row.rule ).ruletype ).toBe( 'error' );
+		// Seeded as impact "critical", stored as the rule's type.
+		expect( rows.find( ( row ) => 'text_justified' === row.rule ).ruletype ).toBe( 'warning' );
+	} );
+
+	test( 'each rule with issues carries its WCAG criterion and link', async () => {
+		const button = data.details.errors.find( ( rule ) => 'empty_button' === rule.slug );
+		expect( button.wcag ).toBe( '4.1.2' );
+		expect( button.wcag_title ).toBe( 'Name, Role, Value' );
+		expect( button.wcag_url ).toMatch( /^https:\/\/www\.w3\.org\/TR\/WCAG2\d\/#name-role-value$/ );
+	} );
+
+	test( 'each stored row keeps the selector and the offending markup', async () => {
+		const row = issueRows( data ).find( ( item ) => 'empty_button' === item.rule );
+		expect( row.selector ).toBe( `#${ fixture.ids.button }` );
+		expect( row.object ).toContain( fixture.ids.button );
+		expect( String( row.ignre ) ).toBe( '0' );
+		expect( Number( row.id ) ).toBeGreaterThan( 0 );
 	} );
 } );
 
