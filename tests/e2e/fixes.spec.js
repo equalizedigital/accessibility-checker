@@ -316,4 +316,24 @@ test.describe( 'fixes on the front end', () => {
 			await expect( page.locator( '#fx-negative' ) ).toHaveAttribute( 'tabindex', '-1' );
 		} );
 	} );
+
+	test( 'the title fix moves titles into accessible names and drops redundant ones', async ( { page } ) => {
+		const fix = 'remove_title_if_preferred_accessible_name';
+		await withFix( page, fix, { [ `edac_fix_${ fix }` ]: 1 }, async () => {
+			await frontendFixesData( page, post.link );
+
+			// Image with an empty alt: the title becomes the alt.
+			await expect( page.locator( '#fx-img' ) ).toHaveAttribute( 'alt', 'Company logo' );
+			await expect( page.locator( '#fx-img' ) ).not.toHaveAttribute( 'title' );
+			// Link with no text: the title becomes its aria-label.
+			await expect( page.locator( '#fx-icon-link' ) ).toHaveAttribute( 'aria-label', 'Home' );
+			await expect( page.locator( '#fx-icon-link' ) ).not.toHaveAttribute( 'title' );
+			// Link with text: the title is just dropped.
+			await expect( page.locator( '#fx-text-link' ) ).not.toHaveAttribute( 'title' );
+			await expect( page.locator( '#fx-text-link' ) ).not.toHaveAttribute( 'aria-label' );
+			// Already labelled: the existing label wins.
+			await expect( page.locator( '#fx-labelled' ) ).toHaveAttribute( 'aria-label', 'Close dialog' );
+			await expect( page.locator( '#fx-labelled' ) ).toHaveClass( /edac-removed-title/ );
+		} );
+	} );
 } );
