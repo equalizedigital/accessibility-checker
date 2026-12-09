@@ -1,6 +1,6 @@
 <?php
 /**
- * Scheduled cleanup of orphaned issues.
+ * Scheduled cleanup of orphaned issues and leftover meta on trashed posts.
  *
  * @package Accessibility_Checker
  */
@@ -171,13 +171,63 @@ class Orphaned_Issues_Cleanup {
 	}
 
 	/**
-	 * Cleanup orphaned issues (batch process).
+	 * Get IDs of trashed posts that still have Accessibility Checker post meta.
+	 *
+	 * Trashing a post normally purges its scan data straight away, but posts
+	 * trashed before that behaviour existed, or by a path that skipped it,
+	 * can keep their `_edac*` meta indefinitely.
+	 *
+	 * @since 1.54.0
+	 *
+	 * @return int[] Array of trashed post IDs that still have plugin meta.
+	 */
+	public function get_trashed_post_ids_with_meta(): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Batched cleanup query, caching not required.
+		$post_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT p.ID
+				FROM {$wpdb->posts} AS p
+				INNER JOIN {$wpdb->postmeta} AS pm ON pm.post_id = p.ID
+				WHERE p.post_status = %s
+				AND pm.meta_key LIKE %s
+				LIMIT %d",
+				'trash',
+				$wpdb->esc_like( '_edac' ) . '%',
+				$this->get_batch_size()
+			)
+		);
+
+		return array_map( 'intval', $post_ids );
+	}
+
+	/**
+	 * Remove leftover plugin data from trashed posts (batch process).
+	 *
+	 * @since 1.54.0
+	 *
+	 * @return int[] Array of cleaned trashed post IDs.
+	 */
+	public function run_trashed_posts_cleanup(): array {
+		$trashed = $this->get_trashed_post_ids_with_meta();
+		foreach ( $trashed as $post_id ) {
+			Purge_Post_Data::delete_post( $post_id );
+		}
+		return $trashed;
+	}
+
+	/**
+	 * Cleanup orphaned issues and trashed post meta (batch process).
 	 *
 	 * @since 1.29.0
+	 * @modified 1.54.0 Also cleans leftover meta from trashed posts.
 	 *
 	 * @return int[] Array of deleted orphaned post IDs.
 	 */
 	public function run_cleanup(): array {
+		$this->run_trashed_posts_cleanup();
+
 		$orphaned = $this->get_orphaned_post_ids();
 		if ( empty( $orphaned ) ) {
 			return [];
