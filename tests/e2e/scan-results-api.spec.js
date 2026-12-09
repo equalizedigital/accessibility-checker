@@ -9,7 +9,9 @@
  */
 const { test, expect } = require( '@playwright/test' );
 const {
+	API,
 	uid,
+	rest,
 	createPost,
 	deletePost,
 	violation,
@@ -226,6 +228,46 @@ test.describe( 'rescanning a post', () => {
 		expect( body.data.summary.errors ).toBe( 0 );
 		expect( body.data.summary.warnings ).toBe( 0 );
 		expect( body.data.summary.passed_tests ).toBe( 100 );
+	} );
+} );
+
+test.describe( 'rejected scan results', () => {
+	let post;
+	let fixture;
+
+	test.beforeAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		( { post, fixture } = await seededPage( page ) );
+		await page.close();
+	} );
+
+	test.afterAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		await deletePost( page, post );
+		await page.close();
+	} );
+
+	test( 'a scan that did not complete leaves the stored results alone', async ( { page } ) => {
+		const before = issueRows( ( await sidebarData( page, post.id ) ).body.data );
+
+		const res = await seedScan( page, post.id, [], { isFailure: true } );
+		expect( res.status ).toBe( 422 );
+		expect( res.body.success ).toBe( false );
+
+		const after = issueRows( ( await sidebarData( page, post.id ) ).body.data );
+		expect( after.map( ( row ) => row.id ).sort() ).toEqual( before.map( ( row ) => row.id ).sort() );
+	} );
+
+	test( 'a request with no violations field is rejected', async ( { page } ) => {
+		const res = await rest( page, 'POST', `${ API }/post-scan-results/${ post.id }`, { densityMetrics: {} } );
+		expect( res.status ).toBe( 400 );
+		expect( issueRows( ( await sidebarData( page, post.id ) ).body.data ) ).toHaveLength( fixture.violations.length );
+	} );
+
+	test( 'a request without a REST nonce is refused', async ( { page } ) => {
+		const res = await rest( page, 'POST', `${ API }/post-scan-results/${ post.id }`, { violations: [] }, { nonce: '' } );
+		expect( res.status ).toBe( 401 );
+		expect( issueRows( ( await sidebarData( page, post.id ) ).body.data ) ).toHaveLength( fixture.violations.length );
 	} );
 } );
 
