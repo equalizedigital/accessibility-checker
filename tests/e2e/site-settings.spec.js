@@ -306,5 +306,41 @@ test.describe( 'simplified summary on the front end', () => {
 			await deletePost( page, draft );
 		}
 	} );
+
+	test( 'a password-protected page keeps its summary hidden until the password is entered', async ( { page } ) => {
+		const locked = await createPost( page, { title: `Locked ${ uid() }`, content: '<p>Members only.</p>', password: 'letmein' } );
+		try {
+			expect( ( await rest( page, 'POST', `${ API }/simplified-summary/${ locked.id }`, { summary: 'Hidden summary text.' } ) ).status ).toBe( 200 );
+			await withSettings( page, async ( p ) => {
+				await p.locator( promptRadio( 'always' ) ).check();
+				await p.locator( positionRadio( 'after' ) ).check();
+			}, async () => {
+				await page.goto( locked.link, { waitUntil: 'domcontentloaded' } );
+				await expect( page.locator( 'form.post-password-form' ) ).toBeVisible();
+				await expect( page.locator( 'body' ) ).not.toContainText( 'Hidden summary text.' );
+			} );
+		} finally {
+			await deletePost( page, locked );
+		}
+	} );
+
+	test( 'markup in a simplified summary is stripped before it is stored', async ( { page } ) => {
+		try {
+			const res = await rest( page, 'POST', `${ API }/simplified-summary/${ post.id }`, {
+				summary: 'Plain words.<script>alert(1)</script> <b>Bold</b>',
+			} );
+			expect( res.status ).toBe( 200 );
+			expect( res.body.simplified_summary ).not.toMatch( /[<>]/ );
+			expect( res.body.simplified_summary ).toContain( 'Plain words.' );
+		} finally {
+			// Put the fixture's summary back for the other tests.
+			await rest( page, 'POST', `${ API }/simplified-summary/${ post.id }`, { summary: SUMMARY } );
+		}
+	} );
+
+	test( 'saving a summary needs a summary field', async ( { page } ) => {
+		const res = await rest( page, 'POST', `${ API }/simplified-summary/${ post.id }`, {} );
+		expect( res.status ).toBe( 400 );
+	} );
 } );
 
