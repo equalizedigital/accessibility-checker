@@ -207,5 +207,25 @@ test.describe( 'rescanning a post', () => {
 		expect( String( after.ignre ) ).toBe( '0' );
 		expect( after.id ).not.toBe( row.id );
 	} );
+
+	test( 'violations for rules the plugin does not know are ignored', async ( { page } ) => {
+		const unknown = violation( 'not_a_real_rule', { selector: '#nope', html: '<div id="nope"></div>' } );
+		const res = await seedScan( page, post.id, [ ...fixture.violations, unknown ] );
+		expect( res.status ).toBe( 200 );
+
+		const rules = issueRows( ( await sidebarData( page, post.id ) ).body.data ).map( ( row ) => row.rule );
+		expect( rules ).not.toContain( 'not_a_real_rule' );
+		expect( rules ).toHaveLength( 4 );
+	} );
+
+	test( 'a scan that finds nothing clears every issue and passes every check', async ( { page } ) => {
+		await seedScan( page, post.id, [] );
+
+		const { body } = await sidebarData( page, post.id );
+		expect( issueRows( body.data ) ).toHaveLength( 0 );
+		expect( body.data.summary.errors ).toBe( 0 );
+		expect( body.data.summary.warnings ).toBe( 0 );
+		expect( body.data.summary.passed_tests ).toBe( 100 );
+	} );
 } );
 
