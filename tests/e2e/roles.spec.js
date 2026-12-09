@@ -36,6 +36,8 @@ const {
 
 const SETTINGS_PAGE = '/wp-admin/admin.php?page=accessibility_checker_settings';
 const WELCOME_PAGE = '/wp-admin/admin.php?page=accessibility_checker';
+const PERMISSIONS_PAGE = `${ SETTINGS_PAGE }&tab=permissions`;
+const HIGHLIGHTER_CAP = 'edac_view_frontend_highlighter';
 
 test.describe( 'roles', () => {
 	const users = {};
@@ -312,6 +314,40 @@ test.describe( 'roles', () => {
 
 			const write = await rest( sessions.editor.page, 'POST', `${ API }/fixes/update`, { skip_link: { edac_fix_add_skip_link: 1 } } );
 			expect( write.status ).toBe( 403 );
+		} );
+	} );
+
+	test.describe( 'the Permissions tab', () => {
+		/**
+		 * Open the Permissions tab and pick a role.
+		 *
+		 * @param {Object} page Playwright page.
+		 * @param {string} role Role slug.
+		 */
+		async function openRole( page, role ) {
+			await page.goto( PERMISSIONS_PAGE, { waitUntil: 'load' } );
+			await page.locator( '#edac-perm-role' ).selectOption( role );
+		}
+
+		test( 'the capabilities a role cannot hold are shown but disabled', async ( { page } ) => {
+			await openRole( page, 'subscriber' );
+
+			// Dismissing needs edit_posts, which subscribers lack; the highlighter has no floor.
+			await expect( page.locator( '#edac-perm-subscriber-edac_dismiss_own_issues' ) ).toBeDisabled();
+			await expect( page.locator( '#edac-perm-subscriber-edac_dismiss_issues' ) ).toBeDisabled();
+			await expect( page.locator( `#edac-perm-subscriber-${ HIGHLIGHTER_CAP }` ) ).toBeEnabled();
+		} );
+
+		// Install defaults (edac_default_capability_role_map()), so this expects a site whose
+		// role map nobody has edited; the other tests here always put back what they found.
+		test( 'the defaults are checked for each role', async ( { page } ) => {
+			await openRole( page, 'author' );
+			await expect( page.locator( '#edac-perm-author-edac_dismiss_own_issues' ) ).toBeChecked();
+			await expect( page.locator( `#edac-perm-author-${ HIGHLIGHTER_CAP }` ) ).toBeChecked();
+			await expect( page.locator( '#edac-perm-author-edac_dismiss_issues' ) ).not.toBeChecked();
+
+			await page.locator( '#edac-perm-role' ).selectOption( 'contributor' );
+			await expect( page.locator( `#edac-perm-contributor-${ HIGHLIGHTER_CAP }` ) ).not.toBeChecked();
 		} );
 	} );
 } );
