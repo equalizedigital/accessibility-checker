@@ -11,7 +11,7 @@ const fs = require( 'fs' );
 const os = require( 'os' );
 const path = require( 'path' );
 const { chromium } = require( '@playwright/test' );
-const { DISPOSABLE_MARKER, BASE_URL } = require( './helpers' );
+const { DISPOSABLE_MARKER, BASE_URL, AUTO_LOGIN_OPT_OUT_COOKIE } = require( './helpers' );
 
 const PORT = process.env.E2E_PORT || 9400;
 const REPO_ROOT = path.resolve( __dirname, '..', '..' );
@@ -183,6 +183,16 @@ module.exports = async () => {
 
 	const browser = await chromium.launch( { channel: 'chrome' } );
 	const page = await browser.newPage();
+	// Opt out of Playground's --login auto-login before reaching the form. Otherwise the
+	// browser arrives already signed in, wp-login.php's wp_attempt_focus() script clears
+	// the password field 200ms after load, and a fill that lands inside that window is
+	// wiped: the form then refuses to submit ("Please fill out this field") and the wait
+	// below times out. Intermittent, because it depends on when the fill happens.
+	await page.context().addCookies( [ {
+		name: AUTO_LOGIN_OPT_OUT_COOKIE,
+		value: '1',
+		url: BASE_URL,
+	} ] );
 	await page.goto( `${ BASE_URL }/wp-login.php`, { waitUntil: 'domcontentloaded' } );
 	await page.fill( '#user_login', process.env.E2E_ADMIN_USER || 'admin' );
 	await page.fill( '#user_pass', process.env.E2E_ADMIN_PASS || 'password' );
