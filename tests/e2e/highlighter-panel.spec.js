@@ -143,5 +143,22 @@ test.describe( 'front-end highlighter panel', () => {
 		await expect( page.locator( sel.title ) ).toContainText( fixture.titles.link );
 		await expect( page.locator( `#${ fixture.ids.link }` ) ).toHaveClass( /edac-highlight-element-selected/ );
 	} );
+
+	test( 'a deep link opens the panel on that issue', async ( { page } ) => {
+		const button = await rowFor( page, post.id, 'empty_button' );
+		await openPanel( page, button.id );
+
+		await expect( page.locator( sel.pagination ) ).toContainText( '2 of 4' );
+		await expect( page.locator( sel.title ) ).toContainText( fixture.titles.button );
+		await expect( page.locator( `.edac-highlight-btn-selected[data-id="${ button.id }"]` ) ).toHaveCount( 1 );
+	} );
+
+	test( 'a deep link to an issue that is not on this page still opens the panel, with nothing selected', async ( { page } ) => {
+		await openPanel( page, 987654321 );
+
+		await expect( page.locator( sel.summary ) ).toContainText( '4 issues found' );
+		await expect( page.locator( '.edac-highlight-btn-selected' ) ).toHaveCount( 0 );
+		await expect( page.locator( sel.pagination ) ).toHaveText( '' );
+	} );
 } );
 
