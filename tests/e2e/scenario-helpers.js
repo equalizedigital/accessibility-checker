@@ -259,6 +259,35 @@ function issueRows( data ) {
 	return groups.flatMap( ( rule ) => ( rule.details || [] ).map( ( row ) => ( { ...row, rule: rule.slug } ) ) );
 }
 
+/**
+ * The stored row for one rule, which the specs seed once per rule.
+ *
+ * @param {Object} page   Playwright page.
+ * @param {number} postId Post id.
+ * @param {string} rule   Rule slug.
+ * @return {Promise<Object>} Row.
+ */
+async function rowFor( page, postId, rule ) {
+	const { body } = await sidebarData( page, postId );
+	const row = issueRows( body.data ).find( ( item ) => item.rule === rule );
+	if ( ! row ) {
+		throw new Error( `No stored ${ rule } issue for post ${ postId }.` );
+	}
+	return row;
+}
+
+/**
+ * Dismiss or reopen an issue through the REST route the meta box and highlighter use.
+ *
+ * @param {Object} page    Playwright page.
+ * @param {number} issueId Issue row id.
+ * @param {Object} body    `{ action, reason, comment, largeBatch }`.
+ * @return {Promise<{status: number, body: *}>} Response.
+ */
+async function dismissIssue( page, issueId, body ) {
+	return rest( page, 'POST', `${ API }/dismiss-issue/${ issueId }`, body );
+}
+
 module.exports = {
 	API,
 	uid,
@@ -271,4 +300,6 @@ module.exports = {
 	seedScan,
 	sidebarData,
 	issueRows,
+	rowFor,
+	dismissIssue,
 };

@@ -17,6 +17,8 @@ const {
 	seedScan,
 	sidebarData,
 	issueRows,
+	rowFor,
+	dismissIssue,
 } = require( './scenario-helpers' );
 
 /**
@@ -167,6 +169,43 @@ test.describe( 'rescanning a post', () => {
 		const button = body.data.details.errors.find( ( rule ) => 'empty_button' === rule.slug );
 		expect( button.count ).toBe( 2 );
 		expect( body.data.summary.errors ).toBe( 4 );
+	} );
+
+	test( 'an issue the next scan no longer finds is removed', async ( { page } ) => {
+		const withoutLink = fixture.violations.filter( ( item ) => 'empty_link' !== item.ruleId );
+		await seedScan( page, post.id, withoutLink );
+
+		const { body } = await sidebarData( page, post.id );
+		const rules = issueRows( body.data ).map( ( row ) => row.rule );
+		expect( rules ).not.toContain( 'empty_link' );
+		expect( rules ).toHaveLength( 3 );
+		expect( body.data.details.passed.map( ( rule ) => rule.slug ) ).toContain( 'empty_link' );
+	} );
+
+	test( 'a dismissed issue stays dismissed when a rescan finds it again', async ( { page } ) => {
+		const row = await rowFor( page, post.id, 'empty_button' );
+		expect( ( await dismissIssue( page, row.id, { action: 'dismiss', reason: 'false_positive' } ) ).status ).toBe( 200 );
+
+		await seedScan( page, post.id, fixture.violations );
+
+		const after = await rowFor( page, post.id, 'empty_button' );
+		expect( after.id ).toBe( row.id );
+		expect( String( after.ignre ) ).toBe( '1' );
+		expect( after.ignre_reason ).toBe( 'false_positive' );
+	} );
+
+	test( 'a dismissed issue that is fixed and later comes back is open again', async ( { page } ) => {
+		const row = await rowFor( page, post.id, 'empty_button' );
+		await dismissIssue( page, row.id, { action: 'dismiss', reason: 'remediated' } );
+
+		// Fixed: the next scan does not report it, so the row (and its dismissal) goes.
+		await seedScan( page, post.id, fixture.violations.filter( ( item ) => 'empty_button' !== item.ruleId ) );
+		// Reintroduced: it is a new issue, not the old dismissed one.
+		await seedScan( page, post.id, fixture.violations );
+
+		const after = await rowFor( page, post.id, 'empty_button' );
+		expect( String( after.ignre ) ).toBe( '0' );
+		expect( after.id ).not.toBe( row.id );
 	} );
 } );
 
