@@ -16,6 +16,25 @@ const {
 const FIXES_PAGE = `${ SETTINGS_PAGE }&tab=fixes`;
 
 /**
+ * Change one fix, run a check, and always put the fix back.
+ *
+ * @param {Object}   page     Playwright page.
+ * @param {string}   fixSlug  Fix slug.
+ * @param {Object}   settings Options to set.
+ * @param {Function} check    Runs with the fix changed.
+ */
+async function withFix( page, fixSlug, settings, check ) {
+	const snapshot = await getFixes( page );
+	try {
+		const res = await updateFix( page, fixSlug, settings );
+		expect( res.status ).toBe( 200 );
+		await check();
+	} finally {
+		await restoreFix( page, snapshot, fixSlug );
+	}
+}
+
+/**
  * Put every fix back the way a getFixes() snapshot found it.
  *
  * Needed after a save from the Fixes tab: options.php writes every field on the tab,
@@ -145,6 +164,35 @@ test.describe( 'the Fixes tab', () => {
 		} finally {
 			await restoreAllFixes( page, snapshot );
 		}
+	} );
+} );
+
+test.describe( 'the fixes REST routes', () => {
+	test( 'GET /fixes reports every fix with its fields and Pro flag', async ( { page } ) => {
+		const fixes = await getFixes( page );
+
+		expect( Object.keys( fixes ) ).toEqual( expect.arrayContaining( [ 'skip_link', 'lang_and_dir', 'remove_tabindex', 'focus_outline' ] ) );
+		expect( Object.keys( fixes.skip_link.fields ) ).toEqual( expect.arrayContaining( [
+			'edac_fix_add_skip_link',
+			'edac_fix_add_skip_link_target_id',
+			'edac_fix_add_skip_link_nav_target_id',
+		] ) );
+		// "is_pro" is false for every fix in the free plugin, upsells included.
+		expect( Object.values( fixes ).every( ( fix ) => false === fix.is_pro ) ).toBe( true );
+	} );
+
+	test( 'checkbox values are normalised to 0 or 1', async ( { page } ) => {
+		await withFix( page, 'focus_outline', { edac_fix_focus_outline: 'true' }, async () => {
+			expect( Number( ( await getFixes( page ) ).focus_outline.fields.edac_fix_focus_outline ) ).toBe( 1 );
+			await updateFix( page, 'focus_outline', { edac_fix_focus_outline: 'yes please' } );
+			expect( Number( ( await getFixes( page ) ).focus_outline.fields.edac_fix_focus_outline ) ).toBe( 0 );
+		} );
+	} );
+
+	test( 'text values are sanitized', async ( { page } ) => {
+		await withFix( page, 'skip_link', { edac_fix_add_skip_link_target_id: '<b>main</b>\n' }, async () => {
+			expect( ( await getFixes( page ) ).skip_link.fields.edac_fix_add_skip_link_target_id ).toBe( 'main' );
+		} );
 	} );
 } );
 
