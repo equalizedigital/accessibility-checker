@@ -4,7 +4,16 @@
  * of the meta box's tabs in the block editor.
  */
 const { test, expect } = require( '@playwright/test' );
-const { rest } = require( './scenario-helpers' );
+const {
+	sel,
+	FIXTURE_CONTENT,
+	createPage,
+	openBlockEditor,
+	expandMetaBoxes,
+	trackScanSaveEvents,
+	waitForScanSaveEvents,
+} = require( './helpers' );
+const { rest, deletePost } = require( './scenario-helpers' );
 
 const PROFILE_PAGE = '/wp-admin/profile.php';
 const ROOT = '#wp-admin-bar-accessibility-checker';
@@ -152,3 +161,79 @@ test.describe( 'dashboard widget', () => {
 	} );
 } );
 
+test.describe( 'meta box tabs from the keyboard', () => {
+	test.use( { viewport: { width: 1440, height: 1100 } } );
+
+	let fixture;
+
+	test.beforeAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		fixture = await createPage( page, { title: 'Meta box keyboard fixture', content: FIXTURE_CONTENT } );
+		await page.close();
+	} );
+
+	test.afterAll( async ( { browser } ) => {
+		const page = await browser.newPage();
+		await deletePost( page, { id: fixture.id, type: 'pages' } );
+		await page.close();
+	} );
+
+	test( 'the arrow, Home and End keys move between the tabs and wrap', async ( { page } ) => {
+		await trackScanSaveEvents( page );
+		await openBlockEditor( page, fixture.id );
+		await expandMetaBoxes( page );
+		// The panel resets to its first tab when the on-load scan saves, so start after it.
+		await waitForScanSaveEvents( page );
+
+		const tabs = {
+			summary: page.locator( sel.summaryTab ),
+			details: page.locator( sel.detailsTab ),
+			readability: page.locator( '#edac-readability-tab' ),
+		};
+		const panels = {
+			summary: page.locator( '#edac-summary-panel' ),
+			details: page.locator( '#edac-details-panel' ),
+			readability: page.locator( '#edac-readability-panel' ),
+		};
+
+		/**
+		 * Assert one tab is the selected, focused, visible one and the others are not.
+		 *
+		 * @param {string} name Tab key.
+		 */
+		const expectSelected = async ( name ) => {
+			for ( const key of Object.keys( tabs ) ) {
+				const selected = key === name;
+				await expect( tabs[ key ], key ).toHaveAttribute( 'aria-selected', String( selected ) );
+				if ( selected ) {
+					await expect( tabs[ key ] ).toBeFocused();
+					await expect( tabs[ key ] ).not.toHaveAttribute( 'tabindex', '-1' );
+					await expect( panels[ key ] ).toBeVisible();
+				} else {
+					await expect( tabs[ key ] ).toHaveAttribute( 'tabindex', '-1' );
+					await expect( panels[ key ] ).toBeHidden();
+				}
+			}
+		};
+
+		await tabs.summary.focus();
+
+		await page.keyboard.press( 'ArrowRight' );
+		await expectSelected( 'details' );
+
+		await page.keyboard.press( 'ArrowRight' );
+		await expectSelected( 'readability' );
+
+		await page.keyboard.press( 'ArrowRight' );
+		await expectSelected( 'summary' );
+
+		await page.keyboard.press( 'ArrowLeft' );
+		await expectSelected( 'readability' );
+
+		await page.keyboard.press( 'Home' );
+		await expectSelected( 'summary' );
+
+		await page.keyboard.press( 'End' );
+		await expectSelected( 'readability' );
+	} );
+} );
