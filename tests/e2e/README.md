@@ -94,6 +94,10 @@ Its `deletePost()` flushes a post's issues before deleting it: deleting over RES
 
 Some tests assert behaviour the plugin does not have yet. Each one does its setup with ordinary assertions, then calls `test.fail( true, '<reason>' )` immediately before the assertion that shows the bug, with the reasoning in a comment above that call. So a broken setup still fails the test as usual; only the bug itself is expected to fail. Once the bug is fixed, Playwright reports the test as unexpectedly passing, which is the cue to delete the `test.fail()` line.
 
+### Environment-specific skips
+
+`e2e-helpers.php` exposes `GET edac-e2e/v1/environment`, which reports the database engine. The dashboard widget test uses it to skip itself on SQLite (Playground): `Issues_Query::distinct_count()` uses a multi-column `COUNT( DISTINCT … )` that SQLite cannot run. On MySQL, including wp-env, the test runs.
+
 ## Known gaps these drafts still do not close
 
 Keyboard-only navigation and AT announcements in the modal; the standalone issues page and global-ignore flows; screenshot/visual diffs for the
