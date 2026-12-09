@@ -15,12 +15,7 @@ import { __ } from '@wordpress/i18n';
 import { registerPlugin } from '@wordpress/plugins';
 import { PluginMoreMenuItem } from '@wordpress/editor';
 import apiFetch from '@wordpress/api-fetch';
-import {
-	initializeSrOnlyVisibilityPreference,
-	applySrOnlyVisibility,
-	fetchUserMetaValue,
-	getAppliedSrOnlyVisibility,
-} from './utils/visibility';
+import { initializeSrOnlyVisibilityPreference, applySrOnlyVisibility, fetchUserMetaValue } from './utils/visibility';
 import { createPreferenceToggleHandler } from './utils/preferenceToggle';
 
 const name = 'edac/sr-only';
@@ -61,16 +56,11 @@ registerFormatType( name, {
  * Checker sidebar (which is only available in the post editor).
  */
 const SrOnlyFormatMenuItem = () => {
-	const [ initialValue ] = useState( getAppliedSrOnlyVisibility );
-	const [ checked, setChecked ] = useState( initialValue ?? false );
+	const [ checked, setChecked ] = useState( false );
 	const [ isSaving, setIsSaving ] = useState( false );
-	const [ isLoading, setIsLoading ] = useState( initialValue === null );
+	const [ isLoading, setIsLoading ] = useState( true );
 
 	useEffect( () => {
-		if ( initialValue !== null ) {
-			return undefined;
-		}
-
 		let isMounted = true;
 
 		fetchUserMetaValue( 'show_sr_text_in_editor' )
@@ -89,7 +79,7 @@ const SrOnlyFormatMenuItem = () => {
 		return () => {
 			isMounted = false;
 		};
-	}, [ initialValue ] );
+	}, [] );
 
 	const handleClick = createPreferenceToggleHandler( {
 		getChecked: () => checked,

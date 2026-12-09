@@ -4,9 +4,6 @@ export const CLASS_NAME = 'sr-only-show-always';
 
 let observerCleanup = null;
 let domReadyPromise = null;
-let appliedVisibility = null;
-
-export const getAppliedSrOnlyVisibility = () => appliedVisibility;
 
 export const toggleClassOnDocumentBody = ( targetDocument, checked ) => {
 	targetDocument?.body?.classList.toggle( CLASS_NAME, checked );
@@ -16,7 +13,6 @@ export const toggleClassOnDocumentBody = ( targetDocument, checked ) => {
 };
 
 export const applySrOnlyVisibility = ( checked ) => {
-	appliedVisibility = checked;
 	toggleClassOnDocumentBody( document, checked );
 
 	document.querySelectorAll( 'iframe' ).forEach( ( iframe ) => {
