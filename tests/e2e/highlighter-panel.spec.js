@@ -160,5 +160,30 @@ test.describe( 'front-end highlighter panel', () => {
 		await expect( page.locator( '.edac-highlight-btn-selected' ) ).toHaveCount( 0 );
 		await expect( page.locator( sel.pagination ) ).toHaveText( '' );
 	} );
+
+	test( 'the free plugin links to the fix guidance, and the affected code expands and collapses', async ( { page } ) => {
+		await openPanel( page );
+
+		// The expandable explanation is Pro-only; free shows a plain link that says it opens a new window.
+		await expect( page.locator( '.edac-highlight-panel-description-explanation-toggle' ) ).toHaveCount( 0 );
+		const howToFix = page.locator( '.edac-highlight-panel-description-content a.edac-highlight-panel-description-reference', { hasText: 'How to Fix' } );
+		await expect( howToFix ).toHaveAttribute( 'target', '_blank' );
+		await expect( howToFix ).toHaveAttribute( 'rel', /noopener/ );
+		await expect( howToFix.locator( '.edac-sr-only' ) ).toHaveText( ', opens a new window' );
+
+		const code = page.locator( '.edac-highlight-panel-description-code-button' );
+		await expect( code ).toHaveAttribute( 'aria-expanded', 'false' );
+		await code.click();
+		await expect( code ).toHaveAttribute( 'aria-expanded', 'true' );
+		await expect( page.locator( '#edac-highlight-panel-description-code code' ) ).toContainText( fixture.ids.heading );
+
+		// Expanded state carries over to the next issue, with that issue's markup.
+		await page.locator( sel.next ).click();
+		await expect( page.locator( '.edac-highlight-panel-description-code-button' ) ).toHaveAttribute( 'aria-expanded', 'true' );
+		await expect( page.locator( '#edac-highlight-panel-description-code code' ) ).toContainText( fixture.ids.button );
+
+		await page.locator( '.edac-highlight-panel-description-code-button' ).click();
+		await expect( page.locator( '.edac-highlight-panel-description-code-button' ) ).toHaveAttribute( 'aria-expanded', 'false' );
+	} );
 } );
 
