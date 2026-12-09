@@ -109,5 +109,39 @@ test.describe( 'front-end highlighter panel', () => {
 		await expect( page.locator( `#${ fixture.ids.heading }` ) ).toHaveClass( /edac-highlight-element-selected/ );
 		await expect( page.locator( '.edac-highlight-btn-selected' ) ).toHaveCount( 1 );
 	} );
+
+	test( 'Next and Previous step through the issues and wrap at both ends', async ( { page } ) => {
+		await openPanel( page );
+		const pagination = page.locator( sel.pagination );
+		const title = page.locator( sel.title );
+
+		await page.locator( sel.next ).click();
+		await expect( pagination ).toContainText( '2 of 4' );
+		await expect( title ).toContainText( fixture.titles.button );
+
+		await page.locator( sel.next ).click();
+		await page.locator( sel.next ).click();
+		await expect( pagination ).toContainText( '4 of 4' );
+		await expect( title ).toContainText( fixture.titles.justified );
+
+		await page.locator( sel.next ).click();
+		await expect( pagination ).toContainText( '1 of 4' );
+
+		await page.locator( sel.previous ).click();
+		await expect( pagination ).toContainText( '4 of 4' );
+		await expect( title ).toContainText( fixture.titles.justified );
+	} );
+
+	test( 'clicking a marker selects its issue', async ( { page } ) => {
+		await openPanel( page );
+
+		// A pointer click: while the panel is open its focus trap keeps keyboard focus
+		// inside it (Next and Previous are the keyboard route), and a click outside
+		// releases the trap.
+		await page.getByRole( 'button', { name: `Open details for ${ fixture.titles.link }, 3 of 4` } ).click();
+		await expect( page.locator( sel.pagination ) ).toContainText( '3 of 4' );
+		await expect( page.locator( sel.title ) ).toContainText( fixture.titles.link );
+		await expect( page.locator( `#${ fixture.ids.link }` ) ).toHaveClass( /edac-highlight-element-selected/ );
+	} );
 } );
 
