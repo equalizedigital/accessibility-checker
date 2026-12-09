@@ -22,6 +22,8 @@ const {
 	deletePost,
 	seededFixture,
 	seedScan,
+	rowFor,
+	dismissIssue,
 	createUser,
 	deleteUser,
 	loggedOutContext,
@@ -200,6 +202,39 @@ test.describe( 'roles', () => {
 				expect( result.settings ).toBeNull();
 			} finally {
 				await context.close();
+			}
+		} );
+	} );
+
+	test.describe( 'dismissing by role', () => {
+		test( 'an author can dismiss an issue on their own post', async ( { page } ) => {
+			const row = await rowFor( page, authorPost.id, 'empty_button' );
+			try {
+				const res = await dismissIssue( sessions.author.page, row.id, { action: 'dismiss', reason: 'accessible' } );
+				expect( res.status ).toBe( 200 );
+				expect( res.body.ignre_user_name ).toBe( users.author.username );
+			} finally {
+				await dismissIssue( page, row.id, { action: 'undismiss' } );
+			}
+		} );
+
+		test( 'an editor can dismiss an issue on someone else\'s page', async ( { page } ) => {
+			const row = await rowFor( page, adminPage.id, 'empty_link' );
+			try {
+				const res = await dismissIssue( sessions.editor.page, row.id, { action: 'dismiss', reason: 'false_positive' } );
+				expect( res.status ).toBe( 200 );
+			} finally {
+				await dismissIssue( page, row.id, { action: 'undismiss' } );
+			}
+		} );
+
+		test( 'a contributor can dismiss an issue on their own draft', async ( { page } ) => {
+			const row = await rowFor( page, contributorDraft.id, 'empty_link' );
+			try {
+				const res = await dismissIssue( sessions.contributor.page, row.id, { action: 'dismiss', reason: 'remediated' } );
+				expect( res.status ).toBe( 200 );
+			} finally {
+				await dismissIssue( page, row.id, { action: 'undismiss' } );
 			}
 		} );
 	} );
