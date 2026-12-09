@@ -24,6 +24,7 @@ const {
 	seedScan,
 	createUser,
 	deleteUser,
+	loggedOutContext,
 	loginAs,
 } = require( './scenario-helpers' );
 
@@ -177,6 +178,29 @@ test.describe( 'roles', () => {
 			const result = await highlighterOn( sessions.author.page, adminPage.link );
 			expect( result.panel ).toBe( 1 );
 			expect( Boolean( result.settings.canDismiss ) ).toBe( false );
+		} );
+
+		test( 'a contributor does not get the highlighter by default', async () => {
+			const result = await highlighterOn( sessions.contributor.page, adminPage.link );
+			expect( result.panel ).toBe( 0 );
+			expect( result.settings ).toBeNull();
+		} );
+
+		test( 'a subscriber does not get the highlighter', async () => {
+			const result = await highlighterOn( sessions.subscriber.page, adminPage.link );
+			expect( result.panel ).toBe( 0 );
+			expect( result.settings ).toBeNull();
+		} );
+
+		test( 'a logged-out visitor does not get the highlighter', async ( { browser } ) => {
+			const context = await loggedOutContext( browser );
+			try {
+				const result = await highlighterOn( await context.newPage(), adminPage.link );
+				expect( result.panel ).toBe( 0 );
+				expect( result.settings ).toBeNull();
+			} finally {
+				await context.close();
+			}
 		} );
 	} );
 } );
