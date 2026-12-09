@@ -286,4 +286,50 @@ class OrphanedIssuesCleanupTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $this->count_issues_for( $trashed ) );
 		$this->assertSame( [], $this->cleanup->get_trashed_post_ids_with_meta() );
 	}
+
+	/**
+	 * A post restored after the batch was selected is skipped and keeps its data.
+	 */
+	public function test_run_trashed_posts_cleanup_skips_posts_restored_after_selection(): void {
+		$still_trashed = self::factory()->post->create( [ 'post_status' => 'trash' ] );
+		$restored      = self::factory()->post->create( [ 'post_status' => 'publish' ] );
+		foreach ( [ $still_trashed, $restored ] as $post_id ) {
+			update_post_meta( $post_id, '_edac_summary', 'x' );
+			$this->insert_issue( $post_id );
+		}
+
+		// Simulate the batch having been selected while both posts were still in the trash.
+		$cleanup = new class( [ $still_trashed, $restored ] ) extends Orphaned_Issues_Cleanup {
+			/**
+			 * The stale batch of post IDs.
+			 *
+			 * @var int[]
+			 */
+			private $batch;
+
+			/**
+			 * Store the stale batch.
+			 *
+			 * @param int[] $batch Post IDs selected before one was restored.
+			 */
+			public function __construct( array $batch ) {
+				$this->batch = $batch;
+			}
+
+			/**
+			 * Return the stale batch instead of querying.
+			 *
+			 * @return int[]
+			 */
+			public function get_trashed_post_ids_with_meta(): array {
+				return $this->batch;
+			}
+		};
+
+		$this->assertSame( [ $still_trashed ], $cleanup->run_trashed_posts_cleanup() );
+		$this->assertSame( '', get_post_meta( $still_trashed, '_edac_summary', true ) );
+		$this->assertSame( 0, $this->count_issues_for( $still_trashed ) );
+		$this->assertSame( 'x', get_post_meta( $restored, '_edac_summary', true ) );
+		$this->assertSame( 1, $this->count_issues_for( $restored ) );
+	}
 }
