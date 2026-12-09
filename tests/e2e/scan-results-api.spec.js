@@ -264,6 +264,23 @@ test.describe( 'rejected scan results', () => {
 		expect( issueRows( ( await sidebarData( page, post.id ) ).body.data ) ).toHaveLength( fixture.violations.length );
 	} );
 
+	test( 'results for a post that does not exist are refused', async ( { page } ) => {
+		const res = await seedScan( page, 987654321, fixture.violations );
+		expect( res.status ).toBe( 403 );
+	} );
+
+	test( 'results for a post type that is not scanned are refused', async ( { page } ) => {
+		// A synced pattern (wp_block) is never in "Post Types To Be Checked".
+		const pattern = await createPost( page, { type: 'blocks', title: `Pattern ${ uid() }`, content: '<button></button>' } );
+		try {
+			const res = await seedScan( page, pattern.id, fixture.violations );
+			expect( res.status ).toBe( 400 );
+			expect( res.body.message ).toMatch( /not set to be scanned/ );
+		} finally {
+			await deletePost( page, pattern );
+		}
+	} );
+
 	test( 'a request without a REST nonce is refused', async ( { page } ) => {
 		const res = await rest( page, 'POST', `${ API }/post-scan-results/${ post.id }`, { violations: [] }, { nonce: '' } );
 		expect( res.status ).toBe( 401 );
