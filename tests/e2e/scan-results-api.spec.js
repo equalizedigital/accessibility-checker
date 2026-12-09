@@ -309,3 +309,30 @@ test.describe( 'a post with no stored results', () => {
 	} );
 } );
 
+test.describe( 'clearing stored issues', () => {
+	let post;
+	let fixture;
+
+	test.beforeEach( async ( { page } ) => {
+		( { post, fixture } = await seededPage( page ) );
+	} );
+
+	test.afterEach( async ( { page } ) => {
+		await deletePost( page, post );
+	} );
+
+	test( 'clear-issues with flush removes every issue for the post', async ( { page } ) => {
+		const res = await rest( page, 'POST', `${ API }/clear-issues/${ post.id }`, { flush: true } );
+		expect( res.status ).toBe( 200 );
+		expect( res.body.success ).toBe( true );
+		expect( res.body.flushed ).toBe( true );
+		expect( issueRows( ( await sidebarData( page, post.id ) ).body.data ) ).toHaveLength( 0 );
+	} );
+
+	test( 'clear-issues without flush reports success and keeps the issues', async ( { page } ) => {
+		const res = await rest( page, 'POST', `${ API }/clear-issues/${ post.id }`, {} );
+		expect( res.status ).toBe( 200 );
+		expect( res.body.flushed ).toBe( false );
+		expect( issueRows( ( await sidebarData( page, post.id ) ).body.data ) ).toHaveLength( fixture.violations.length );
+	} );
+} );
