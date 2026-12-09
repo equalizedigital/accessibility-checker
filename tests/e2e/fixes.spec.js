@@ -234,5 +234,20 @@ test.describe( 'the fixes REST routes', () => {
 			expect( res.body.enabled ).toBe( true );
 		} );
 	} );
+
+	test( 'fix-fields reports the skip link as enabled once it is turned on', async ( { page } ) => {
+		await withFix( page, 'skip_link', { edac_fix_add_skip_link: 1, edac_fix_add_skip_link_target_id: 'main' }, async () => {
+			const res = await rest( page, 'GET', `${ API }/fix-fields/skip_link` );
+			expect( res.status ).toBe( 200 );
+
+			// Probable bug. get_fix_fields() decides "enabled" from the option
+			// `edac_fix_<slug>`, but several fixes store their toggle under another name:
+			// skip_link uses edac_fix_add_skip_link, lang_and_dir uses
+			// edac_fix_add_lang_and_dir and link_underline uses edac_fix_force_link_underline.
+			// Those always read as off.
+			test.fail( true, 'Probable bug: fix-fields reads the wrong option for skip_link' );
+			expect( res.body.enabled ).toBe( true );
+		} );
+	} );
 } );
 
