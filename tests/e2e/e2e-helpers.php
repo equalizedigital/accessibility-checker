@@ -43,6 +43,25 @@ add_action(
 	function () {
 		register_rest_route(
 			'edac-e2e/v1',
+			'/environment',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => function () {
+					return current_user_can( 'manage_options' );
+				},
+				// Which database the site runs on, so specs can skip what a test database
+				// cannot do. Playground's SQLite integration defines DB_ENGINE as 'sqlite';
+				// a regular install (wp-env included) leaves it undefined and uses MySQL.
+				'callback'            => function () {
+					return [
+						'db_engine' => defined( 'DB_ENGINE' ) ? (string) DB_ENGINE : 'mysql',
+					];
+				},
+			]
+		);
+
+		register_rest_route(
+			'edac-e2e/v1',
 			'/reset-opt-in',
 			[
 				'methods'             => 'POST',
