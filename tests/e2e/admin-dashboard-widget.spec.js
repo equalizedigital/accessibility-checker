@@ -221,14 +221,13 @@ test.describe( 'dashboard widget', () => {
 	test( 'closing the upgrade modal records the dismissal', async ( { page } ) => {
 		await withUserMeta( page, { edac_dashboard_cta_dismissed: null }, async () => {
 			await openDashboard( page );
-			// Any admin-ajax 200 (heartbeat included) would satisfy a response wait, so
-			// wait for the effect the handler produces before reading stored state.
+			// The modal is removed on click, before the request that stores the dismissal finishes.
 			await page.locator( '.edac-widget-modal-content-close' ).click();
 			await expect( page.locator( '#edac_dashboard_scan_summary .edac-summary' ) ).toHaveCount( 0, {
 				timeout: 60_000,
 			} );
 
-			expect( await metaValue( page, 'edac_dashboard_cta_dismissed' ) ).toBeTruthy();
+			await expect.poll( () => metaValue( page, 'edac_dashboard_cta_dismissed' ), { timeout: 30_000 } ).toBeTruthy();
 		} );
 	} );
 
