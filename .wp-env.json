@@ -10,7 +10,7 @@
 		"wp-content/mu-plugins/e2e-helpers.php": "./tests/e2e/e2e-helpers.php"
 	},
 	"lifecycleScripts": {
-		"afterStart": "npx wp-env run tests-cli wp plugin activate accessibility-checker"
+		"afterStart": "npx --yes @wordpress/env@10.39.0 run tests-cli wp plugin activate accessibility-checker"
 	},
 	"config": {
 		"WP_DEBUG": true,
