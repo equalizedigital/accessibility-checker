@@ -3,11 +3,14 @@
 	"phpVersion": "8.3",
 	"testsPort": 8889,
 	"plugins": [
-		".",
 		"https://downloads.wordpress.org/plugin/elementor.latest-stable.zip"
 	],
 	"mappings": {
+		"wp-content/plugins/accessibility-checker": ".",
 		"wp-content/mu-plugins/e2e-helpers.php": "./tests/e2e/e2e-helpers.php"
+	},
+	"lifecycleScripts": {
+		"afterStart": "npx wp-env run tests-cli wp plugin activate accessibility-checker"
 	},
 	"config": {
 		"WP_DEBUG": true,
