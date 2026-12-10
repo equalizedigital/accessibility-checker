@@ -175,8 +175,12 @@ test.describe( 'admin keyboard', () => {
 		const trigger = page.locator(
 			'button[aria-controls="health-check-accordion-block-edac_issues"]'
 		);
-		// Site Health renders and binds its direct tests asynchronously, so an early Enter is lost.
+		// Site Health renders and binds its direct tests asynchronously, so an early Enter is lost, and a passing check sits in the collapsed Passed tests list.
 		await expect( async () => {
+			const passed = page.locator( 'button.site-health-view-passed' );
+			if ( ! ( await trigger.isVisible() ) && await passed.count() ) {
+				await passed.click();
+			}
 			await trigger.focus();
 			await page.keyboard.press( 'Enter' );
 			await expect( trigger ).toHaveAttribute( 'aria-expanded', 'true', { timeout: 2_000 } );
