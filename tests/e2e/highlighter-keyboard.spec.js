@@ -221,7 +221,7 @@ test.describe( 'highlighter keyboard', () => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 		await page.locator( '.edac-highlight-btn' ).first().waitFor( { state: 'attached', timeout: 120_000 } );
-		await page.locator( '.edac-highlight-btn' ).first().click();
+		await page.locator( '.edac-highlight-btn' ).first().dispatchEvent( 'click' );
 
 		const toggle = page.locator( '.edac-highlight-panel-description-dismiss-toggle' );
 		await toggle.focus();
@@ -233,7 +233,7 @@ test.describe( 'highlighter keyboard', () => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 		await page.locator( '.edac-highlight-btn' ).first().waitFor( { state: 'attached', timeout: 120_000 } );
-		await page.locator( '.edac-highlight-btn' ).first().click();
+		await page.locator( '.edac-highlight-btn' ).first().dispatchEvent( 'click' );
 		await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
 
 		await page.locator( '#edac-highlight-dismiss-reason-0' ).focus();

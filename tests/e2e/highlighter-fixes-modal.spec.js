@@ -91,7 +91,7 @@ test.describe( 'highlighter fix settings modal', () => {
 
 		const tooltip = page.locator( `.edac-highlight-btn[data-id="${ row.id }"]` );
 		await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
-		await tooltip.click();
+		await tooltip.dispatchEvent( 'click' );
 		await expect( page.locator( '.edac-highlight-panel-description-title-text' ) ).not.toBeEmpty();
 	}
 

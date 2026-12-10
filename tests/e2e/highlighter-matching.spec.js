@@ -167,7 +167,7 @@ test.describe( 'highlighter element matching', () => {
 		const row = rowFor( selector );
 		const tooltip = page.locator( `.edac-highlight-btn[data-id="${ row.id }"]` );
 		await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
-		await tooltip.click();
+		await tooltip.dispatchEvent( 'click' );
 		await expect( page.locator( '.edac-highlight-panel-description-title-text' ) ).not.toBeEmpty();
 		return tooltip;
 	}
@@ -196,7 +196,7 @@ test.describe( 'highlighter element matching', () => {
 		expect( row ).toBeTruthy();
 		const tooltip = page.locator( `.edac-highlight-btn[data-id="${ row.id }"]` );
 		await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
-		await tooltip.click();
+		await tooltip.dispatchEvent( 'click' );
 
 		await expect( page.locator( '#edac-target-img' ) ).toHaveClass( /edac-highlight-element-selected/ );
 	} );
@@ -208,7 +208,7 @@ test.describe( 'highlighter element matching', () => {
 		const htmlRow = rows.find( ( row ) => row.object.includes( 'edac-html-only' ) );
 		const tooltip = page.locator( `.edac-highlight-btn[data-id="${ htmlRow.id }"]` );
 		await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
-		await tooltip.click();
+		await tooltip.dispatchEvent( 'click' );
 
 		await expect( page.locator( '.edac-html-only' ) ).toHaveClass( /edac-highlight-element-selected/ );
 	} );
@@ -223,7 +223,7 @@ test.describe( 'highlighter element matching', () => {
 
 		// The element is still matched, which is what proves the comparison is
 		// normalised rather than a byte-for-byte outerHTML equality check.
-		await tooltip.click();
+		await tooltip.dispatchEvent( 'click' );
 		await expect( page.locator( '.edac-html-only' ) ).toHaveClass( /edac-highlight-element-selected/ );
 	} );
 

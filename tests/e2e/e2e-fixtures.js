@@ -493,8 +493,10 @@ function tooltips( page ) {
  */
 async function selectIssue( page, index = 0 ) {
 	// Markers are appended in response order but pagination follows DOM order, so
-	// index by the app's own sorted index rather than node order.
-	await page.locator( `.edac-highlight-btn[data-sorted-index="${ index }"]` ).click();
+	// index by the app's own sorted index rather than node order. The click is dispatched
+	// to the marker itself because the fixture's tiny elements put neighbouring markers on
+	// top of each other, and a pointer click would land on whichever is uppermost.
+	await page.locator( `.edac-highlight-btn[data-sorted-index="${ index }"]` ).dispatchEvent( 'click' );
 	const title = page.locator( '.edac-highlight-panel-description-title-text' );
 	await title.waitFor( { state: 'visible', timeout: 120_000 } );
 	await expectNonEmptyText( title );
