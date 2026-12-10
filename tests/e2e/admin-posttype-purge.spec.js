@@ -141,6 +141,6 @@ test.describe( 'settings — post type purge', () => {
 		// wins (includes/options-page.php:1302-1317) and the warning is not rendered.
 		await expect(
 			page.locator( '.edac-description a', { hasText: 'upgrade to pro' } )
-		).toHaveAttribute( 'href', /equalizeddigital/ );
+		).toHaveAttribute( 'href', /equalizedigital\.com/ );
 	} );
 } );

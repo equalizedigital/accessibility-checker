@@ -46,6 +46,7 @@ test.describe( 'settings — fixes tab fields', () => {
 
 	test( 'the skip-link target field is a text input', async ( { page } ) => {
 		await gotoSettings( page, 'fixes' );
+		await page.locator( '#edac_fix_add_skip_link' ).check();
 		const target = page.locator( '#edac_fix_add_skip_link_target_id' );
 		await expect( target ).toBeVisible();
 		await expect( target ).toHaveAttribute( 'type', 'text' );
@@ -86,7 +87,7 @@ test.describe( 'settings — fixes tab fields', () => {
 			await page.locator( '#edac_fix_meta_viewport_scalable' ).check();
 			await submitSettings( page );
 
-			await expect( page.locator( '#edac-fixes-page .notice-warning' ) ).toContainText(
+			await expect( page.locator( '.notice-warning', { hasText: 'please rescan your site' } ) ).toContainText(
 				'please rescan your site'
 			);
 		} );

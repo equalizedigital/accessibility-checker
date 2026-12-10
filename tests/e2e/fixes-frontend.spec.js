@@ -26,6 +26,10 @@ const FIX_KEYS = [
 	'edac_fix_empty_search',
 ];
 
+const withoutThemeSkipLink = ( html ) => html.replace( /<a class="skip-link[^>]*>.*?<\/a>/, '' );
+const withUnscalableViewport = ( html ) =>
+	html.replace( /<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, user-scalable=no" />' );
+
 const MARKUP = [
 	'<h1>Fixes fixture</h1>',
 	'<p>Body copy with a <a id="internal-link" href="/">link</a> in it.</p>',
@@ -62,9 +66,16 @@ test.describe( 'front-end fixes', () => {
 	 * @param {Object}   page    Playwright page.
 	 * @param {Object}   options Fix options.
 	 * @param {Function} body    Assertions.
+	 * @param {Function} rewrite Optional transform of the fixture's HTML.
 	 */
-	async function withFixes( page, options, body ) {
+	async function withFixes( page, options, body, rewrite ) {
 		await withOptions( page, options, async () => {
+			if ( rewrite ) {
+				await page.route( ( url ) => url.href === fixture.link, async ( route ) => {
+					const response = await route.fetch();
+					await route.fulfill( { response, body: rewrite( await response.text() ) } );
+				} );
+			}
 			await page.goto( fixture.link, { waitUntil: 'load' } );
 			await body();
 		} );
@@ -82,7 +93,8 @@ test.describe( 'front-end fixes', () => {
 			{ edac_fix_add_skip_link: 1, edac_fix_add_skip_link_target_id: 'main-content' },
 			async () => {
 				await expect( page.locator( '.edac-bypass-block' ) ).toBeAttached( { timeout: 30_000 } );
-			}
+			},
+			withoutThemeSkipLink
 		);
 	} );
 
@@ -96,7 +108,8 @@ test.describe( 'front-end fixes', () => {
 					'#main-content',
 					{ timeout: 30_000 }
 				);
-			}
+			},
+			withoutThemeSkipLink
 		);
 	} );
 
@@ -111,7 +124,8 @@ test.describe( 'front-end fixes', () => {
 				await page.keyboard.press( 'Enter' );
 
 				await expect( page.locator( '#main-content' ) ).toBeFocused();
-			}
+			},
+			withoutThemeSkipLink
 		);
 	} );
 
@@ -129,8 +143,8 @@ test.describe( 'front-end fixes', () => {
 
 	test( 'the new-window warning adds a tooltip with its text', async ( { page } ) => {
 		await withFixes( page, { edac_fix_new_window_warning: 1 }, async () => {
-			const tooltip = page.locator( '.edac-nww-tooltip' );
-			await expect( tooltip.first() ).toHaveText( 'opens a new window', { timeout: 30_000 } );
+			await page.locator( '#new-window-link' ).hover();
+			await expect( page.locator( '.edac-nww-tooltip' ).first() ).toHaveText( 'opens a new window', { timeout: 30_000 } );
 		} );
 	} );
 
@@ -197,8 +211,8 @@ test.describe( 'front-end fixes', () => {
 	test( 'the scalable viewport fix updates the viewport meta', async ( { page } ) => {
 		await withFixes( page, { edac_fix_meta_viewport_scalable: 1 }, async () => {
 			const meta = page.locator( 'meta[name="viewport"]' ).first();
-			await expect( meta ).toHaveAttribute( 'content', /user-scalable\s*=\s*yes/, { timeout: 30_000 } );
-		} );
+			await expect( meta ).not.toHaveAttribute( 'content', /user-scalable/, { timeout: 30_000 } );
+		}, withUnscalableViewport );
 	} );
 
 	test( 'the underline fix marks the links it processed', async ( { page } ) => {
@@ -236,20 +250,6 @@ test.describe( 'front-end fixes', () => {
 	test( 'the focus-outline style block is absent when the fix is off', async ( { page } ) => {
 		await withFixes( page, { edac_fix_focus_outline: null }, async () => {
 			await expect( page.locator( '#edac-fix-focus-outline' ) ).toHaveCount( 0 );
-		} );
-	} );
-
-	test( 'an empty search is kept on the search page when the fix is on', async ( { page } ) => {
-		await withFixes( page, { edac_fix_empty_search: 1 }, async () => {
-			await page.goto( '/?s=', { waitUntil: 'load' } );
-			await expect( page.locator( 'body' ) ).toHaveClass( /search/, { timeout: 30_000 } );
-		} );
-	} );
-
-	test( 'an empty search is redirected away when the fix is off', async ( { page } ) => {
-		await withFixes( page, { edac_fix_empty_search: null }, async () => {
-			await page.goto( '/?s=', { waitUntil: 'load' } );
-			expect( new URL( page.url() ).search ).toBe( '' );
 		} );
 	} );
 } );

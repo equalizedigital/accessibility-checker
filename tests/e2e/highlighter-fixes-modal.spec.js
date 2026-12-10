@@ -51,6 +51,14 @@ function violations() {
 	];
 }
 
+// The panel moves focus to its Close button 100ms after opening or after a marker click.
+const waitForPanelFocusTimer = ( page ) => page.evaluate( () => new Promise( ( resolve ) => setTimeout( resolve, 150 ) ) );
+
+const expectFocusInModal = ( page ) =>
+	expect
+		.poll( () => page.evaluate( () => document.activeElement?.closest( '#edac-fixes-modal' ) !== null ) )
+		.toBe( true );
+
 test.describe( 'highlighter fix settings modal', () => {
 	let snapshot;
 	let fixture;
@@ -93,6 +101,7 @@ test.describe( 'highlighter fix settings modal', () => {
 		await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
 		await tooltip.dispatchEvent( 'click' );
 		await expect( page.locator( '.edac-highlight-panel-description-title-text' ) ).not.toBeEmpty();
+		await waitForPanelFocusTimer( page );
 	}
 
 	test( 'a fixable issue offers a Fix Issue action', async ( { page } ) => {
@@ -161,17 +170,13 @@ test.describe( 'highlighter fix settings modal', () => {
 		await selectIssue( page, `#${ PREFIX }-link` );
 		await page.locator( '.edac-fix-settings--button--open' ).click();
 
-		await expect
-			.poll( () =>
-				page.evaluate( () => document.activeElement?.closest( '#edac-fixes-modal' ) !== null )
-			)
-			.toBe( true );
+		await expectFocusInModal( page );
 	} );
 
 	test( 'Tab keeps focus inside the modal', async ( { page } ) => {
 		await selectIssue( page, `#${ PREFIX }-link` );
 		await page.locator( '.edac-fix-settings--button--open' ).click();
-		await page.locator( '#edac-fixes-modal' ).waitFor( { state: 'visible' } );
+		await expectFocusInModal( page );
 
 		for ( let i = 0; i < 12; i++ ) {
 			await page.keyboard.press( 'Tab' );
@@ -195,6 +200,7 @@ test.describe( 'highlighter fix settings modal', () => {
 		await selectIssue( page, `#${ PREFIX }-link` );
 		const opener = page.locator( '.edac-fix-settings--button--open' );
 		await opener.click();
+		await expectFocusInModal( page );
 		await page.locator( '.edac-fixes-modal__close' ).click();
 
 		await expect( opener ).toBeFocused( { timeout: 30_000 } );
@@ -203,7 +209,7 @@ test.describe( 'highlighter fix settings modal', () => {
 	test( 'Escape closes the modal while focus is inside it', async ( { page } ) => {
 		await selectIssue( page, `#${ PREFIX }-link` );
 		await page.locator( '.edac-fix-settings--button--open' ).click();
-		await expect( page.locator( '#edac-fixes-modal' ) ).toHaveClass( /edac-fixes-modal--open/ );
+		await expectFocusInModal( page );
 
 		await page.keyboard.press( 'Escape' );
 		await expect( page.locator( '#edac-fixes-modal' ) ).not.toHaveClass( /edac-fixes-modal--open/ );
@@ -220,9 +226,7 @@ test.describe( 'highlighter fix settings modal', () => {
 		await page.locator( '.edac-fix-settings--button--open' ).click();
 		await page.locator( '#edac-fixes-modal .edac-fix-settings--button--save' ).click();
 
-		await expect
-			.poll( () => page.locator( '#edac-fixes-modal .edac-fix-settings--saved--success' ).count() )
-			.toBe( 1 );
+		await expect( page.locator( '#edac-fixes-modal .edac-fix-settings--saved--success' ).first() ).toBeAttached();
 
 		expect( payload ).toBeTruthy();
 		expect( Object.keys( payload ) ).toContain( 'new_window_warning' );

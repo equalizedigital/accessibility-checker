@@ -32,23 +32,11 @@ test.describe( 'highlighter access gates', () => {
 			content: '<h1>Gate fixture</h1><button id="gate-button"></button>',
 		} );
 
-		const nonce = await page.evaluate( () => window.wpApiSettings?.nonce );
-		passwordFixture = await page.evaluate(
-			async ( args ) => {
-				const res = await fetch( '/wp-json/wp/v2/pages', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': args.nonce },
-					body: JSON.stringify( {
-						title: `Password fixture ${ Date.now() }`,
-						content: '<h1>Protected</h1>',
-						status: 'publish',
-						password: 'secret',
-					} ),
-				} );
-				return res.json();
-			},
-			{ nonce }
-		);
+		passwordFixture = await createPost( page, {
+			title: `Password fixture ${ Date.now() }`,
+			content: '<h1>Protected</h1>',
+			password: 'secret',
+		} );
 
 		await page.close();
 	} );

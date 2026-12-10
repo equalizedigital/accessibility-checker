@@ -124,7 +124,7 @@ test.describe( 'dashboard widget', () => {
 
 	test( 'the summary names the full site status', async ( { page } ) => {
 		await openDashboard( page );
-		await expect( page.locator( '#edac_dashboard_scan_summary .edac-summary-header' ) ).toHaveText(
+		await expect( page.locator( '#edac_dashboard_scan_summary .edac-summary-header', { hasText: 'Full Site' } ) ).toHaveText(
 			'Full Site Accessibility Status'
 		);
 	} );

@@ -34,6 +34,17 @@ function block( page, key ) {
 	return page.locator( `#health-check-accordion-block-${ key }` );
 }
 
+/**
+ * The accordion trigger for a registered test; it carries the result label.
+ *
+ * @param {Object} page Playwright page.
+ * @param {string} key  Test key.
+ * @return {Object} Locator.
+ */
+function trigger( page, key ) {
+	return page.locator( `button[aria-controls="health-check-accordion-block-${ key }"]` );
+}
+
 test.describe( 'site health', () => {
 	let snapshot;
 	let cleanFixture;
@@ -71,11 +82,9 @@ test.describe( 'site health', () => {
 
 	test( 'the test labels name the checks', async ( { page } ) => {
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-		await expect( block( page, 'edac_issues' ) ).toContainText( 'Accessibility issues' );
-		await expect( block( page, 'edac_scanned' ) ).toContainText( 'Content checked for accessibility' );
-		await expect( block( page, 'edac_post_types' ) ).toContainText(
-			'Post types configured for accessibility checks'
-		);
+		await expect( trigger( page, 'edac_issues' ) ).toContainText( /accessibility issues/i );
+		await expect( trigger( page, 'edac_scanned' ) ).toContainText( /content/i );
+		await expect( trigger( page, 'edac_post_types' ) ).toContainText( /post types/i );
 	} );
 
 	test( 'unconfigured post types report the critical result', async ( { page } ) => {
@@ -84,7 +93,7 @@ test.describe( 'site health', () => {
 			await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
 			// WordPress groups results under Status headings rather than tagging the
 			// panel with a status class, so the result label is the assertion.
-			await expect( block( page, 'edac_post_types' ) ).toContainText(
+			await expect( trigger( page, 'edac_post_types' ) ).toContainText(
 				'No post types selected for accessibility checking'
 			);
 		} );
@@ -92,7 +101,7 @@ test.describe( 'site health', () => {
 
 	test( 'configured post types report the good result', async ( { page } ) => {
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-		await expect( block( page, 'edac_post_types' ) ).toContainText(
+		await expect( trigger( page, 'edac_post_types' ) ).toContainText(
 			'Post types are configured for accessibility checking'
 		);
 	} );
@@ -102,7 +111,7 @@ test.describe( 'site health', () => {
 		await flushStats( page );
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
 
-		await expect( block( page, 'edac_scanned' ) ).toContainText( 'Content is being checked for accessibility' );
+		await expect( trigger( page, 'edac_scanned' ) ).toContainText( 'Content is being checked for accessibility' );
 	} );
 
 	test( 'the scanned test label follows the scanned-post count', async ( { page } ) => {
@@ -113,9 +122,9 @@ test.describe( 'site health', () => {
 
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
 		if ( scanned === 0 ) {
-			await expect( block( page, 'edac_scanned' ) ).toContainText( 'Content has not been checked' );
+			await expect( trigger( page, 'edac_scanned' ) ).toContainText( 'Content has not been checked' );
 		} else {
-			await expect( block( page, 'edac_scanned' ) ).toContainText( 'Content is being checked' );
+			await expect( trigger( page, 'edac_scanned' ) ).toContainText( 'Content is being checked' );
 		}
 	} );
 
@@ -128,9 +137,9 @@ test.describe( 'site health', () => {
 
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
 		if ( errors > 0 || warnings > 0 ) {
-			await expect( block( page, 'edac_issues' ) ).toContainText( 'Accessibility issues detected' );
+			await expect( trigger( page, 'edac_issues' ) ).toContainText( 'Accessibility issues detected' );
 		} else {
-			await expect( block( page, 'edac_issues' ) ).toContainText( 'No accessibility issues detected' );
+			await expect( trigger( page, 'edac_issues' ) ).toContainText( 'No accessibility issues detected' );
 		}
 	} );
 

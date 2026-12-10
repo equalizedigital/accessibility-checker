@@ -48,6 +48,18 @@ async function updateContent( page, postId, content ) {
 	}
 }
 
+async function dragHeader( page, dx, dy, steps ) {
+	const header = page.locator( '.edac-highlight-panel-controls-header' );
+	// hover() waits for the panel to stop moving while its content renders.
+	await header.hover();
+	const box = await header.boundingBox();
+	const x = box.x + ( box.width / 2 );
+	const y = box.y + ( box.height / 2 );
+	await page.mouse.down();
+	await page.mouse.move( x + dx, y + dy, { steps } );
+	await page.mouse.up();
+}
+
 test.describe( 'highlighter runtime interactions', () => {
 	let snapshot;
 	let duplicateFixture;
@@ -155,15 +167,9 @@ test.describe( 'highlighter runtime interactions', () => {
 	test( 'dragging the header repositions the panel', async ( { page } ) => {
 		await openHighlighter( page, duplicateFixture.link );
 		await openHighlighterPanel( page );
+		await expect( page.locator( '#edac-highlight-panel-controls-close' ) ).toBeFocused();
 
-		const header = page.locator( '.edac-highlight-panel-controls-header' );
-		const box = await header.boundingBox();
-		expect( box ).not.toBeNull();
-
-		await page.mouse.move( box.x + ( box.width / 2 ), box.y + ( box.height / 2 ) );
-		await page.mouse.down();
-		await page.mouse.move( box.x + ( box.width / 2 ) - 140, box.y + ( box.height / 2 ) + 60, { steps: 8 } );
-		await page.mouse.up();
+		await dragHeader( page, -140, 60, 8 );
 
 		const left = await page
 			.locator( '#edac-highlight-panel-controls' )
@@ -174,13 +180,9 @@ test.describe( 'highlighter runtime interactions', () => {
 	test( 'after a drag the move action offers a reset', async ( { page } ) => {
 		await openHighlighter( page, duplicateFixture.link );
 		await openHighlighterPanel( page );
+		await expect( page.locator( '#edac-highlight-panel-controls-close' ) ).toBeFocused();
 
-		const header = page.locator( '.edac-highlight-panel-controls-header' );
-		const box = await header.boundingBox();
-		await page.mouse.move( box.x + ( box.width / 2 ), box.y + ( box.height / 2 ) );
-		await page.mouse.down();
-		await page.mouse.move( box.x + ( box.width / 2 ) - 120, box.y + ( box.height / 2 ) + 40, { steps: 6 } );
-		await page.mouse.up();
+		await dragHeader( page, -120, 40, 6 );
 
 		await page.locator( '#edac-highlight-menu-button' ).click();
 		await expect( page.locator( '#edac-highlight-move' ) ).toContainText( 'Reset Position' );
@@ -189,13 +191,9 @@ test.describe( 'highlighter runtime interactions', () => {
 	test( 'reset position returns the panel to its configured side', async ( { page } ) => {
 		await openHighlighter( page, duplicateFixture.link );
 		await openHighlighterPanel( page );
+		await expect( page.locator( '#edac-highlight-panel-controls-close' ) ).toBeFocused();
 
-		const header = page.locator( '.edac-highlight-panel-controls-header' );
-		const box = await header.boundingBox();
-		await page.mouse.move( box.x + ( box.width / 2 ), box.y + ( box.height / 2 ) );
-		await page.mouse.down();
-		await page.mouse.move( box.x + ( box.width / 2 ) - 120, box.y + ( box.height / 2 ) + 40, { steps: 6 } );
-		await page.mouse.up();
+		await dragHeader( page, -120, 40, 6 );
 
 		await page.locator( '#edac-highlight-menu-button' ).click();
 		await page.locator( '#edac-highlight-move' ).click();
@@ -297,7 +295,7 @@ test.describe( 'highlighter runtime interactions', () => {
 		} );
 
 		const before = await page.evaluate( () => window.edacFrontendHighlighterApp.postID );
-		expect( before ).toBe( Number( rescanFixture.id ) );
+		expect( Number( before ) ).toBe( Number( rescanFixture.id ) );
 
 		await updateContent(
 			page,
@@ -305,7 +303,7 @@ test.describe( 'highlighter runtime interactions', () => {
 			`<h1>Rescan</h1><button id="${ PREFIX }-rescan"></button><img id="${ PREFIX }-new-img" src="/wp-content/plugins/accessibility-checker/assets/images/logo.svg">`
 		);
 
-		await page.reload( { waitUntil: 'domcontentloaded' } );
+		await openHighlighter( page, rescanFixture.link );
 		await openHighlighterPanel( page );
 		await page.locator( '#edac-highlight-menu-button' ).click();
 		await page.locator( '#edac-highlight-rescan' ).click();

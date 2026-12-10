@@ -139,10 +139,12 @@ test.describe( 'admin keyboard', () => {
 		await withUserMeta( page, { edac_dashboard_cta_dismissed: null }, async () => {
 			await page.goto( DASHBOARD, { waitUntil: 'load' } );
 			const close = page.locator( '.edac-widget-modal-content-close' );
+			await expect( close ).toBeVisible( { timeout: 120_000 } );
 			await close.focus();
+			await expect( close ).toBeFocused();
 
 			await page.keyboard.press( 'Enter' );
-			await expect( page.locator( '#edac_dashboard_scan_summary .edac-modal' ) ).toBeHidden();
+			await expect( page.locator( '#edac_dashboard_scan_summary .edac-modal' ) ).toHaveCount( 0 );
 		} );
 	} );
 
@@ -171,7 +173,7 @@ test.describe( 'admin keyboard', () => {
 	test( 'the site health accordion opens from the keyboard', async ( { page } ) => {
 		await page.goto( '/wp-admin/site-health.php', { waitUntil: 'load' } );
 		const trigger = page.locator(
-			'#health-check-accordion-block-edac_issues .health-check-accordion-trigger'
+			'button[aria-controls="health-check-accordion-block-edac_issues"]'
 		);
 		await trigger.focus();
 		await page.keyboard.press( 'Enter' );

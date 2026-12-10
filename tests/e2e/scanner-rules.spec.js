@@ -72,7 +72,7 @@ test.describe( 'scanner rules', () => {
 			'<input id="no-label" type="text">',
 			'<div aria-labelledby="does-not-exist">Broken reference</div>',
 			'<iframe src="about:blank"></iframe>',
-			'<p style="text-align: justify">Justified copy that runs on long enough to matter to the rule.</p>',
+			'<p style="text-align: justify">' + 'Justified copy that runs on long enough to matter to the rule. '.repeat( 5 ) + '</p>',
 			'<p><u>Underlined text</u></p>',
 		].join( '' ),
 		plain: [ '<h1>Headings present</h1>', '<p>Body copy.</p>' ].join( '' ),

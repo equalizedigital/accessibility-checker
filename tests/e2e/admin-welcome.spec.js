@@ -28,15 +28,14 @@ function pluginVersion() {
 
 test.describe( 'admin welcome page', () => {
 	test( 'the heading names the plugin and its version', async ( { page } ) => {
+		// A licensed Pro renders EDACP_VERSION instead (partials/welcome-page.php:24-36),
+		// which is a different product version, so only the free branch pins the string.
+		test.skip( await isProInstalled( page ), 'Pro is installed; the header shows the Pro version.' );
 		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
 		const version = pluginVersion();
 		expect( version ).toBeTruthy();
 
 		await expect( page.locator( '.edac-welcome-title' ) ).toContainText( 'Accessibility Checker' );
-
-		// A licensed Pro renders EDACP_VERSION instead (partials/welcome-page.php:24-36),
-		// which is a different product version, so only the free branch pins the string.
-		test.skip( await isProInstalled( page ), 'Pro is installed; the header shows the Pro version.' );
 		await expect( page.locator( '.edac-welcome-header-version' ) ).toContainText( version );
 	} );
 
@@ -48,8 +47,8 @@ test.describe( 'admin welcome page', () => {
 	test( 'the quick start links to the getting started video', async ( { page } ) => {
 		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
 		await expect(
-			page.locator( '.edac-welcome-quick-start a' ).first()
-		).toHaveAttribute( 'href', /getting-started-quick-guide/ );
+			page.locator( '.edac-welcome-quick-start a[href*="getting-started-quick-guide"]' )
+		).toHaveCount( 1 );
 	} );
 
 	test( 'the documentation section lists the FAQ links and a docs button', async ( { page } ) => {
@@ -126,7 +125,7 @@ test.describe( 'admin welcome page', () => {
 
 	test( 'dismissing the banner persists the choice', async ( { page } ) => {
 		test.skip( await isProInstalled( page ), 'Pro is installed, so the free upsell banner is not rendered.' );
-		await withUserMeta( page, { edac_welcome_cta_dismissed: null }, async () => {
+		await withUserMeta( page, { edac_welcome_cta_dismissed: null, edac_email_optin_seen_modal: true }, async () => {
 			await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
 			await expect( page.locator( '#dismiss_welcome_cta' ) ).toBeVisible();
 

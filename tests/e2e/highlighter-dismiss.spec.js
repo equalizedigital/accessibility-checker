@@ -329,13 +329,13 @@ test.describe( 'highlighter dismiss', () => {
 			await openFixture( page, fixture );
 			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
 			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await page.locator( '#edac-highlight-dismiss-comment' ).fill( '<img src=x onerror=alert(1)>' );
+			await page.locator( '#edac-highlight-dismiss-comment' ).fill( 'Looks <strong>fine</strong>' );
 			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
 
 			const body = page.locator( '.edac-highlight-dismissed-comment-body' );
 			await expect( body ).toBeVisible( { timeout: 120_000 } );
-			await expect( body ).toContainText( '<img' );
-			await expect( body.locator( 'img' ) ).toHaveCount( 0 );
+			await expect( body ).toContainText( '<strong>fine</strong>' );
+			await expect( body.locator( 'strong' ) ).toHaveCount( 0 );
 		} finally {
 			await deletePost( page, fixture.id );
 		}
