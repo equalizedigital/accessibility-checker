@@ -83,6 +83,25 @@ function wpEnv( ...args ) {
 	} );
 }
 
+/**
+ * Run a wp-env command, retrying while the database is still coming up after a start.
+ *
+ * @param {...string} args Command and arguments.
+ */
+async function wpEnvWhenReady( ...args ) {
+	for ( let attempt = 1; ; attempt++ ) {
+		try {
+			wpEnv( ...args );
+			return;
+		} catch ( error ) {
+			if ( attempt >= 10 ) {
+				throw error;
+			}
+			await new Promise( ( resolve ) => setTimeout( resolve, 5_000 ) );
+		}
+	}
+}
+
 module.exports = async () => {
 	fs.mkdirSync( AUTH_DIR, { recursive: true } );
 
@@ -92,8 +111,8 @@ module.exports = async () => {
 	if ( ! ( await isUp( BASE_URL ) ) ) {
 		wpEnv( 'start' );
 		// The specs call /wp-json, which needs pretty permalinks.
-		wpEnv( 'run', 'tests-cli', 'wp', 'rewrite', 'structure', '/%postname%/', '--hard' );
-		wpEnv( 'run', 'tests-cli', 'wp', 'plugin', 'activate', 'accessibility-checker' );
+		await wpEnvWhenReady( 'run', 'tests-cli', 'wp', 'rewrite', 'structure', '/%postname%/', '--hard' );
+		await wpEnvWhenReady( 'run', 'tests-cli', 'wp', 'plugin', 'activate', 'accessibility-checker' );
 		fs.writeFileSync( DISPOSABLE_MARKER, '' );
 	} else if ( ! ( await hasE2eRoutes( BASE_URL ) ) ) {
 		throw new Error( `The site on ${ BASE_URL } is missing ${ E2E_REST_NAMESPACE } REST routes. Is it this checkout's wp-env site, started from this checkout?` );
