@@ -1,6 +1,6 @@
 # Playwright specs — Accessibility Checker
 
-Written from a manual test wave against `release/1.50.0` in wp-env. The suite now runs against wp-env.
+Written from a manual test wave against `release/1.50.0`. The suite runs against wp-env.
 
 ## Why a separate suite
 
@@ -17,8 +17,8 @@ reach: a real editor, a real published page, a real modal, a real HTTP request.
    Chromium, so there is nothing to `playwright install` — but Chrome itself has to
    already be on the machine. This also sidesteps Playwright's bundled Chromium not
    supporting some older Linux distros.
-3. Build the plugin assets (wp-env mounts this checkout, `build/` included):
-   `npm install && npm run build`
+3. Install PHP dependencies and build the plugin assets (wp-env mounts this checkout, `vendor/`
+   and `build/` included): `composer install --no-dev && npm install && npm run build`
 4. Nothing else — `global-setup.js` starts wp-env itself.
 
 ## Running
@@ -33,8 +33,9 @@ or directly:
 npx playwright test --config tests/e2e/playwright.config.js
 ```
 
-`.wp-env.json` at the repo root defines the site: this checkout and Elementor, active, with
-`e2e-helpers.php` mapped in as a mu-plugin. `global-setup.js` starts it, turns on pretty
+`.wp-env.json` at the repo root defines the site: this checkout, mapped to
+`wp-content/plugins/accessibility-checker` whatever the checkout directory is called, and
+activated after start, plus Elementor, with `e2e-helpers.php` mapped in as a mu-plugin. `global-setup.js` starts it, turns on pretty
 permalinks, and saves a logged-in storage state to `.auth/admin.json`. The tests use wp-env's
 tests site on `http://localhost:8889`.
 
@@ -61,8 +62,8 @@ provenance check. Read it before adding a test — it exists so new coverage lan
 instead of duplicating.
 
 The original drafts are below; the suites added alongside them follow the same
-harness and use two shared modules: `e2e-fixtures.js` (posts, seeded scan data,
-options/meta with restore-in-`finally`, highlighter) and `e2e-admin.js` (settings
+harness and use two shared modules: `e2e-fixtures.js` (REST calls, posts and users, seeded scan data,
+options/meta with restore-in-`finally`, fix settings, highlighter) and `e2e-admin.js` (settings
 screen, save, read-back).
 
 | Spec | Covers | Notes |
@@ -94,7 +95,7 @@ Some tests assert behaviour the plugin does not have yet. Each one does its setu
 
 ### Environment-specific skips
 
-`e2e-helpers.php` exposes `GET edac-e2e/v1/environment`, which reports the database engine. The dashboard widget test uses it to skip itself on SQLite (Playground): `Issues_Query::distinct_count()` uses a multi-column `COUNT( DISTINCT … )` that SQLite cannot run. On MySQL, including wp-env, the test runs.
+`e2e-helpers.php` exposes `GET edac-e2e/v1/environment`, which reports the database engine. The dashboard widget test uses it to skip itself on SQLite: `Issues_Query::distinct_count()` uses a multi-column `COUNT( DISTINCT … )` that SQLite cannot run. On MySQL, including wp-env, the test runs.
 
 ### Shared site state
 
