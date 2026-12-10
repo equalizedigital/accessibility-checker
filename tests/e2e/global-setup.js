@@ -93,6 +93,7 @@ module.exports = async () => {
 		wpEnv( 'start' );
 		// The specs call /wp-json, which needs pretty permalinks.
 		wpEnv( 'run', 'tests-cli', 'wp', 'rewrite', 'structure', '/%postname%/', '--hard' );
+		wpEnv( 'run', 'tests-cli', 'wp', 'plugin', 'activate', 'accessibility-checker' );
 		fs.writeFileSync( DISPOSABLE_MARKER, '' );
 	} else if ( ! ( await hasE2eRoutes( BASE_URL ) ) ) {
 		throw new Error( `The site on ${ BASE_URL } is missing ${ E2E_REST_NAMESPACE } REST routes. Is it this checkout's wp-env site, started from this checkout?` );
