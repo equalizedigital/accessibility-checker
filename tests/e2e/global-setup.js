@@ -90,7 +90,9 @@ async function hasE2eRoutes( url ) {
 	try {
 		const res = await fetch( `${ url }/wp-json/` );
 		const index = await res.json();
-		return Array.isArray( index.namespaces ) && index.namespaces.includes( E2E_REST_NAMESPACE );
+		// Check a route, not just the namespace: an instance booted by an older checkout has
+		// the namespace without the routes added since.
+		return Object.keys( index.routes || {} ).some( ( route ) => route.startsWith( `/${ E2E_REST_NAMESPACE }/issues/` ) );
 	} catch ( error ) {
 		return false;
 	}
