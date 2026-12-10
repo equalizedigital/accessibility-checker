@@ -16,6 +16,13 @@ const NewWindowWarning = () => {
 	// for events like facetwp-loaded or gform/post_render, see the
 	// edac_filter_frontend_fixes_rerun_events filter.
 	document.addEventListener( 'edac-fixes-rerun', processLinks );
+
+	// Public API for themes, plugins and other scripts that insert content
+	// after load: call window.edacNewWindowWarning?.refresh() to apply the
+	// warning to any new links. Links already processed are skipped.
+	window.edacNewWindowWarning = {
+		refresh: processLinks,
+	};
 };
 
 let anwwLinkTooltip;
