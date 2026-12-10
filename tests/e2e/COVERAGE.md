@@ -43,35 +43,42 @@ option is a remote option-write primitive. Add keys there deliberately.
 
 | File | Tests | Runtime | Proves |
 |---|---|---|---|
-| `highlighter-panel.spec.js` | 32 | fast | Panel chrome, dialog semantics, focus in/out, Escape, summary counts, pagination, description, code toggle, empty state, live region |
-| `highlighter-matching.spec.js` | 27 | fast | Selector → ancestry → normalised-HTML match order, unmatched/hidden notices, selected classes, min-width/height helpers, next/prev wrap, duplicate elements, landmark highlighting |
-| `highlighter-dismiss.spec.js` | 24 | medium | Dismiss disclosure, reasons, comment, stored-row effect, dismissed state, reopen, comment sanitising, failure path, focus and announcements |
-| `highlighter-menu.spec.js` | 24 | medium | `role="menu"` keyboard contract, move/dock/disable-styles, Clear Issues confirmation + stored effect, Rescan announcements |
-| `highlighter-keyboard.spec.js` | 17 | medium | Keyboard-only reachability and activation of every panel control, focus trap, radio arrow keys |
-| `highlighter-interactions.spec.js` | 12 | **slow** | Stacked markers on one element, panel drag/reset, docking margins, dismissed issue by URL, rescan after content change |
-| `highlighter-security.spec.js` | 10 | medium | Password-protected posts, non-scannable types, logged-out visitors, scanner iframe mode, unauthenticated REST refusal |
+| `highlighter-panel.spec.js` | 20 | fast | Panel chrome, dialog semantics, focus in/out, Escape, summary counts, pagination, description, code toggle, empty state, live region |
+| `highlighter-matching.spec.js` | 25 | fast | Selector → ancestry → normalised-HTML match order, unmatched/hidden notices, selected classes, min-width/height helpers, next/prev wrap, duplicate elements, landmark highlighting |
+| `highlighter-dismiss.spec.js` | 18 | medium | Dismiss disclosure, reasons, comment, stored-row effect, dismissed state, reopen, comment sanitising, failure path, focus and announcements |
+| `highlighter-menu.spec.js` | 16 | medium | `role="menu"` keyboard contract, move/dock/disable-styles, Clear Issues confirmation + stored effect, Rescan announcements |
+| `highlighter-keyboard.spec.js` | 15 | medium | Keyboard-only reachability and activation of every panel control, focus trap, radio arrow keys |
+| `highlighter-interactions.spec.js` | 10 | **slow** | Stacked markers on one element, panel drag/reset, docking margins, dismissed issue by URL, rescan after content change |
+| `highlighter-security.spec.js` | 8 | medium | Password-protected posts, non-scannable types, logged-out visitors, scanner iframe mode, unauthenticated REST refusal |
 | `highlighter-description-rules.spec.js` | 8 | fast | Warning rules: Needs Review badge, marker style, severity badges (medium/low), WCAG criterion text, warning breakdown |
 | `highlighter-fixes-modal.spec.js` | 16 | medium | Fix settings dialog: open from description, fields, background aria-hidden, focus trap/return, Escape, save payload, success/error states |
 | `scanner-rules.spec.js` | 25 | **slow** | Real axe detections across images, links, structure, forms/ARIA — plus clean-control cases that must not flag |
-| `admin-settings-scan.spec.js` | 10 | fast | Post-type selection and persistence, scan-speed/archive/taxonomy controls locked on free, upsell wrappers, save notice |
-| `admin-settings-content.spec.js` | 20 | fast | Simplified summary prompt/position/manual snippet; footer statement enablement, preview, and real `wp_footer` output |
-| `admin-settings-system.spec.js` | 24 | medium | Delete-data, metabox toggle, highlighter position, tab shell, Fixes/Permissions/Reports tabs, permissions picker behaviour |
+| `admin-settings-scan.spec.js` | 6 | fast | Post-type selection and persistence, scan-speed/archive/taxonomy controls locked on free, upsell wrappers, save notice |
+| `admin-settings-content.spec.js` | 14 | fast | Simplified summary prompt/position/manual snippet; footer statement enablement, preview, and real `wp_footer` output |
+| `admin-settings-system.spec.js` | 21 | medium | Delete-data, metabox toggle, highlighter position, tab shell, Fixes/Permissions/Reports tabs, permissions picker behaviour |
 | `admin-settings-sanitise.spec.js` | 4 | fast | Save-time sanitising on the General tab: unsupported post types dropped from a tampered POST, an empty selection purges every scannable type's rows (this spec's own page and post fixtures) and re-renders unchecked, a `javascript:` policy URL discarded, markup stripped from a policy URL |
 | `admin-posttype-purge.spec.js` | 6 | medium | Deselecting a post type deletes only that type's scan data and summary meta; re-selecting does not restore it |
-| `admin-fixes-settings.spec.js` | 10 | fast | Fixes tab fields contributed by fifteen classes, saving a fix, rescan warning, pro-only fix disabled |
-| `fixes-frontend.spec.js` | 23 | medium | Eight front-end fixes on and off: skip link, new-window warning, target removal, tabindex, lang/dir, viewport, underline, empty search |
-| `simplified-summary.spec.js` | 12 | fast | Summary inserted before/after, suppressed by `none` prompt and manual placement, heading/text, sanitising |
+| `admin-fixes-settings.spec.js` | 2 | fast | Fixes tab fields contributed by fifteen classes, saving a fix, rescan warning, pro-only fix disabled |
+| `fixes-frontend.spec.js` | 13 | medium | Eight front-end fixes on and off: skip link, new-window warning, target removal, tabindex, lang/dir, viewport, underline, empty search |
+| `simplified-summary.spec.js` | 3 | fast | Summary inserted before/after, suppressed by `none` prompt and manual placement, heading/text, sanitising |
 | `admin-welcome.spec.js` | 13 | fast | Version matches the plugin header, quick start/docs/support links, pro callout, dismissible upsell banner |
-| `admin-dashboard-widget.spec.js` | 17 | medium | Widget fills from `/scans-stats`; URL/error/warning counts from a seeded fixture; per-post-type table; upgrade modal dismissal |
+| `admin-dashboard-widget.spec.js` | 16 | medium | Widget fills from `/scans-stats`; URL/error/warning counts from a seeded fixture; per-post-type table; upgrade modal dismissal |
 | `admin-notices-toolbar-plugins.spec.js` | 23 | fast | Review notice actions and stored option, seasonal notices suppressed, admin-bar menu/items/modes, plugins row links and version |
 | `admin-site-health.spec.js` | 12 | medium | Three direct tests' statuses derived from actual stats, badge, debug section values |
 | `admin-ajax-panels.spec.js` | 14 | fast | `details`/`summary`/`readability` payloads, grouped markup, highlight links, ignore controls, error codes `-1`/`-2`, dismissed comment |
-| `admin-screens.spec.js` | 10 | fast | Every plugin screen (incl. tabs, Site Health, profile) loads 200 with no PHP diagnostics |
+| `admin-screens.spec.js` | 9 | fast | Every plugin screen (incl. tabs, Site Health, profile) loads 200 with no PHP diagnostics |
 | `admin-notice-suppression.spec.js` | 6 | fast | Third-party notices removed on plugin screens, the plugin's own review notice survives |
 | `admin-keyboard.spec.js` | 14 | medium | Tab/Enter/Space/arrows on tabs, fields, save button, notices, banner, widget modal, permissions picker, Site Health accordion, label audit |
-| `admin-details-ignore.spec.js` | 8 | **slow** | Server-rendered ignore panel in the Details tab: expand, reasons, comment, dismiss/reopen, stored flag |
+| `admin-details-ignore.spec.js` | 6 | **slow** | Server-rendered ignore panel in the Details tab: expand, reasons, comment, dismiss/reopen, stored flag |
 | `block-editor-metabox.spec.js` | 17 | **slow** | Tab widget semantics and arrows/Home/End, readability panel, Details rule list and highlight links, Clear Issues confirmation + stored effect |
-| `rest-contract.spec.js` | 25 | medium | Auth matrix, scan payload validation, failure refusal (422), stale-row purge, dismiss/undismiss storage, clear-issues scoping |
+| `rest-contract.spec.js` | 14 | medium | Auth matrix, scan payload validation, failure refusal (422), stale-row purge, dismiss/undismiss storage, clear-issues scoping |
+| `admin-ui.spec.js` | 7 | medium | Admin-bar display modes and flyout keyboard, dashboard widget per-post-type counts, meta box tabs by keyboard |
+| `dismiss-api.spec.js` | 17 | fast | Dismiss endpoint: who/when/why/comment storage, reopen, invalid action and reason handling, comment sanitising, large-batch capability |
+| `fixes.spec.js` | 24 | medium | Fixes REST route and tab: free vs locked fixes, saving, rescan reminder, skip link and fix-field behaviour |
+| `highlighter-panel-flows.spec.js` | 18 | medium | Panel as an administrator uses it: stored issues, markers, Next/Previous, deep links, menu, Disable Styles, docking, dismiss/reopen, Clear Issues |
+| `roles.spec.js` | 27 | medium | Per-role visibility and permissions: admin menu, meta box, dismiss by role, logged-out visitors |
+| `scan-results-api.spec.js` | 25 | fast | post-scan-results contract: grouping, stored selector/markup, failed and unknown inputs, stale-row purge, clear-issues |
+| `site-settings.spec.js` | 25 | medium | Settings behaviour: tabs, statement and policy link, simplified summary position/prompt/shortcode, highlighter side |
 | `pro-paths.spec.js` | 17 | skipped on free | Pro-only surfaces, each skipped cleanly when Pro is absent |
 
 Total: **472** `test()` declarations across the 30 files above, **480** runs — the
