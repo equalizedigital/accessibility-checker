@@ -22,9 +22,6 @@ const {
 
 const PREFIX = 'edac-menu';
 
-// The panel moves focus to its Close button 100ms after opening or after a marker click.
-const waitForPanelFocusTimer = ( page ) => page.evaluate( () => new Promise( ( resolve ) => setTimeout( resolve, 150 ) ) );
-
 test.describe( 'highlighter menu', () => {
 	let snapshot;
 	let fixture;
@@ -57,7 +54,6 @@ test.describe( 'highlighter menu', () => {
 	async function openMenu( page ) {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
-		await waitForPanelFocusTimer( page );
 		// Keyboard open: a mouse press re-activates the focus trap, which can move focus back to Close.
 		await page.locator( '#edac-highlight-menu-button' ).focus();
 		await page.keyboard.press( 'Enter' );

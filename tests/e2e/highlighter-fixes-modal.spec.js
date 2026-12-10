@@ -51,9 +51,6 @@ function violations() {
 	];
 }
 
-// The panel moves focus to its Close button 100ms after opening or after a marker click.
-const waitForPanelFocusTimer = ( page ) => page.evaluate( () => new Promise( ( resolve ) => setTimeout( resolve, 150 ) ) );
-
 const expectFocusInModal = ( page ) =>
 	expect
 		.poll( () => page.evaluate( () => document.activeElement?.closest( '#edac-fixes-modal' ) !== null ) )
@@ -101,7 +98,6 @@ test.describe( 'highlighter fix settings modal', () => {
 		await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
 		await tooltip.dispatchEvent( 'click' );
 		await expect( page.locator( '.edac-highlight-panel-description-title-text' ) ).not.toBeEmpty();
-		await waitForPanelFocusTimer( page );
 	}
 
 	test( 'a fixable issue offers a Fix Issue action', async ( { page } ) => {

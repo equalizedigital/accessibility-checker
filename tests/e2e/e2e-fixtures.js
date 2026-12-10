@@ -468,6 +468,8 @@ async function openHighlighterPanel( page ) {
 	const dialog = page.locator( '#edac-highlight-panel-controls' );
 	await page.locator( '#edac-highlight-panel-toggle' ).click();
 	await dialog.waitFor( { state: 'visible', timeout: 120_000 } );
+	// The panel moves focus to Close 100ms after opening; acting before that races it.
+	await page.evaluate( () => new Promise( ( resolve ) => setTimeout( resolve, 150 ) ) );
 	return dialog;
 }
 

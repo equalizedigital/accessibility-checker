@@ -40,9 +40,6 @@ const sel = {
 	markers: '.edac-highlight-btn',
 };
 
-// The panel moves focus to its Close button 100ms after opening or after a marker click.
-const waitForPanelFocusTimer = ( page ) => page.evaluate( () => new Promise( ( resolve ) => setTimeout( resolve, 150 ) ) );
-
 test.describe( 'front-end highlighter panel', () => {
 	test.use( { viewport: { width: 1440, height: 1000 } } );
 
@@ -217,7 +214,6 @@ test.describe( 'front-end highlighter panel', () => {
 		const items = page.locator( `${ sel.menu } [role="menuitem"]` );
 
 		// Keyboard open: a mouse press re-activates the focus trap, which can move focus back to Close.
-		await waitForPanelFocusTimer( page );
 		await menuButton.focus();
 		await page.keyboard.press( 'Enter' );
 		await expect( menuButton ).toHaveAttribute( 'aria-expanded', 'true' );
@@ -242,7 +238,6 @@ test.describe( 'front-end highlighter panel', () => {
 		await openPanel( page );
 		const menuButton = page.locator( sel.menuButton );
 
-		await waitForPanelFocusTimer( page );
 		await menuButton.focus();
 		await page.keyboard.press( 'Enter' );
 		await expect( page.locator( `${ sel.menu } [role="menuitem"]` ).first() ).toBeFocused();
