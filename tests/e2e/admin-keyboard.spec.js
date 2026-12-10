@@ -175,10 +175,12 @@ test.describe( 'admin keyboard', () => {
 		const trigger = page.locator(
 			'button[aria-controls="health-check-accordion-block-edac_issues"]'
 		);
-		await trigger.focus();
-		await page.keyboard.press( 'Enter' );
-
-		await expect( trigger ).toHaveAttribute( 'aria-expanded', 'true' );
+		// Site Health renders and binds its direct tests asynchronously, so an early Enter is lost.
+		await expect( async () => {
+			await trigger.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( trigger ).toHaveAttribute( 'aria-expanded', 'true', { timeout: 2_000 } );
+		} ).toPass( { timeout: 30_000 } );
 	} );
 
 	test( 'the plugins screen Settings link is keyboard reachable', async ( { page } ) => {

@@ -81,6 +81,8 @@ test.describe( 'front-end highlighter panel', () => {
 		}
 		await expect( page.locator( sel.controls ) ).toBeVisible();
 		await expect( page.locator( sel.summary ) ).not.toHaveText( /Loading/ );
+		// The panel moves focus to Close 100ms after opening; acting before that races it.
+		await page.evaluate( () => new Promise( ( resolve ) => setTimeout( resolve, 150 ) ) );
 	}
 
 	test( 'opening the panel lists the stored issues and selects the first in page order', async ( { page } ) => {

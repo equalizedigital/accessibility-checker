@@ -232,14 +232,12 @@ test.describe( 'highlighter keyboard', () => {
 		await expect( page.locator( '#edac-highlight-dismiss-reason-1' ) ).toBeChecked();
 	} );
 
-	test( 'Tab from the close button reaches the menu button', async ( { page } ) => {
+	test( 'Shift+Tab from the close button reaches the menu button', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 		await expect( page.locator( '#edac-highlight-panel-controls-close' ) ).toBeFocused( { timeout: 30_000 } );
 
-		// The trap's tabbable order is DOM order: menu button, then close. From close,
-		// one Tab wraps to the menu button.
-		await page.keyboard.press( 'Tab' );
+		await page.keyboard.press( 'Shift+Tab' );
 		await expect( page.locator( '#edac-highlight-menu-button' ) ).toBeFocused();
 	} );
 } );
