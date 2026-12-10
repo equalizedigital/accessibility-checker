@@ -126,7 +126,7 @@ test.describe( 'admin welcome page', () => {
 	test( 'dismissing the banner persists the choice', async ( { page } ) => {
 		test.skip( await isProInstalled( page ), 'Pro is installed, so the free upsell banner is not rendered.' );
 		await withUserMeta( page, { edac_welcome_cta_dismissed: null, edac_email_optin_seen_modal: true }, async () => {
-			await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
+			await page.goto( WELCOME, { waitUntil: 'load' } );
 			await expect( page.locator( '#dismiss_welcome_cta' ) ).toBeVisible();
 
 			// The handler hides the summary on success; waiting on that instead of on
