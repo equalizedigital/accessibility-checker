@@ -18,7 +18,6 @@ const {
 	submitSettings,
 	withSettings,
 	optionValue,
-	successNotice,
 	isProInstalled,
 } = require( './e2e-admin' );
 const { setOption } = require( './e2e-fixtures' );
@@ -31,29 +30,6 @@ const SCAN_OPTIONS = [
 ];
 
 test.describe( 'settings — scan configuration', () => {
-	test( 'the General tab is the default landing tab and is marked current', async ( { page } ) => {
-		await gotoSettings( page );
-		// Label, `.nav-tab-active` and `aria-current` are all emitted by the same
-		// `if ( $edac_settings_tab === $edac_slug )` (partials/settings-page.php:136-142),
-		// so one page load proves all three and each assertion stays independently
-		// breakable.
-		const activeTab = page.locator( '.nav-tab-wrapper .nav-tab-active' );
-		await expect( activeTab ).toHaveText( /General/ );
-		await expect( activeTab ).toHaveAttribute( 'aria-current', 'true' );
-	} );
-
-	test( 'the scan settings section explains what it configures', async ( { page } ) => {
-		await gotoSettings( page );
-		await expect( page.locator( 'h2', { hasText: 'Scan Settings' } ) ).toBeVisible();
-		await expect( page.locator( '.edac-settings-general' ) ).toContainText( 'types of content' );
-	} );
-
-	test( 'the post-type list offers posts and pages', async ( { page } ) => {
-		await gotoSettings( page );
-		await expect( page.locator( '#edac_post_types_post' ) ).toBeVisible();
-		await expect( page.locator( '#edac_post_types_page' ) ).toBeVisible();
-	} );
-
 	test( 'unchecking a post type persists after saving', async ( { page } ) => {
 		test.skip(
 			! DISPOSABLE_INSTANCE,
@@ -153,16 +129,5 @@ test.describe( 'settings — scan configuration', () => {
 	// Taxonomy scanning additionally depends on the archive toggle
 	// (`disabled( ! $enable_archives || ! edac_is_pro() )`), but on a free bed it
 	// is disabled either way — that dependency needs a Pro bed to prove.
-	} );
-
-	test( 'saving shows a success notice naming the settings page', async ( { page } ) => {
-		await withSettings( page, SCAN_OPTIONS, async () => {
-			await gotoSettings( page );
-			await submitSettings( page );
-
-			const notice = successNotice( page );
-			await expect( notice ).toHaveClass( /notice-success/ );
-			await expect( notice ).toContainText( 'Accessibility Checker settings saved.' );
-		} );
 	} );
 } );

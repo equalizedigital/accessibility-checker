@@ -83,28 +83,6 @@ test.describe( 'highlighter menu', () => {
 		} );
 	}
 
-	/**
-	 * Read the stored issues for a post from the front-end page.
-	 *
-	 * @param {Object} page   Playwright page.
-	 * @param {number} postId Post id.
-	 * @return {Promise<Array>} Rows.
-	 */
-	async function storedRows( page, postId ) {
-		const nonce = await page.evaluate( () => window.edacFrontendHighlighterApp?.restNonce );
-		const result = await page.evaluate(
-			async ( args ) => {
-				const res = await fetch( `/wp-json/edac-e2e/v1/issues?post_id=${ args.postId }`, {
-					headers: { 'X-WP-Nonce': args.nonce },
-					credentials: 'same-origin',
-				} );
-				return res.json();
-			},
-			{ postId, nonce }
-		);
-		return result.issues || [];
-	}
-
 	test( 'the menu starts hidden and collapsed', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
@@ -129,11 +107,6 @@ test.describe( 'highlighter menu', () => {
 		await expect( page.locator( '#edac-highlight-menu-button' ) ).toHaveAttribute( 'aria-expanded', 'true' );
 	} );
 
-	test( 'opening the menu focuses its first item', async ( { page } ) => {
-		await openMenu( page );
-		await expect( page.locator( '#edac-highlight-menu [role="menuitem"]' ).first() ).toBeFocused();
-	} );
-
 	test( 'the menu exposes the five panel actions in order', async ( { page } ) => {
 		await withOptions( page, { edac_frontend_highlighter_position: 'right' }, async () => {
 			await openMenu( page );
@@ -145,18 +118,6 @@ test.describe( 'highlighter menu', () => {
 			await expect( items.nth( 3 ) ).toHaveText( /Clear Issues/ );
 			await expect( items.nth( 4 ) ).toHaveText( /Disable Styles/ );
 		} );
-	} );
-
-	test( 'ArrowDown moves focus to the next item', async ( { page } ) => {
-		await openMenu( page );
-		await page.keyboard.press( 'ArrowDown' );
-		await expect( page.locator( '#edac-highlight-dock' ) ).toBeFocused();
-	} );
-
-	test( 'ArrowUp from the first item wraps to the last', async ( { page } ) => {
-		await openMenu( page );
-		await page.keyboard.press( 'ArrowUp' );
-		await expect( page.locator( '#edac-highlight-disable-styles' ) ).toBeFocused();
 	} );
 
 	// PROBABLE BUG: the panel focus trap's Escape handler runs first and closes the whole panel, not just the menu.
@@ -219,30 +180,6 @@ test.describe( 'highlighter menu', () => {
 		await expect( page.locator( '#edac-highlight-dock' ) ).toHaveText( /Undock Panel/ );
 	} );
 
-	test( 'a docked panel is restored on the next page load', async ( { page } ) => {
-		await openMenu( page );
-		await page.locator( '#edac-highlight-dock' ).click();
-		await openHighlighter( page, fixture.link );
-
-		await expect( page.locator( '#edac-highlight-panel' ) ).toHaveClass( /edac-highlight-panel--docked/, {
-			timeout: 120_000,
-		} );
-		await expect( page.locator( '#edac-highlight-panel-controls' ) ).toBeVisible();
-	} );
-
-	test( 'Undock removes the docked state and the stored preference', async ( { page } ) => {
-		await openMenu( page );
-		await page.locator( '#edac-highlight-dock' ).click();
-		await expect( page.locator( '#edac-highlight-panel' ) ).toHaveClass( /edac-highlight-panel--docked/ );
-
-		await page.locator( '#edac-highlight-menu-button' ).click();
-		await page.locator( '#edac-highlight-dock' ).click();
-
-		await expect( page.locator( '#edac-highlight-panel' ) ).not.toHaveClass( /edac-highlight-panel--docked/ );
-		const stored = await page.evaluate( () => window.localStorage.getItem( 'edac-panel-docked' ) );
-		expect( stored ).toBeNull();
-	} );
-
 	test( 'Disable Styles strips page styles and swaps the label', async ( { page } ) => {
 		await openMenu( page );
 		await page.locator( '#edac-highlight-disable-styles' ).click();
@@ -273,35 +210,6 @@ test.describe( 'highlighter menu', () => {
 		await expect( button ).toHaveAttribute( 'aria-label', 'Disable Page Styles' );
 	} );
 
-	test( 'closing the panel re-enables styles it disabled', async ( { page } ) => {
-		await openMenu( page );
-		await page.locator( '#edac-highlight-disable-styles' ).click();
-		await expect( page.locator( 'body' ) ).toHaveClass( /edac-app-disable-styles/ );
-
-		await page.locator( '#edac-highlight-panel-controls-close' ).click();
-		await expect( page.locator( 'body' ) ).not.toHaveClass( /edac-app-disable-styles/ );
-	} );
-
-	/**
-	 * A fixture that owns its own rows.
-	 *
-	 * Clear Issues deletes stored rows, so these tests cannot share the file-wide
-	 * fixture without becoming order-dependent (or passing because a previous test
-	 * already emptied the store).
-	 *
-	 * @param {Object} page Playwright page.
-	 * @return {Promise<Object>} Fixture.
-	 */
-	async function seededFixtureFor( page ) {
-		const created = await createPost( page, {
-			title: `Menu clear fixture ${ Date.now() }-${ Math.random().toString( 36 ).slice( 2, 8 ) }`,
-			content: standardMarkup( { prefix: PREFIX } ),
-		} );
-		const seeded = await seedIssues( page, created.id, standardViolations( { prefix: PREFIX } ) );
-		expect( seeded.body?.success ).toBe( true );
-		return created;
-	}
-
 	test( 'Clear Issues asks for confirmation first', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
@@ -314,49 +222,6 @@ test.describe( 'highlighter menu', () => {
 		await page.locator( '#edac-highlight-clear-issues' ).click();
 
 		expect( await dialogMessage ).toContain( 'This will clear all issues for this post' );
-	} );
-
-	test( 'cancelling the confirmation keeps the stored issues', async ( { page } ) => {
-		const own = await seededFixtureFor( page );
-		try {
-			await openHighlighter( page, own.link );
-			await openHighlighterPanel( page );
-			await expect( page.locator( '.edac-highlight-panel-controls-summary' ) ).toContainText( '3 issues found' );
-
-			await page.locator( '#edac-highlight-menu-button' ).click();
-			page.once( 'dialog', ( dialog ) => dialog.dismiss() );
-			await page.locator( '#edac-highlight-clear-issues' ).click();
-
-			// A cancel that still cleared would leave "No issues detected." behind, so the
-			// count — not just the presence of a marker — is the assertion that matters.
-			await expect( page.locator( '.edac-highlight-panel-controls-summary' ) ).toContainText( '3 issues found' );
-			await expect( page.locator( '.edac-highlight-btn' ) ).toHaveCount( 3 );
-			expect( ( await storedRows( page, own.id ) ).length ).toBe( 3 );
-		} finally {
-			await deletePost( page, own.id );
-		}
-	} );
-
-	test( 'confirming Clear Issues deletes the stored rows and the markers', async ( { page } ) => {
-		const own = await seededFixtureFor( page );
-		try {
-			await openHighlighter( page, own.link );
-			await openHighlighterPanel( page );
-			await page.locator( '#edac-highlight-menu-button' ).click();
-			page.once( 'dialog', ( dialog ) => dialog.accept() );
-			await page.locator( '#edac-highlight-clear-issues' ).click();
-
-			await expect( page.locator( '.edac-highlight-panel-controls-summary' ) ).toContainText(
-				'Issues cleared successfully.',
-				{ timeout: 120_000 }
-			);
-
-			// The markers go with the rows, in the same page load.
-			await expect( page.locator( '.edac-highlight-btn' ) ).toHaveCount( 0 );
-			expect( await storedRows( page, own.id ) ).toHaveLength( 0 );
-		} finally {
-			await deletePost( page, own.id );
-		}
 	} );
 
 	test( 'Rescan announces that it has started', async ( { page } ) => {

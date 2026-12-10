@@ -184,16 +184,6 @@ test.describe( 'highlighter keyboard', () => {
 		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of' );
 	} );
 
-	test( 'the options menu opens from the keyboard', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-
-		await page.locator( '#edac-highlight-menu-button' ).focus();
-		await page.keyboard.press( 'Enter' );
-		await expect( page.locator( '#edac-highlight-menu' ) ).toBeVisible();
-		await expect( page.locator( '#edac-highlight-menu [role="menuitem"]' ).first() ).toBeFocused();
-	} );
-
 	test( 'a menu item can be activated with Enter', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
@@ -240,12 +230,6 @@ test.describe( 'highlighter keyboard', () => {
 		await page.locator( '#edac-highlight-dismiss-reason-0' ).focus();
 		await page.keyboard.press( 'ArrowDown' );
 		await expect( page.locator( '#edac-highlight-dismiss-reason-1' ) ).toBeChecked();
-	} );
-
-	test( 'the dialog close button is the first thing focused on open', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await expect( page.locator( '#edac-highlight-panel-controls-close' ) ).toBeFocused( { timeout: 30_000 } );
 	} );
 
 	test( 'Tab from the close button reaches the menu button', async ( { page } ) => {

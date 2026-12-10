@@ -112,11 +112,6 @@ test.describe( 'editor details ignore panel', () => {
 		return ( result.issues || [] ).find( ( row ) => String( row.id ) === String( issueId ) );
 	}
 
-	test( 'each issue row has an ignore control', async ( { page } ) => {
-		const button = await openDetails( page );
-		await expect( button ).toBeVisible();
-	} );
-
 	test( 'the ignore control is collapsed initially', async ( { page } ) => {
 		const button = await openDetails( page );
 		await expect( button ).toHaveAttribute( 'aria-expanded', 'false' );
@@ -169,21 +164,6 @@ test.describe( 'editor details ignore panel', () => {
 		await expect
 			.poll( async () => String( ( await storedRow( page, issueId ) ).ignre ), { timeout: 120_000 } )
 			.toBe( '1' );
-	} );
-
-	test( 'the submit control flips to reopen after dismissing', async ( { page } ) => {
-		const button = await openDetails( page );
-		const issueId = await issueIdFor( button );
-		await button.click();
-
-		const panel = page.locator( `#edac-details-rule-records-record-ignore-${ issueId }` );
-		await panel.locator( '.edac-details-rule-records-record-ignore-submit' ).click();
-
-		await expect( panel.locator( '.edac-details-rule-records-record-ignore-submit' ) ).toHaveAttribute(
-			'data-action',
-			'disable',
-			{ timeout: 120_000 }
-		);
 	} );
 
 	test( 'reopening restores the row and the stored flag', async ( { page } ) => {

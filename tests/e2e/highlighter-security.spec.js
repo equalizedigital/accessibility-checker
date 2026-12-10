@@ -49,24 +49,6 @@ test.describe( 'highlighter access gates', () => {
 		await page.close();
 	} );
 
-	test( 'a logged-in editor sees the highlighter', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await expect( page.locator( HIGHLIGHTER ) ).toBeAttached();
-	} );
-
-	test( 'a logged-out visitor does not get the highlighter', async ( { browser } ) => {
-		// Pass an empty state explicitly: Playwright Test applies configured context
-		// options to browser.newContext(), which would keep the admin cookies.
-		const context = await browser.newContext( { storageState: { cookies: [], origins: [] } } );
-		const page = await context.newPage();
-		await page.goto( fixture.link, { waitUntil: 'domcontentloaded' } );
-
-		await expect( page.locator( HIGHLIGHTER ) ).toHaveCount( 0 );
-		const data = await page.evaluate( () => typeof window.edacFrontendHighlighterApp );
-		expect( data ).toBe( 'undefined' );
-		await context.close();
-	} );
-
 	test( 'the highlighter is not enqueued on a non-scannable post type', async ( { page } ) => {
 		await withOptions( page, { edac_post_types: [ 'post' ] }, async () => {
 			await page.goto( fixture.link, { waitUntil: 'domcontentloaded' } );

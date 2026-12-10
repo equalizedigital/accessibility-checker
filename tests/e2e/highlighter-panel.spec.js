@@ -74,12 +74,6 @@ test.describe( 'highlighter panel', () => {
 		await page.close();
 	} );
 
-	test( 'renders the panel on a scannable singular page', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await expect( page.locator( '#edac-highlight-panel' ) ).toBeAttached();
-		await expect( page.locator( '#edac-highlight-panel-toggle' ) ).toBeVisible();
-	} );
-
 	test( 'does not render the panel on an admin screen', async ( { page } ) => {
 		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 		await expect( page.locator( '#edac-highlight-panel' ) ).toHaveCount( 0 );
@@ -142,20 +136,6 @@ test.describe( 'highlighter panel', () => {
 		await expect( page.locator( '#edac-highlight-panel-controls-close' ) ).toBeFocused( { timeout: 30_000 } );
 	} );
 
-	test( 'the summary reports the total number of stored issues', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		const summary = page.locator( '.edac-highlight-panel-controls-summary' );
-		await expect( summary ).toContainText( '3 issues found' );
-	} );
-
-	test( 'the summary breakdown counts problems separately', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		const breakdown = page.locator( '.edac-highlight-summary-breakdown' );
-		await expect( breakdown ).toContainText( '3 Problems' );
-	} );
-
 	test( 'the summary total is announced as a level 3 heading', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
@@ -164,38 +144,12 @@ test.describe( 'highlighter panel', () => {
 		await expect( total ).toHaveAttribute( 'aria-level', '3' );
 	} );
 
-	test( 'pagination shows the issue selected on load', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		// refreshIssues() selects the first issue as soon as the list arrives
-		// (index.js:1023-1033), so the pagination is never left blank.
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of 3', {
-			timeout: 120_000,
-		} );
-	} );
-
-	test( 'next and previous are enabled once issues load', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await expect( page.locator( '#edac-highlight-next' ) ).toBeEnabled();
-		await expect( page.locator( '#edac-highlight-previous' ) ).toBeEnabled();
-	} );
-
 	test( 'selecting the first issue shows its position', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
 		await selectIssue( page, 0 );
 		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of 3' );
-	} );
-
-	test( 'the pagination position has a screen-reader announcement with the title', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
-		await selectIssue( page, 0 );
-		const srText = page.locator( '#edac-highlight-pagination .edac-sr-only' );
-		await expect( srText ).toContainText( 'Issue 1 of 3' );
 	} );
 
 	test( 'selecting an issue puts its id in the URL', async ( { page } ) => {

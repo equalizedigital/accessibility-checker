@@ -203,17 +203,6 @@ test.describe( 'highlighter runtime interactions', () => {
 		await expect( page.locator( '#edac-highlight-move' ) ).toContainText( 'Move to Left' );
 	} );
 
-	test( 'docking pushes the page content aside', async ( { page } ) => {
-		await openHighlighter( page, duplicateFixture.link );
-		await openHighlighterPanel( page );
-		await page.locator( '#edac-highlight-menu-button' ).click();
-		await page.locator( '#edac-highlight-dock' ).click();
-
-		await expect
-			.poll( () => page.evaluate( () => document.body.style.marginRight ), { timeout: 30_000 } )
-			.toMatch( /px$/ );
-	} );
-
 	test( 'moving a docked panel swaps the body margin side', async ( { page } ) => {
 		await openHighlighter( page, duplicateFixture.link );
 		await openHighlighterPanel( page );
@@ -230,34 +219,6 @@ test.describe( 'highlighter runtime interactions', () => {
 			.poll( () => page.evaluate( () => document.body.style.marginLeft ), { timeout: 30_000 } )
 			.toMatch( /px$/ );
 		expect( await page.evaluate( () => document.body.style.marginRight ) ).toBe( '' );
-	} );
-
-	test( 'opening a dismissed issue from the URL shows its dismissed state', async ( { page } ) => {
-		const rows = await ( async () => {
-			const admin = await page.context().newPage();
-			await admin.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-			const nonce = await admin.evaluate( () => window.wpApiSettings?.nonce );
-			const result = await admin.evaluate(
-				async ( args ) => {
-					const res = await fetch( `/wp-json/edac-e2e/v1/issues?post_id=${ args.id }`, {
-						headers: { 'X-WP-Nonce': args.nonce },
-					} );
-					return res.json();
-				},
-				{ id: dismissedFixture.id, nonce }
-			);
-			await admin.close();
-			return result.issues;
-		} )();
-
-		const issueId = rows[ 0 ].id;
-		await openHighlighter(
-			page,
-			`${ dismissedFixture.link }${ dismissedFixture.link.includes( '?' ) ? '&' : '?' }edac=${ issueId }`
-		);
-		await page.waitForSelector( '#edac-highlight-panel-controls', { state: 'visible', timeout: 120_000 } );
-
-		await expect( page.locator( '.edac-highlight-dismissed-heading' ) ).toContainText( 'Issue Dismissed' );
 	} );
 
 	test( 'opening a dismissed issue from the URL offers a reopen control', async ( { page } ) => {

@@ -13,7 +13,7 @@ const { expect } = require( '@playwright/test' );
 const PLUGIN_SLUG = 'accessibility-checker';
 
 /**
-/**
+  /**
  * Where the WordPress under test answers. One definition for the config, global
  * setup and the helpers, so E2E_PORT moves all of them together.
  */

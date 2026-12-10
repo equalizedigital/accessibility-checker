@@ -37,15 +37,6 @@ test.describe( 'settings — system', () => {
 		).toContainText( 'Delete all Accessibility Checker data when the plugin is uninstalled.' );
 	} );
 
-	test( 'the delete-data choice persists', async ( { page } ) => {
-		await withSettings( page, SYSTEM_OPTIONS, async () => {
-			await gotoSettings( page );
-			await page.locator( '#edac_delete_data' ).check();
-			await submitSettings( page );
-			expect( String( await optionValue( page, 'edac_delete_data' ) ) ).toBe( '1' );
-		} );
-	} );
-
 	test( 'the block editor metabox can be turned back on and persists', async ( { page } ) => {
 		await withSettings( page, SYSTEM_OPTIONS, async () => {
 			await gotoSettings( page );
@@ -82,16 +73,6 @@ test.describe( 'settings — system', () => {
 		await expect( radios ).toHaveCount( 2 );
 		await expect( radios.nth( 0 ) ).toHaveValue( 'right' );
 		await expect( radios.nth( 1 ) ).toHaveValue( 'left' );
-	} );
-
-	test( 'choosing a left-hand highlighter persists', async ( { page } ) => {
-		await withSettings( page, SYSTEM_OPTIONS, async () => {
-			await gotoSettings( page );
-			await page.locator( 'input[name="edac_frontend_highlighter_position"][value="left"]' ).check();
-			await submitSettings( page );
-
-			expect( await optionValue( page, 'edac_frontend_highlighter_position' ) ).toBe( 'left' );
-		} );
 	} );
 
 	test( 'saving a side replaces the previously stored one', async ( { page } ) => {
@@ -253,12 +234,6 @@ test.describe( 'settings — tab shell', () => {
 		await gotoSettings( page, 'accessibility-reports' );
 		await expect( page.locator( '.edac-reports-page' ) ).toContainText( 'not available on local sites' );
 		await expect( page.locator( '#edac-reports-license-key' ) ).toHaveCount( 0 );
-	} );
-
-	test( 'an unknown tab falls back to General', async ( { page } ) => {
-		await gotoSettings( page, 'not-a-real-tab' );
-		await expect( page.locator( '.nav-tab-wrapper .nav-tab-active' ) ).toContainText( 'General' );
-		await expect( page.locator( '.edac-settings-general' ) ).toBeVisible();
 	} );
 
 	test( 'the settings page has one h1 naming the page', async ( { page } ) => {

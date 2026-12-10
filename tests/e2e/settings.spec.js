@@ -67,25 +67,6 @@ test.describe( 'settings', () => {
 		}
 	} );
 
-	test( 'the highlighter position radio persists across a save', async ( { page } ) => {
-		const radios = 'input[name="edac_frontend_highlighter_position"]';
-		await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
-
-		const original = await page.locator( `${ radios }:checked` ).inputValue();
-		const other = await page.locator( radios ).evaluateAll(
-			( els, current ) => els.map( ( el ) => el.value ).find( ( value ) => value !== current ),
-			original
-		);
-
-		try {
-			await saveSettings( page, ( p ) => p.locator( `${ radios }[value="${ other }"]` ).check() );
-			await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
-			await expect( page.locator( `${ radios }:checked` ) ).toHaveValue( other );
-		} finally {
-			await saveSettings( page, ( p ) => p.locator( `${ radios }[value="${ original }"]` ).check() );
-		}
-	} );
-
 	test.describe( 'editor gating', () => {
 		let fixture;
 

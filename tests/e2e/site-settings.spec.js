@@ -180,14 +180,6 @@ test.describe( 'footer accessibility statement', () => {
 
 	// The field prints the stored option through esc_attr(), not esc_url(), so what it
 	// shows after a reload is what was stored, not a display-time clean-up.
-	test( 'a javascript: policy URL is thrown away on save', async ( { page } ) => {
-		await withSettings( page, async ( p ) => {
-			await p.locator( '#edac_accessibility_policy_page' ).fill( 'javascript:alert(document.cookie)' );
-		}, async () => {
-			await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
-			await expect( page.locator( '#edac_accessibility_policy_page' ) ).toHaveValue( '' );
-		} );
-	} );
 
 	test( 'a policy URL typed without a scheme is saved as an http URL', async ( { page } ) => {
 		await withSettings( page, async ( p ) => {

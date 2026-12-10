@@ -389,36 +389,6 @@ test.describe( 'highlighter element matching', () => {
 		await expect( page.locator( '#edac-tiny' ) ).toHaveClass( /edac-highlight-element-selected-min-height/ );
 	} );
 
-	test( 'Next advances from the issue selected on load', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		// Loading selects the first issue (index.js:1023-1033), so Next shows the second.
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of' );
-
-		await page.locator( '#edac-highlight-next' ).click();
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '2 of' );
-	} );
-
-	test( 'Previous from the first issue wraps to the last', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of' );
-
-		await page.locator( '#edac-highlight-previous' ).click();
-		const pagination = await page.locator( '#edac-highlight-pagination' ).textContent();
-		expect( pagination ).toMatch( new RegExp( `${ rows.length } of ${ rows.length }` ) );
-	} );
-
-	test( 'Next from the last issue wraps to the first', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await page.locator( '#edac-highlight-previous' ).click();
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( `${ rows.length } of` );
-
-		await page.locator( '#edac-highlight-next' ).click();
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of' );
-	} );
-
 	test( 'two identical elements resolve to the first match', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );

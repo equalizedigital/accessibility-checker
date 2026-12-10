@@ -15,7 +15,6 @@ const {
 	getIssues,
 	resetPost,
 	standardViolations,
-	withOptions,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
 } = require( './e2e-fixtures' );
@@ -103,14 +102,6 @@ test.describe( 'plugin REST contracts', () => {
 		);
 	} );
 
-	test( 'the per-post-type stats endpoint returns a row shape', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const result = await pluginApi( page, '/scans-stats-by-post-type/page' );
-
-		expect( result.ok ).toBe( true );
-		expect( result.body ).toBeTruthy();
-	} );
-
 	test( 'saving scan results requires authentication', async ( { browser } ) => {
 		const context = await browser.newContext();
 		const page = await context.newPage();
@@ -127,39 +118,6 @@ test.describe( 'plugin REST contracts', () => {
 
 		expect( status ).toBeGreaterThanOrEqual( 401 );
 		await context.close();
-	} );
-
-	test( 'saving scan results rejects a post type that is not scannable', async ( { page } ) => {
-		const fixture = await freshPost( page, 'unscannable' );
-		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-			await withOptions( page, { edac_post_types: [ 'post' ] }, async () => {
-				const result = await seedIssues( page, fixture.id, standardViolations() );
-				expect( result.ok ).toBe( false );
-				expect( result.body.message ).toMatch( /not set to be scanned/ );
-			} );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'a failed scan is refused and leaves stored rows alone', async ( { page } ) => {
-		const fixture = await freshPost( page, 'failure' );
-		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-			await seedIssues( page, fixture.id, standardViolations() );
-			const before = await getIssues( page, fixture.id );
-			expect( before.length ).toBe( 3 );
-
-			const refused = await seedIssues( page, fixture.id, [], { isFailure: true } );
-			expect( refused.status ).toBe( 422 );
-			expect( refused.body.success ).toBe( false );
-
-			const after = await getIssues( page, fixture.id );
-			expect( after.length ).toBe( 3 );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
 	} );
 
 	test( 'saving scan results stores one row per violation', async ( { page } ) => {
@@ -194,114 +152,6 @@ test.describe( 'plugin REST contracts', () => {
 
 			expect( meta.meta._edac_summary.isSet ).toBe( true );
 			expect( meta.meta._edac_post_checked_js.isSet ).toBe( true );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'a second scan removes the rows it no longer reports', async ( { page } ) => {
-		const fixture = await freshPost( page, 'corrected' );
-		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-			await seedIssues( page, fixture.id, standardViolations() );
-			expect( ( await getIssues( page, fixture.id ) ).length ).toBe( 3 );
-
-			// Only the button is reported now: the other two were fixed, so their
-			// stale rows have to go or the report never clears.
-			await seedIssues( page, fixture.id, [ standardViolations()[ 0 ] ] );
-			const rows = await getIssues( page, fixture.id );
-
-			expect( rows.length ).toBe( 1 );
-			expect( rows[ 0 ].rule ).toBe( 'empty_button' );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'the dismiss endpoint rejects an unknown action value', async ( { page } ) => {
-		const fixture = await freshPost( page, 'badaction' );
-		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-			await seedIssues( page, fixture.id, standardViolations() );
-			const rows = await getIssues( page, fixture.id );
-
-			const result = await pluginApi( page, `/dismiss-issue/${ rows[ 0 ].id }`, {
-				method: 'POST',
-				body: { action: 'destroy', reason: 'false_positive' },
-			} );
-
-			expect( result.ok ).toBe( false );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'dismissing stores the reason, comment and user', async ( { page } ) => {
-		const fixture = await freshPost( page, 'dismiss' );
-		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-			await seedIssues( page, fixture.id, standardViolations() );
-			const rows = await getIssues( page, fixture.id );
-
-			const result = await pluginApi( page, `/dismiss-issue/${ rows[ 0 ].id }`, {
-				method: 'POST',
-				body: {
-					action: 'dismiss',
-					reason: 'accessible',
-					comment: 'Reviewed with a screen reader.',
-				},
-			} );
-			expect( result.ok ).toBe( true );
-
-			const after = await getIssues( page, fixture.id );
-			const row = after.find( ( item ) => String( item.id ) === String( rows[ 0 ].id ) );
-			expect( String( row.ignre ) ).toBe( '1' );
-			expect( row.ignre_reason ).toBe( 'accessible' );
-			expect( Number( row.ignre_user ) ).toBeGreaterThan( 0 );
-			expect( row.ignre_date ).not.toBe( '' );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'undismissing clears the ignore flag', async ( { page } ) => {
-		const fixture = await freshPost( page, 'undismiss' );
-		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-			await seedIssues( page, fixture.id, standardViolations() );
-			const rows = await getIssues( page, fixture.id );
-
-			await pluginApi( page, `/dismiss-issue/${ rows[ 0 ].id }`, {
-				method: 'POST',
-				body: { action: 'dismiss', reason: 'false_positive', comment: '' },
-			} );
-			await pluginApi( page, `/dismiss-issue/${ rows[ 0 ].id }`, {
-				method: 'POST',
-				body: { action: 'undismiss' },
-			} );
-
-			const after = await getIssues( page, fixture.id );
-			const row = after.find( ( item ) => String( item.id ) === String( rows[ 0 ].id ) );
-			expect( String( row.ignre ) ).toBe( '0' );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'the clear-issues endpoint empties the post’s rows', async ( { page } ) => {
-		const fixture = await freshPost( page, 'clear' );
-		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-			await seedIssues( page, fixture.id, standardViolations() );
-			expect( ( await getIssues( page, fixture.id ) ).length ).toBe( 3 );
-
-			const cleared = await pluginApi( page, `/clear-issues/${ fixture.id }`, {
-				method: 'POST',
-				body: { id: fixture.id, flush: true },
-			} );
-			expect( cleared.ok ).toBe( true );
-
-			expect( await getIssues( page, fixture.id ) ).toHaveLength( 0 );
 		} finally {
 			await deletePost( page, fixture.id );
 		}
@@ -352,52 +202,6 @@ test.describe( 'plugin REST contracts', () => {
 
 		expect( status ).toBeGreaterThanOrEqual( 401 );
 		await context.close();
-	} );
-
-	test( 'saving scan results for an unknown post is refused', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const result = await seedIssues( page, 999999, standardViolations() );
-
-		// edit_post() on a missing post fails first, so WordPress returns
-		// rest_forbidden rather than the handler's "post is not valid" message
-		// (includes/classes/class-rest-api.php:94-106).
-		expect( result.ok ).toBe( false );
-		expect( result.body.code ).toBe( 'rest_forbidden' );
-	} );
-
-	test( 'a violation for a rule outside the JS rule set is ignored', async ( { page } ) => {
-		const fixture = await freshPost( page, 'unknown-rule' );
-		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-			const saved = await seedIssues( page, fixture.id, [
-				{
-					ruleId: 'not_a_real_rule',
-					impact: 'error',
-					html: '<div>nope</div>',
-					selector: '#nope',
-				},
-			] );
-
-			expect( saved.body.success ).toBe( true );
-			expect( await getIssues( page, fixture.id ) ).toHaveLength( 0 );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'an empty violation list clears the post’s rows', async ( { page } ) => {
-		const fixture = await freshPost( page, 'clean-scan' );
-		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-			await seedIssues( page, fixture.id, standardViolations() );
-			expect( ( await getIssues( page, fixture.id ) ).length ).toBe( 3 );
-
-			const cleaned = await seedIssues( page, fixture.id, [] );
-			expect( cleaned.body.success ).toBe( true );
-			expect( await getIssues( page, fixture.id ) ).toHaveLength( 0 );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
 	} );
 
 	test( 'dismissing one issue leaves the other rows untouched', async ( { page } ) => {

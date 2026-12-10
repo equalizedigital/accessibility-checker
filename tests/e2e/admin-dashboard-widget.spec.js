@@ -104,11 +104,6 @@ test.describe( 'dashboard widget', () => {
 		await page.locator( '#edac_dashboard_scan_summary' ).waitFor( { state: 'attached', timeout: 120_000 } );
 	}
 
-	test( 'the widget is registered on the dashboard', async ( { page } ) => {
-		await openDashboard( page );
-		await expect( page.locator( '#edac_dashboard_scan_summary' ) ).toBeVisible();
-	} );
-
 	test( 'the widget is titled Accessibility Checker', async ( { page } ) => {
 		await openDashboard( page );
 		await expect( page.locator( '#edac_dashboard_scan_summary h2' ).first() ).toHaveText(

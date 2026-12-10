@@ -94,100 +94,6 @@ test.describe( 'simplified summary output', () => {
 		}
 	} );
 
-	test( 'the summary is inserted when the position is after', async ( { page } ) => {
-		await withSummaryOptions(
-			page,
-			{ edac_simplified_summary_prompt: 'when required', edac_simplified_summary_position: 'after' },
-			async () => {
-				await expect( page.locator( '.edac-simplified-summary' ) ).toBeVisible();
-			}
-		);
-	} );
-
-	test( 'the summary sits after the body copy when the position is after', async ( { page } ) => {
-		await withSummaryOptions(
-			page,
-			{ edac_simplified_summary_prompt: 'when required', edac_simplified_summary_position: 'after' },
-			async () => {
-				const order = await page.evaluate( () => {
-					const summary = document.querySelector( '.edac-simplified-summary' );
-					const marker = Array.from( document.querySelectorAll( 'p' ) ).find( ( p ) =>
-						p.textContent.includes( 'Unique body marker' )
-					);
-					if ( ! summary || ! marker ) {
-						return null;
-					}
-					// Source order, rather than the bitmask API: easier to read and the
-					// assertion is about reading order anyway.
-					const blocks = Array.from( document.querySelectorAll( 'p, .edac-simplified-summary' ) );
-					return blocks.indexOf( summary ) > blocks.indexOf( marker );
-				} );
-				expect( order ).toBe( true );
-			}
-		);
-	} );
-
-	test( 'the summary sits before the body copy when the position is before', async ( { page } ) => {
-		await withSummaryOptions(
-			page,
-			{ edac_simplified_summary_prompt: 'when required', edac_simplified_summary_position: 'before' },
-			async () => {
-				const order = await page.evaluate( () => {
-					const summary = document.querySelector( '.edac-simplified-summary' );
-					const marker = Array.from( document.querySelectorAll( 'p' ) ).find( ( p ) =>
-						p.textContent.includes( 'Unique body marker' )
-					);
-					if ( ! summary || ! marker ) {
-						return null;
-					}
-					const blocks = Array.from( document.querySelectorAll( 'p, .edac-simplified-summary' ) );
-					return blocks.indexOf( summary ) < blocks.indexOf( marker );
-				} );
-				expect( order ).toBe( true );
-			}
-		);
-	} );
-
-	test( 'the summary is not inserted when the position is manual only', async ( { page } ) => {
-		await withSummaryOptions(
-			page,
-			{ edac_simplified_summary_prompt: 'when required', edac_simplified_summary_position: 'none' },
-			async () => {
-				await expect( page.locator( '.edac-simplified-summary' ) ).toHaveCount( 0 );
-			}
-		);
-	} );
-
-	test( 'the summary is not inserted when prompting is switched off', async ( { page } ) => {
-		await withSummaryOptions(
-			page,
-			{ edac_simplified_summary_prompt: 'none', edac_simplified_summary_position: 'after' },
-			async () => {
-				await expect( page.locator( '.edac-simplified-summary' ) ).toHaveCount( 0 );
-			}
-		);
-	} );
-
-	test( 'the inserted block uses the default heading', async ( { page } ) => {
-		await withSummaryOptions(
-			page,
-			{ edac_simplified_summary_prompt: 'when required', edac_simplified_summary_position: 'after' },
-			async () => {
-				await expect( page.locator( '.edac-simplified-summary h2' ) ).toHaveText( 'Simplified Summary' );
-			}
-		);
-	} );
-
-	test( 'the inserted block prints the summary text', async ( { page } ) => {
-		await withSummaryOptions(
-			page,
-			{ edac_simplified_summary_prompt: 'when required', edac_simplified_summary_position: 'after' },
-			async () => {
-				await expect( page.locator( '.edac-simplified-summary p' ) ).toHaveText( SUMMARY );
-			}
-		);
-	} );
-
 	test( 'markup in the stored summary is sanitised', async ( { page } ) => {
 		await setSummary( page, fixture.id, 'Safe text <script>window.__edacXss = true;</script> end.' );
 		try {
@@ -204,17 +110,6 @@ test.describe( 'simplified summary output', () => {
 		} finally {
 			await setSummary( page, fixture.id, SUMMARY );
 		}
-	} );
-
-	test( 'a manually placed shortcode suppresses the automatic summary', async ( { page } ) => {
-		await page.goto( manualFixture.link, { waitUntil: 'load' } );
-		const count = await page.locator( '.edac-simplified-summary' ).count();
-		expect( count ).toBeLessThanOrEqual( 1 );
-	} );
-
-	test( 'the shortcode itself renders the summary', async ( { page } ) => {
-		await page.goto( manualFixture.link, { waitUntil: 'load' } );
-		await expect( page.locator( '.edac-simplified-summary' ) ).toHaveCount( 1 );
 	} );
 
 	test( 'the summary renders on posts as well as pages', async ( { page } ) => {

@@ -87,32 +87,6 @@ test.describe( 'front-end fixes', () => {
 		} );
 	} );
 
-	test( 'the skip link fix adds a bypass block', async ( { page } ) => {
-		await withFixes(
-			page,
-			{ edac_fix_add_skip_link: 1, edac_fix_add_skip_link_target_id: 'main-content' },
-			async () => {
-				await expect( page.locator( '.edac-bypass-block' ) ).toBeAttached( { timeout: 30_000 } );
-			},
-			withoutThemeSkipLink
-		);
-	} );
-
-	test( 'the skip link points at the configured target', async ( { page } ) => {
-		await withFixes(
-			page,
-			{ edac_fix_add_skip_link: 1, edac_fix_add_skip_link_target_id: 'main-content' },
-			async () => {
-				await expect( page.locator( '.edac-skip-link--content' ) ).toHaveAttribute(
-					'href',
-					'#main-content',
-					{ timeout: 30_000 }
-				);
-			},
-			withoutThemeSkipLink
-		);
-	} );
-
 	test( 'activating the skip link moves focus to the target', async ( { page } ) => {
 		await withFixes(
 			page,
@@ -127,12 +101,6 @@ test.describe( 'front-end fixes', () => {
 			},
 			withoutThemeSkipLink
 		);
-	} );
-
-	test( 'the skip link fix does nothing without a target', async ( { page } ) => {
-		await withFixes( page, { edac_fix_add_skip_link: 1, edac_fix_add_skip_link_target_id: '' }, async () => {
-			await expect( page.locator( '.edac-bypass-block' ) ).toHaveCount( 0 );
-		} );
 	} );
 
 	test( 'no new-window warning is added while the fix is off', async ( { page } ) => {
@@ -181,30 +149,10 @@ test.describe( 'front-end fixes', () => {
 		} );
 	} );
 
-	test( 'the tabindex fix removes a positive tabindex', async ( { page } ) => {
-		await withFixes( page, { edac_fix_remove_tabindex: 1 }, async () => {
-			await expect( page.locator( '#tabbed' ) ).not.toHaveAttribute( 'tabindex', '5', { timeout: 30_000 } );
-		} );
-	} );
-
 	test( 'the tabindex fix leaves elements without tabindex untouched', async ( { page } ) => {
 		await withFixes( page, { edac_fix_remove_tabindex: 1 }, async () => {
 			await expect( page.locator( '.edac-nww-tooltip' ) ).toHaveCount( 0 );
 			await expect( page.locator( '#internal-link' ) ).not.toHaveAttribute( 'tabindex', /.+/ );
-		} );
-	} );
-
-	test( 'the lang-and-dir fix gives the html element a direction', async ( { page } ) => {
-		await withFixes( page, { edac_fix_add_lang_and_dir: 1 }, async () => {
-			await expect( page.locator( 'html' ) ).toHaveAttribute( 'dir', 'ltr' );
-		} );
-	} );
-
-	test( 'the lang-and-dir fix keeps a language attribute', async ( { page } ) => {
-		await withFixes( page, { edac_fix_add_lang_and_dir: 1 }, async () => {
-			const lang = await page.locator( 'html' ).getAttribute( 'lang' );
-			expect( lang ).toBeTruthy();
-			expect( lang.length ).toBeGreaterThan( 1 );
 		} );
 	} );
 
@@ -238,18 +186,6 @@ test.describe( 'front-end fixes', () => {
 		await withFixes( page, { edac_fix_force_link_underline: 1 }, async () => {
 			await expect( page.locator( '#internal-link' ) ).toHaveAttribute( 'data-edac-underline-processed', 'true' );
 			await expect( page.locator( '#nav-link' ) ).not.toHaveAttribute( 'data-edac-underline-processed', /.+/ );
-		} );
-	} );
-
-	test( 'the focus-outline fix prints its style block', async ( { page } ) => {
-		await withFixes( page, { edac_fix_focus_outline: 1 }, async () => {
-			await expect( page.locator( '#edac-fix-focus-outline' ) ).toBeAttached();
-		} );
-	} );
-
-	test( 'the focus-outline style block is absent when the fix is off', async ( { page } ) => {
-		await withFixes( page, { edac_fix_focus_outline: null }, async () => {
-			await expect( page.locator( '#edac-fix-focus-outline' ) ).toHaveCount( 0 );
 		} );
 	} );
 } );

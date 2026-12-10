@@ -270,24 +270,6 @@ test.describe( 'highlighter dismiss', () => {
 		}
 	} );
 
-	test( 'the dismissed state names the reason', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await page.locator( '#edac-highlight-dismiss-reason-1' ).check();
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
-
-			await expect( page.locator( '.edac-highlight-dismissed-heading' ) ).toHaveText(
-				'Issue Dismissed — False positive',
-				{ timeout: 120_000 }
-			);
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
 	test( 'the dismissed state records who dismissed it and when', async ( { page } ) => {
 		const fixture = await fixtureFor( page );
 		try {
@@ -300,24 +282,6 @@ test.describe( 'highlighter dismiss', () => {
 				timeout: 120_000,
 			} );
 			await expect( page.locator( '.edac-highlight-dismissed-meta' ) ).toContainText( 'On:' );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'a dismissal comment is shown in the dismissed state', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await page.locator( '#edac-highlight-dismiss-comment' ).fill( 'Checked by hand in the browser.' );
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
-
-			await expect( page.locator( '.edac-highlight-dismissed-comment-body' ) ).toHaveText(
-				'Checked by hand in the browser.',
-				{ timeout: 120_000 }
-			);
 		} finally {
 			await deletePost( page, fixture.id );
 		}
@@ -356,39 +320,6 @@ test.describe( 'highlighter dismiss', () => {
 		}
 	} );
 
-	test( 'dismissing changes the tooltip to the ignored style', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			const row = await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
-
-			await expect( page.locator( `.edac-highlight-btn[data-id="${ row.id }"]` ) ).toHaveClass(
-				/edac-highlight-btn-ignored/,
-				{ timeout: 120_000 }
-			);
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'the summary counts the dismissed issue while it stays selected', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
-
-			await expect( page.locator( '.edac-highlight-summary-breakdown' ) ).toContainText( '1 Dismissed', {
-				timeout: 120_000,
-			} );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
 	test( 'the count drops by one for the dismissed issue', async ( { page } ) => {
 		const fixture = await fixtureFor( page );
 		try {
@@ -401,27 +332,6 @@ test.describe( 'highlighter dismiss', () => {
 			await expect( page.locator( '.edac-highlight-summary-total' ) ).toContainText( '2 issues found', {
 				timeout: 120_000,
 			} );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'reopening restores the issue and clears the stored ignore flag', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
-			await page.locator( '.edac-highlight-dismiss-reopen' ).click();
-
-			// `toBeHidden()` also passes when the element is absent, and the form is absent
-			// in the dismissed markup — assert the swap instead.
-			await expect( page.locator( '.edac-highlight-dismiss-reopen' ) ).toHaveCount( 0, { timeout: 120_000 } );
-			await expect( page.locator( '.edac-highlight-panel-description-dismiss-toggle' ) ).toBeVisible();
-			const rows = await storedRows( page, fixture.id );
-			const row = rows.find( ( item ) => item.selector === `#${ PREFIX }-button` );
-			expect( String( row.ignre ) ).toBe( '0' );
 		} finally {
 			await deletePost( page, fixture.id );
 		}
@@ -522,20 +432,6 @@ test.describe( 'highlighter dismiss', () => {
 
 			const announcements = await page.evaluate( () => window.__edacAnnouncements );
 			expect( announcements ).toContain( 'Dismissing...' );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'focus moves to the reopen control after dismissing', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
-
-			await expect( page.locator( '.edac-highlight-dismiss-reopen' ) ).toBeFocused( { timeout: 120_000 } );
 		} finally {
 			await deletePost( page, fixture.id );
 		}

@@ -219,12 +219,12 @@ async function withUserMeta( page, values, callback ) {
 /**
  * Create a post or page over the core REST API.
  *
- * @param {Object} page             Playwright page.
- * @param {Object} options          Post options.
- * @param {string} options.title    Title.
- * @param {string} options.content  Content.
- * @param {string} [options.type]   `posts` or `pages`.
- * @param {string} [options.status] Status (default publish).
+ * @param {Object} page               Playwright page.
+ * @param {Object} options            Post options.
+ * @param {string} options.title      Title.
+ * @param {string} options.content    Content.
+ * @param {string} [options.type]     `posts` or `pages`.
+ * @param {string} [options.status]   Status (default publish).
  * @param {string} [options.password] Post password.
  * @param {number} [options.author]   Author user id.
  * @return {Promise<{id: number, link: string}>} Created post.
@@ -243,9 +243,9 @@ async function createPost( page, { title, content, type = 'pages', status = 'pub
 /**
  * Delete a post and its saved scan data.
  *
- * @param {Object}          page   Playwright page.
- * @param {number|Object}   post   Post id, or the `{ id, type }` createPost() returned.
- * @param {string}          [type] REST collection: `pages` or `posts`.
+ * @param {Object}        page   Playwright page.
+ * @param {number|Object} post   Post id, or the `{ id, type }` createPost() returned.
+ * @param {string}        [type] REST collection: `pages` or `posts`.
  */
 async function deletePost( page, post, type = 'pages' ) {
 	const id = post?.id ?? post;
@@ -304,8 +304,8 @@ async function seedIssues( page, postId, violations, extra = {} ) {
 	// off each (`Insert_Rule_Data`). Passing a bare string here would not fail
 	// loudly — PHP would take the string's first character — so normalise, and
 	// specs can keep writing the single selector they mean.
-	const normalised = violations.map( ( violation ) => {
-		const out = { ...violation };
+	const normalised = violations.map( ( item ) => {
+		const out = { ...item };
 		[ 'selector', 'ancestry', 'xpath' ].forEach( ( key ) => {
 			const value = out[ key ];
 			if ( value === undefined || value === null ) {
@@ -898,7 +898,6 @@ async function restoreFix( page, snapshot, fixSlug ) {
 	}
 	await updateFix( page, fixSlug, fields );
 }
-
 
 /**
  * POST a raw body to the dismiss endpoint, so a spec can send invalid input too.

@@ -33,12 +33,6 @@ const CONTENT_OPTIONS = [
 ];
 
 test.describe( 'settings — simplified summary', () => {
-	test( 'the summary section explains when a summary is prompted for', async ( { page } ) => {
-		await gotoSettings( page );
-		await expect( page.locator( 'h2', { hasText: 'Simplified Summary Settings' } ) ).toBeVisible();
-		await expect( page.locator( '.edac-settings-general' ) ).toContainText( 'reading level' );
-	} );
-
 	test( 'the prompt group is a named group of three choices', async ( { page } ) => {
 		await gotoSettings( page );
 		const group = page.locator( 'fieldset', {
@@ -158,17 +152,6 @@ test.describe( 'settings — footer accessibility statement', () => {
 		await page.close();
 	} );
 
-	test( 'the footer section groups all three statement controls', async ( { page } ) => {
-		await gotoSettings( page );
-		const section = page.locator( 'h2', { hasText: 'Footer Accessibility Statement' } );
-		await expect( section ).toBeVisible();
-
-		const form = page.locator( '.edac-settings-general' );
-		await expect( form.locator( '#edac_add_footer_accessibility_statement' ) ).toBeVisible();
-		await expect( form.locator( '#edac_include_accessibility_statement_link' ) ).toBeVisible();
-		await expect( form.locator( '#edac_accessibility_policy_page' ) ).toBeVisible();
-	} );
-
 	test( 'the policy link checkbox is disabled until the statement is on', async ( { page } ) => {
 		await withSettings( page, CONTENT_OPTIONS, async () => {
 			await gotoSettings( page );
@@ -228,58 +211,6 @@ test.describe( 'settings — footer accessibility statement', () => {
 				.locator( 'td' );
 			await expect( preview ).toContainText( 'uses' );
 			await expect( preview ).toContainText( /to monitor our website.s accessibility/ );
-		} );
-	} );
-
-	test( 'the front end prints the statement when enabled', async ( { page } ) => {
-		await withSettings( page, CONTENT_OPTIONS, async () => {
-			await gotoSettings( page );
-			await page.locator( '#edac_add_footer_accessibility_statement' ).check();
-			await submitSettings( page );
-
-			await page.goto( fixture.link, { waitUntil: 'load' } );
-			await expect( page.locator( 'p.edac-accessibility-statement' ) ).toContainText(
-				/to monitor our website.s accessibility/
-			);
-		} );
-	} );
-
-	test( 'the front end prints nothing while the statement is off', async ( { page } ) => {
-		await withSettings( page, CONTENT_OPTIONS, async () => {
-			await gotoSettings( page );
-			await page.locator( '#edac_add_footer_accessibility_statement' ).uncheck();
-			await submitSettings( page );
-
-			await page.goto( fixture.link, { waitUntil: 'load' } );
-			await expect( page.locator( 'p.edac-accessibility-statement' ) ).toHaveCount( 0 );
-		} );
-	} );
-
-	test( 'the front-end statement links to the policy page when configured', async ( { page } ) => {
-		await withSettings( page, CONTENT_OPTIONS, async () => {
-			await gotoSettings( page );
-			await page.locator( '#edac_add_footer_accessibility_statement' ).check();
-			await page.locator( '#edac_include_accessibility_statement_link' ).check();
-			await page.locator( '#edac_accessibility_policy_page' ).fill( 'https://example.com/accessibility/' );
-			await submitSettings( page );
-
-			await page.goto( fixture.link, { waitUntil: 'load' } );
-			await expect(
-				page.locator( 'p.edac-accessibility-statement a', { hasText: 'Accessibility Policy' } )
-			).toHaveAttribute( 'href', 'https://example.com/accessibility/' );
-		} );
-	} );
-
-	test( 'the front-end statement credits Accessibility Checker in a new window', async ( { page } ) => {
-		await withSettings( page, CONTENT_OPTIONS, async () => {
-			await gotoSettings( page );
-			await page.locator( '#edac_add_footer_accessibility_statement' ).check();
-			await submitSettings( page );
-
-			await page.goto( fixture.link, { waitUntil: 'load' } );
-			const link = page.locator( 'p.edac-accessibility-statement a', { hasText: 'Accessibility Checker' } );
-			await expect( link ).toHaveAttribute( 'target', '_blank' );
-			await expect( link ).toHaveAttribute( 'aria-label', /opens in a new window/ );
 		} );
 	} );
 

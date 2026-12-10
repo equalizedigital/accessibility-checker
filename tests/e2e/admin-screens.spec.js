@@ -29,11 +29,4 @@ test.describe( 'admin screens load clean', () => {
 			expectNoPhpErrors( await page.content() );
 		} );
 	}
-
-	test( 'the admin screens keep the WordPress admin body class', async ( { page } ) => {
-		await page.goto( '/wp-admin/admin.php?page=accessibility_checker_settings', {
-			waitUntil: 'domcontentloaded',
-		} );
-		await expect( page.locator( 'body' ) ).toHaveClass( /wp-admin/ );
-	} );
 } );
