@@ -17,6 +17,7 @@ import {
 } from './details/dismiss-issue-focus';
 import { __ } from '@wordpress/i18n';
 import { announceDismissResult } from './details/announce-dismiss-result';
+import { initIssueDetailsButtons } from './details/open-issue-details';
 
 // eslint-disable-next-line camelcase
 const edacScriptVars = edac_script_vars;
@@ -197,6 +198,9 @@ const edacScriptVars = edac_script_vars;
 					const responseJSON = jQuery.parseJSON( response.data );
 
 					jQuery( '#edac-details-panel' ).html( responseJSON );
+
+					// Details buttons open the issue details modal, as the sidebar does.
+					initIssueDetailsButtons( document.getElementById( 'edac-details-panel' ), edacScriptVars );
 
 					// Rule on click
 					jQuery( '.edac-details-rule-title' ).click( function() {

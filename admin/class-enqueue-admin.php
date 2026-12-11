@@ -225,13 +225,9 @@ class Enqueue_Admin {
 				'ajaxUrl'                 => admin_url( 'admin-ajax.php' ),
 				'edacApiUrl'              => esc_url_raw( rest_url() . 'accessibility-checker/v1' ),
 				'settingsUrl'             => esc_url_raw( admin_url( 'admin.php?page=accessibility_checker_settings' ) ),
-				'canManageSettings'       => current_user_can( apply_filters( 'edac_filter_settings_capability', 'manage_options' ) ),
-				'canDismiss'              => edac_user_can_ignore(),
-				'canDismissGlobally'      => edac_user_can_dismiss_issues_globally(),
 				'readabilityHelpUrl'      => esc_url_raw( edac_link_wrapper( 'https://a11ychecker.com/help3265', 'wordpress-general', 'content-analysis-sidebar', false ) ),
-				'dismissReasons'          => IgnoreUI::get_reasons(),
 				'simplifiedSummaryPrompt' => get_option( 'edac_simplified_summary_prompt', 'none' ),
-			]
+			] + self::get_issue_modal_settings()
 		);
 
 		// Enqueue sidebar styles.
@@ -248,14 +244,33 @@ class Enqueue_Admin {
 	}
 
 	/**
-	 * Enqueue the issue modal bundle (used in sidebar and other admin areas).
+	 * The settings the issue details modal reads (as edac_sidebar_app): the highlight nonce for
+	 * "View on page", and what the user may do with an issue.
+	 *
+	 * @return array
+	 */
+	public static function get_issue_modal_settings() {
+		return [
+			'highlightNonce'     => wp_create_nonce( 'edac_highlight' ),
+			'canManageSettings'  => current_user_can( apply_filters( 'edac_filter_settings_capability', 'manage_options' ) ),
+			'canDismiss'         => edac_user_can_ignore(),
+			'canDismissGlobally' => edac_user_can_dismiss_issues_globally(),
+			'dismissReasons'     => IgnoreUI::get_reasons(),
+		];
+	}
+
+	/**
+	 * Enqueue the issue details modal, opened from the block editor sidebar and from the metabox.
+	 *
+	 * The modal reads its settings from edac_sidebar_app. In the block editor the sidebar defines
+	 * them; elsewhere (the Classic editor) the modal is given them itself.
 	 *
 	 * @return void
 	 */
 	public static function maybe_enqueue_issue_modal_script() {
 		global $pagenow;
 
-		// Only load on post edit screens where the sidebar is active.
+		// Only load on post edit screens, in the block or the Classic editor.
 		if ( 'post.php' !== $pagenow && 'post-new.php' !== $pagenow ) {
 			return;
 		}
@@ -277,11 +292,17 @@ class Enqueue_Admin {
 				'wp-api-fetch',
 				'wp-html-entities',
 				'wp-a11y',
+				'wp-data',
 				'react-jsx-runtime',
 			],
 			EDAC_VERSION,
 			true
 		);
+
+		// Without the block editor there is no sidebar to define the modal's settings.
+		if ( ! Helpers::is_block_editor() ) {
+			wp_localize_script( 'edac-issue-modal', 'edac_sidebar_app', self::get_issue_modal_settings() );
+		}
 
 		// Set translations for the issue modal.
 		wp_set_script_translations( 'edac-issue-modal', 'accessibility-checker', EDAC_PLUGIN_DIR . 'languages' );
