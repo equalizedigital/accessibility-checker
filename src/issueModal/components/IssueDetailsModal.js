@@ -14,6 +14,8 @@ import IssueImage, { extractImageUrls } from './IssueImage';
 import CodeMirrorViewer from './CodeMirrorViewer';
 import FixPanel from './FixPanel';
 import DismissPanel from './DismissPanel';
+import { getExtensionPanels, ExtensionPanelBoundary } from '../extensions';
+import { setPendingRescan } from '../index';
 import Badge from '../../sidebar/components/Badge';
 import ExternalLinkIcon from '../../sidebar/components/ExternalLinkIcon';
 import { getSeverityLabel } from '../../sidebar/utils/severityHelpers';
@@ -43,6 +45,17 @@ const getViewOnPageUrl = ( issue, viewLink ) => {
 
 	return url.toString();
 };
+
+/**
+ * One panel another plugin added. Rendered as a component, so an error in its render function
+ * is caught by the boundary around it.
+ *
+ * @param {Object}   props         - Component props.
+ * @param {Function} props.render  - The panel's render function.
+ * @param {Object}   props.context - What it is rendered for.
+ * @return {*} What the panel renders.
+ */
+const ExtensionPanel = ( { render, context } ) => render( context );
 
 /**
  * Issue Details Modal
@@ -182,6 +195,7 @@ export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection,
 		const { getEditedPostPreviewLink, getPermalink, isCurrentPostPublished } = select( editorStore );
 		return isCurrentPostPublished() ? getPermalink() : getEditedPostPreviewLink();
 	}, [] );
+	const postId = useSelect( ( select ) => select( editorStore )?.getCurrentPostId?.() || 0, [] );
 
 	// Don't render if modal is not open or no issue data
 	if ( ! isOpen || ! issue || ! rule ) {
@@ -389,6 +403,18 @@ export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection,
 					) }
 
 					<div className="edac-analysis__issue-panels" data-section="actions">
+
+						{ /* Panels other plugins add (the edac.issueModal.panels filter). */ }
+						{ ( () => {
+							const context = { issue, rule, postId, onClose, requestRescan: () => setPendingRescan( true ) };
+							return getExtensionPanels( context ).map( ( panel ) => (
+								<div key={ panel.name } className="edac-analysis__issue-extension-panel" data-section={ `ext-${ panel.name }` }>
+									<ExtensionPanelBoundary name={ panel.name }>
+										<ExtensionPanel render={ panel.render } context={ context } />
+									</ExtensionPanelBoundary>
+								</div>
+							) );
+						} )() }
 
 						{ /* Fix Issue Panel - Only show if fixes are available and user has permission */ }
 						{ isOpen && rule?.fixes?.length > 0 && window.edac_sidebar_app?.canManageSettings && (

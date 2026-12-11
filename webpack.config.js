@@ -147,6 +147,7 @@ module.exports = {
 		'@wordpress/html-entities': [ 'wp', 'htmlEntities' ],
 		'@wordpress/code-editor': [ 'wp', 'codeEditor' ],
 		'@wordpress/a11y': [ 'wp', 'a11y' ],
+		'@wordpress/hooks': [ 'wp', 'hooks' ],
 		// React ships with WordPress. The automatic JSX runtime configured in
 		// .babelrc compiles JSX to `react/jsx-runtime` imports, which would
 		// otherwise put a second copy of React in the bundle (and a copy that
