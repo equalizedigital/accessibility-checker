@@ -1,5 +1,6 @@
 export default {
 	id: 'link_text_is_url',
+	impact: 'serious',
 	selector: 'a[href]',
 	tags: [ 'wcag2a', 'wcag244', 'usability' ],
 	metadata: {

@@ -1,5 +1,6 @@
 export default {
 	id: 'img_alt_redundant',
+	impact: 'moderate',
 	selector: 'img, figure img',
 	any: [ 'img_alt_redundant_check' ],
 	none: [],

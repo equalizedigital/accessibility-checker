@@ -1,5 +1,6 @@
 export default {
 	id: 'empty_button',
+	impact: 'critical',
 	excludeHidden: false,
 	selector: 'button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"]',
 	matches: ( node ) => {

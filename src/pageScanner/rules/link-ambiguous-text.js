@@ -1,5 +1,6 @@
 export default {
 	id: 'link_ambiguous_text',
+	impact: 'critical',
 	enabled: true,
 	selector: 'a',
 	excludeHidden: false,

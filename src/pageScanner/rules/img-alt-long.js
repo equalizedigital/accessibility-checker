@@ -5,6 +5,7 @@
 
 export default {
 	id: 'img_alt_long',
+	impact: 'minor',
 	selector: 'img[alt]',
 	excludeHidden: true,
 	tags: [ 'cat.text-alternatives', 'wcag1a', 'wcag111' ],
