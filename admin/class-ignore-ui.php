@@ -3,8 +3,9 @@
  * Class file for ignore/dismiss UI rendering.
  *
  * Provides the canonical list of dismiss reasons and shared HTML
- * rendering helpers for the ignore panel used across the sidebar,
- * issue modal, classic metabox, and pro log/issues pages.
+ * rendering helpers for the ignore panel. The sidebar, issue modal and
+ * metabox (which opens the modal) use the reasons; the panel HTML is kept
+ * for the log and issues pages of Pro 1.x.
  *
  * @package Accessibility_Checker
  */
@@ -90,8 +91,9 @@ class IgnoreUI {
 	 * Render the full ignore/dismiss panel for an issue.
 	 *
 	 * Produces the entire ignore panel: user info, dismiss reason radios,
-	 * comment textarea, and the submit/manage button. Used by both the
-	 * classic metabox (AJAX details) and the pro log/issues pages.
+	 * comment textarea, and the submit/manage button. The metabox no longer
+	 * uses it (its Dismiss button opens the issue details modal); kept for
+	 * the log and issues pages of Pro 1.x.
 	 *
 	 * @param array $args {
 	 *     Panel arguments.
