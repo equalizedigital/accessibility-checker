@@ -1,0 +1,97 @@
+/**
+ * The metabox's "Details" buttons: each opens the issue details modal, as the block editor
+ * sidebar does, so the Classic editor gets the same issue view.
+ *
+ * The modal takes the issue and its rule as the sidebar has them, from the sidebar-data route,
+ * which is asked when a button is pressed so the modal shows the issue as it is now. The post
+ * and its view link come from the metabox, as the Classic editor has no block editor store.
+ */
+
+import { __ } from '@wordpress/i18n';
+import { speak } from '@wordpress/a11y';
+
+const BUTTON_SELECTOR = '.edac-details-rule-records-record-actions-details';
+
+/**
+ * Find an issue and its rule in the sidebar-data route's details.
+ *
+ * @param {Object} details The route's `details`: errors, warnings and passed rules.
+ * @param {string} slug    The rule's slug.
+ * @param {number} issueId The issue's ID.
+ * @return {{issue: Object, rule: Object}|null} The issue and its rule, or null when it is gone.
+ */
+export const findIssue = ( details, slug, issueId ) => {
+	const rules = [ ...( details?.errors || [] ), ...( details?.warnings || [] ), ...( details?.passed || [] ) ];
+	for ( const rule of rules ) {
+		if ( rule?.slug !== slug ) {
+			continue;
+		}
+		const issue = ( rule.details || [] ).find( ( item ) => Number( item?.id ) === issueId );
+		if ( issue ) {
+			return { issue, rule };
+		}
+	}
+	return null;
+};
+
+/**
+ * Fetch the post's issues as the sidebar has them.
+ *
+ * @param {Object} vars   The metabox's script vars (edacApiUrl, restNonce).
+ * @param {number} postId The post.
+ * @return {Promise<Object>} The route's `details`.
+ */
+const fetchDetails = async ( vars, postId ) => {
+	const response = await window.fetch( `${ vars.edacApiUrl }/sidebar-data/${ postId }`, {
+		headers: { 'X-WP-Nonce': vars.restNonce || '' },
+		credentials: 'same-origin',
+	} );
+	const payload = await response.json().catch( () => null );
+	if ( ! response.ok || ! payload?.success ) {
+		throw new Error( payload?.message || response.statusText );
+	}
+	return payload.data?.details || {};
+};
+
+/**
+ * Show the Details buttons in a freshly loaded Details tab and open the modal from them.
+ *
+ * The tab is replaced each time it reloads, so this runs after every load. Without the modal
+ * (its script not on this screen), the buttons stay hidden.
+ *
+ * @param {Element} container The Details tab.
+ * @param {Object}  vars      The metabox's script vars (postID, edacApiUrl, restNonce).
+ */
+export const initIssueDetailsButtons = ( container, vars ) => {
+	if ( ! container || ! window.edacIssueModal?.open ) {
+		return;
+	}
+	const postId = Number( vars?.postID ) || 0;
+
+	container.querySelectorAll( BUTTON_SELECTOR ).forEach( ( button ) => {
+		button.hidden = false;
+		button.addEventListener( 'click', async () => {
+			if ( 'true' === button.getAttribute( 'aria-busy' ) ) {
+				return;
+			}
+			button.setAttribute( 'aria-busy', 'true' );
+			const issueId = Number( button.dataset.issueId );
+			try {
+				const found = findIssue( await fetchDetails( vars, postId ), button.dataset.rule, issueId );
+				if ( ! found ) {
+					speak( __( 'This issue is no longer reported. Refresh the analysis to see the current issues.', 'accessibility-checker' ), 'assertive' );
+					return;
+				}
+				window.edacIssueModal.open( {
+					...found,
+					postId,
+					viewLink: button.dataset.viewLink || null,
+				} );
+			} catch ( error ) {
+				speak( __( 'The issue details could not be loaded. Please try again.', 'accessibility-checker' ), 'assertive' );
+			} finally {
+				button.removeAttribute( 'aria-busy' );
+			}
+		} );
+	} );
+};

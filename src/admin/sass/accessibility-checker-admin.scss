@@ -570,6 +570,7 @@
 						&-actions {
 							border-right: none;
 
+							&-details,
 							&-ignore,
 							&-fix,
 							&-highlight-front {
@@ -615,6 +616,11 @@
 									text-decoration: var(--edac-action-link-decoration);
 									white-space: nowrap;
 								}
+							}
+
+							// Hidden until the metabox script finds the issue details modal.
+							&-details[hidden] {
+								display: none;
 							}
 						}
 

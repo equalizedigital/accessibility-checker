@@ -51,6 +51,8 @@ const defaultState = {
 	focusSection: null,
 	autoAction: null,
 	onIgnore: null,
+	postId: 0,
+	viewLink: null,
 };
 
 let modalState = { ...defaultState };
@@ -99,7 +101,22 @@ const handleClose = () => {
 	}, 0 );
 };
 
-const openIssueModal = ( { issue, rule, focusSection = null, autoAction = null, onIgnore = null } ) => {
+/**
+ * Open the modal for an issue.
+ *
+ * Outside the block editor, pass postId and viewLink (the post's permalink or preview link): the
+ * modal reads them from the block editor's store only where there is one.
+ *
+ * @param {Object}        args              - Modal arguments.
+ * @param {Object}        args.issue        - The issue, as in a rule's details.
+ * @param {Object}        args.rule         - The rule it is reported under.
+ * @param {string|null}   args.focusSection - Section to focus on open.
+ * @param {string|null}   args.autoAction   - Action to perform on open (e.g. 'restore').
+ * @param {Function|null} args.onIgnore     - Called when the issue is dismissed or restored.
+ * @param {number}        args.postId       - The post the issue is on.
+ * @param {string|null}   args.viewLink     - The post's link for "View on page".
+ */
+const openIssueModal = ( { issue, rule, focusSection = null, autoAction = null, onIgnore = null, postId = 0, viewLink = null } ) => {
 	isClosing = false;
 	modalState = {
 		...modalState,
@@ -109,6 +126,8 @@ const openIssueModal = ( { issue, rule, focusSection = null, autoAction = null, 
 		focusSection,
 		autoAction,
 		onIgnore,
+		postId,
+		viewLink,
 	};
 	renderModal();
 };

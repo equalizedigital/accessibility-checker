@@ -9,7 +9,6 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { Modal, Button, PanelBody } from '@wordpress/components';
 import { useRef, useEffect, useState, useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
-import { store as editorStore } from '@wordpress/editor';
 import IssueImage, { extractImageUrls } from './IssueImage';
 import CodeMirrorViewer from './CodeMirrorViewer';
 import FixPanel from './FixPanel';
@@ -55,8 +54,10 @@ const getViewOnPageUrl = ( issue, viewLink ) => {
  * @param {string|null} props.focusSection - Section to focus on open (matches data-section attribute).
  * @param {string|null} props.autoAction   - Auto action to perform (e.g., 'restore').
  * @param {Function}    props.onIgnore     - Callback when issue is ignored.
+ * @param {string}      props.viewLink     - The post's permalink or preview link, for "View on page". Read from
+ *                                         the block editor when not given; without either, the link is left out.
  */
-export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection, autoAction, onIgnore } ) => {
+export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection, autoAction, onIgnore, viewLink: givenViewLink } ) => {
 	const modalRef = useRef( null );
 	const initializedIssueId = useRef( null );
 	const [ isDismissPanelOpen, setIsDismissPanelOpen ] = useState( false );
@@ -178,10 +179,16 @@ export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection,
 
 	// Get the appropriate view link from the editor store (must be before early return for hooks rules)
 	// Use preview link for unpublished posts, permalink for published posts
-	const viewLink = useSelect( ( select ) => {
-		const { getEditedPostPreviewLink, getPermalink, isCurrentPostPublished } = select( editorStore );
-		return isCurrentPostPublished() ? getPermalink() : getEditedPostPreviewLink();
+	// The block editor's store, where there is one: the Classic editor (the metabox) has none, so
+	// it passes the link in when it opens the modal.
+	const editorViewLink = useSelect( ( select ) => {
+		const editor = select( 'core/editor' );
+		if ( ! editor?.getPermalink ) {
+			return null;
+		}
+		return editor.isCurrentPostPublished() ? editor.getPermalink() : editor.getEditedPostPreviewLink();
 	}, [] );
+	const viewLink = givenViewLink || editorViewLink;
 
 	// Don't render if modal is not open or no issue data
 	if ( ! isOpen || ! issue || ! rule ) {
