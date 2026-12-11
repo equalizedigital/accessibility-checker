@@ -707,6 +707,7 @@ class EnqueueAdminTest extends WP_UnitTestCase {
 				'wp-api-fetch',
 				'wp-html-entities',
 				'wp-a11y',
+				'wp-hooks',
 				'react-jsx-runtime',
 			],
 			$wp_scripts->registered['edac-issue-modal']->deps
