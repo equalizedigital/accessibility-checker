@@ -408,7 +408,9 @@ export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection,
 						{ ( () => {
 							const context = { issue, rule, postId, onClose, requestRescan: () => setPendingRescan( true ) };
 							return getExtensionPanels( context ).map( ( panel ) => (
-								<div key={ panel.name } className="edac-analysis__issue-extension-panel" data-section={ `ext-${ panel.name }` }>
+								// Keyed by the issue too: the modal stays mounted between issues, and a panel
+								// that failed for one issue must render afresh for the next.
+								<div key={ `${ panel.name }-${ issue.id }` } className="edac-analysis__issue-extension-panel" data-section={ `ext-${ panel.name }` }>
 									<ExtensionPanelBoundary name={ panel.name }>
 										<ExtensionPanel render={ panel.render } context={ context } />
 									</ExtensionPanelBoundary>

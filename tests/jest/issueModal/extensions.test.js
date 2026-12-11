@@ -105,6 +105,24 @@ describe( 'issue modal panels from other plugins', () => {
 		unmount();
 	} );
 
+	test( 'a panel that failed for one issue renders afresh for the next', () => {
+		const error = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		addFilter( PANELS_FILTER, 'test/picky', ( panels ) => [ ...panels, { name: 'picky', render: ( { issue: shown } ) => {
+			if ( 41 === shown.id ) {
+				throw new Error( 'Not this one' );
+			}
+			return <p>{ `Panel for #${ shown.id }` }</p>;
+		} } ] );
+
+		// The modal stays mounted when another issue is opened in it.
+		const { container, render, unmount } = renderModal();
+		expect( container.querySelector( '[data-section="ext-picky"]' ).textContent ).toBe( '' );
+		render( <IssueDetailsModal issue={ { ...issue, id: 42 } } rule={ rule } isOpen={ true } onClose={ jest.fn() } /> );
+		expect( container.querySelector( '[data-section="ext-picky"]' ).textContent ).toBe( 'Panel for #42' );
+		error.mockRestore();
+		unmount();
+	} );
+
 	test( 'only well-formed panels are used, each name once', () => {
 		addFilter( PANELS_FILTER, 'test/mixed', ( panels ) => [
 			...panels,
