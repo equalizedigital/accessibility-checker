@@ -263,6 +263,117 @@ class AjaxDetailsTest extends WP_Ajax_UnitTestCase {
 	}
 
 	/**
+	 * Verify each issue's Dismiss button opens the issue details modal at its dismiss section,
+	 * and that the metabox no longer renders its own dismiss panel.
+	 *
+	 * @return void
+	 */
+	public function test_details_dismiss_button_opens_the_issue_modal_instead_of_an_inline_panel(): void {
+		$xpath   = $this->get_details_xpath();
+		$buttons = $xpath->query( $this->class_query( 'button', 'edac-details-rule-records-record-actions-ignore' ) );
+
+		$this->assertSame( 2, $buttons->length );
+		foreach ( $buttons as $button ) {
+			$issue_id = $button->getAttribute( 'data-issue-id' );
+			$this->assertMatchesRegularExpression( '/^[1-9][0-9]*$/', $issue_id );
+			$this->assertSame( 'dismiss', $button->getAttribute( 'data-section' ) );
+			$this->assertSame( 'empty_link', $button->getAttribute( 'data-rule' ) );
+			$this->assertSame( get_permalink( self::$post_id ), $button->getAttribute( 'data-view-link' ) );
+			$this->assertSame( 'dialog', $button->getAttribute( 'aria-haspopup' ) );
+			$this->assertSame( 'Dismiss issue ' . $issue_id, $button->getAttribute( 'aria-label' ) );
+			$this->assertSame( 'button', $button->getAttribute( 'type' ) );
+			$this->assertTrue( $button->hasAttribute( 'hidden' ) );
+			$this->assertFalse( $button->hasAttribute( 'aria-controls' ) );
+			$this->assertStringContainsString( 'Dismiss', $xpath->evaluate( 'string(.)', $button ) );
+		}
+
+		$this->assertSame( 0, $xpath->query( $this->class_query( 'div', 'edac-details-rule-records-record-ignore' ) )->length );
+		$this->assertSame( 0, $xpath->query( '//textarea' )->length );
+		$this->assertSame( 0, $xpath->query( '//input[@type="radio"]' )->length );
+	}
+
+	/**
+	 * Verify a dismissed issue's button says so, and says what it opens.
+	 *
+	 * @return void
+	 */
+	public function test_details_dismiss_button_of_a_dismissed_issue(): void {
+		global $wpdb;
+		$table_name = $wpdb->prefix . 'accessibility_checker';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Focused fixture read.
+		$issue_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE postid = %d AND rule = %s ORDER BY id LIMIT 1', $table_name, self::$post_id, 'empty_link' ) );
+		$wpdb->update( $table_name, [ 'ignre' => 1 ], [ 'id' => $issue_id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Focused fixture change, rolled back after the test.
+
+		$xpath  = $this->get_details_xpath();
+		$button = $xpath->query( $this->class_query( 'button', 'edac-details-rule-records-record-actions-ignore' ) . '[@data-issue-id="' . $issue_id . '"]' )->item( 0 );
+
+		$this->assertNotNull( $button );
+		$this->assertStringContainsString( ' active', $button->getAttribute( 'class' ) );
+		$this->assertSame( 'Issue ' . $issue_id . ' is dismissed: reopen it or see why', $button->getAttribute( 'aria-label' ) );
+		$this->assertStringContainsString( 'Dismissed', $xpath->evaluate( 'string(.)', $button ) );
+	}
+
+	/**
+	 * Verify a rule with fixes gets a Fix button that opens the issue details modal at its fix
+	 * section, for users who may change settings, and no hidden Thickbox settings markup.
+	 *
+	 * @return void
+	 */
+	public function test_details_fix_button_opens_the_issue_modal_instead_of_a_thickbox(): void {
+		global $wpdb;
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Focused fixture, rolled back after the test.
+			$wpdb->prefix . 'accessibility_checker',
+			[
+				'postid'      => self::$post_id,
+				'siteid'      => get_current_blog_id(),
+				'type'        => 'post',
+				'rule'        => 'link_blank',
+				'ruletype'    => 'warning',
+				'object'      => '<a href="https://example.org" target="_blank">Example</a>',
+				'selector'    => 'a[target="_blank"]',
+				'recordcheck' => 1,
+				'user'        => self::$admin_id,
+				'ignre'       => 0,
+			]
+		);
+		$issue_id = (int) $wpdb->insert_id;
+
+		$xpath   = $this->get_details_xpath();
+		$buttons = $xpath->query( $this->class_query( 'button', 'edac-details-rule-records-record-actions-fix' ) );
+
+		$this->assertSame( 1, $buttons->length );
+		$button = $buttons->item( 0 );
+		$this->assertSame( (string) $issue_id, $button->getAttribute( 'data-issue-id' ) );
+		$this->assertSame( 'link_blank', $button->getAttribute( 'data-rule' ) );
+		$this->assertSame( 'fix', $button->getAttribute( 'data-section' ) );
+		$this->assertSame( 'dialog', $button->getAttribute( 'aria-haspopup' ) );
+		$this->assertSame( 'Fix settings for issue ' . $issue_id, $button->getAttribute( 'aria-label' ) );
+		$this->assertSame( 'button', $button->getAttribute( 'type' ) );
+		$this->assertTrue( $button->hasAttribute( 'hidden' ) );
+		$this->assertFalse( $button->hasAttribute( 'aria-controls' ) );
+
+		$this->assertSame( 0, $xpath->query( $this->class_query( 'div', 'edac-details-fix-settings' ) )->length );
+		$this->assertSame( 0, $xpath->query( $this->class_query( 'button', 'edac-fix-settings--button--save' ) )->length );
+
+		// A user who may not change settings gets no Fix button.
+		$editor_id = self::factory()->user->create( [ 'role' => 'editor' ] );
+		wp_set_current_user( $editor_id );
+		$xpath = $this->get_details_xpath();
+		$this->assertSame( 0, $xpath->query( $this->class_query( 'button', 'edac-details-rule-records-record-actions-fix' ) )->length );
+	}
+
+	/**
+	 * Build an XPath query that matches elements with the given class.
+	 *
+	 * @param string $tag        Element name.
+	 * @param string $class_name Class name.
+	 * @return string
+	 */
+	private function class_query( string $tag, string $class_name ): string {
+		return '//' . $tag . '[contains(concat(" ", normalize-space(@class), " "), " ' . $class_name . ' ")]';
+	}
+
+	/**
 	 * Build an XPath query that matches record cells with the given class.
 	 *
 	 * @param string $cell_class Cell class name.
@@ -280,6 +391,8 @@ class AjaxDetailsTest extends WP_Ajax_UnitTestCase {
 	private function get_details_xpath(): DOMXPath {
 		$_POST['nonce']   = wp_create_nonce( 'ajax-nonce' );
 		$_POST['post_id'] = self::$post_id;
+		// Each request's response, not the earlier ones' too.
+		$this->_last_response = '';
 
 		try {
 			$this->_handleAjax( 'edac_details_ajax' );
