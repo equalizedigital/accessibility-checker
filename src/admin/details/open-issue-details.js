@@ -82,6 +82,9 @@ export const initIssueDetailsButtons = ( container, vars ) => {
 			button.setAttribute( 'aria-busy', 'true' );
 			const issueId = Number( button.dataset.issueId );
 			const request = ++latestRequest;
+			// The modal may be opened or closed elsewhere meanwhile (the block editor sidebar, with
+			// the metabox shown too): this answer then must not open over it or reopen it.
+			const generation = window.edacIssueModal.generation?.();
 			// Where the metabox puts focus back after a dismiss in the modal reloads it: this
 			// issue's Details button, in its rule's panel, opened again.
 			const refreshContext = {
@@ -91,7 +94,7 @@ export const initIssueDetailsButtons = ( container, vars ) => {
 			};
 			try {
 				const details = await fetchDetails( vars, postId );
-				if ( request !== latestRequest ) {
+				if ( request !== latestRequest || generation !== window.edacIssueModal.generation?.() ) {
 					return;
 				}
 				const found = findIssue( details, button.dataset.rule, issueId );

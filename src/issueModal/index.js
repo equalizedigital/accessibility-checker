@@ -58,6 +58,9 @@ const defaultState = {
 
 let modalState = { ...defaultState };
 let isClosing = false; // Guard to prevent multiple close calls
+// Counts each open and close, whoever asked: a caller that loads before opening (the metabox)
+// opens only if nothing opened or closed the modal meanwhile.
+let generation = 0;
 
 const renderModal = () => {
 	const container = ensureModalContainer();
@@ -75,6 +78,7 @@ const handleClose = () => {
 		return;
 	}
 	isClosing = true;
+	++generation;
 
 	if ( pendingRefetch && ! pendingRescan ) {
 		// The opener's context (the metabox's), so the reloaded list can put focus back.
@@ -122,6 +126,7 @@ const handleClose = () => {
  */
 const openIssueModal = ( { issue, rule, focusSection = null, autoAction = null, onIgnore = null, postId = 0, viewLink = null, refreshContext = null } ) => {
 	isClosing = false;
+	++generation;
 	modalState = {
 		...modalState,
 		isOpen: true,
@@ -145,6 +150,8 @@ const closeIssueModal = () => {
 if ( typeof window !== 'undefined' ) {
 	window.edacIssueModal = {
 		open: openIssueModal,
+		// For callers that load before opening: compare before and after, and open only if equal.
+		generation: () => generation,
 		close: closeIssueModal,
 	};
 }

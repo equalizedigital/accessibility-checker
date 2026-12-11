@@ -158,4 +158,31 @@ describe( 'initIssueDetailsButtons', () => {
 		expect( open.mock.calls[ 0 ][ 0 ].issue.id ).toBe( 42 );
 		expect( first.hasAttribute( 'aria-busy' ) ).toBe( false );
 	} );
+
+	test( 'an answer that comes after the modal was opened or closed elsewhere does not open it', async () => {
+		let generation = 0;
+		window.edacIssueModal.generation = () => generation;
+		let answer;
+		window.fetch = jest.fn( () => new Promise( ( resolve ) => {
+			answer = resolve;
+		} ) );
+		const container = panel( row() );
+		initIssueDetailsButtons( container, vars );
+		const button = container.querySelector( 'button' );
+
+		button.click();
+		// The block editor sidebar opens another issue meanwhile.
+		generation = 1;
+		answer( { ok: true, json: () => Promise.resolve( { success: true, data: { details } } ) } );
+		await flush();
+
+		expect( open ).not.toHaveBeenCalled();
+		expect( button.hasAttribute( 'aria-busy' ) ).toBe( false );
+
+		// Pressed again with nothing else happening, it opens.
+		window.fetch = jest.fn( () => Promise.resolve( { ok: true, json: () => Promise.resolve( { success: true, data: { details } } ) } ) );
+		button.click();
+		await flush();
+		expect( open ).toHaveBeenCalledTimes( 1 );
+	} );
 } );

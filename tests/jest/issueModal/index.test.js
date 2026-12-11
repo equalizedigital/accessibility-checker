@@ -34,4 +34,14 @@ describe( 'the issue modal\'s close', () => {
 		window.removeEventListener( 'edac-ignore-updated', heard );
 		legacyRender.mockRestore();
 	} );
+
+	test( 'counts each open and close, for callers that load before opening', () => {
+		const legacyRender = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const before = window.edacIssueModal.generation();
+		act( () => window.edacIssueModal.open( { issue: { id: 1 }, rule: { slug: 'x' } } ) );
+		expect( window.edacIssueModal.generation() ).toBe( before + 1 );
+		act( () => mockModalProps.onClose() );
+		expect( window.edacIssueModal.generation() ).toBe( before + 2 );
+		legacyRender.mockRestore();
+	} );
 } );
