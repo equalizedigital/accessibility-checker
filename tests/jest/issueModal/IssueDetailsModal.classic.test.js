@@ -91,4 +91,18 @@ describe( 'the issue details modal without the block editor', () => {
 		expect( opened ).toHaveBeenCalledWith( 'http://example.org/published/?edac=41&edac_nonce=test-highlight-nonce', '_blank', 'noopener,noreferrer' );
 		unmount();
 	} );
+
+	test( 'a rule about the page as a whole has no "View on page", in either editor', () => {
+		mockEditorStore = {
+			getPermalink: () => 'http://example.org/published/',
+			getEditedPostPreviewLink: () => 'http://example.org/?p=7&preview=true',
+			isCurrentPostPublished: () => true,
+		};
+		const pageRule = { ...rule, slug: 'missing_title', viewable: false };
+		const { container, unmount } = renderReact(
+			<IssueDetailsModal issue={ issue } rule={ pageRule } isOpen={ true } onClose={ jest.fn() } viewLink="http://example.org/page/" />,
+		);
+		expect( viewOnPage( container ) ).toBeUndefined();
+		unmount();
+	} );
 } );

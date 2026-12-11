@@ -188,7 +188,8 @@ export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection,
 		}
 		return editor.isCurrentPostPublished() ? editor.getPermalink() : editor.getEditedPostPreviewLink();
 	}, [] );
-	const viewLink = givenViewLink || editorViewLink;
+	// A rule about the page as a whole (its title, language, ...) has nothing to show on it.
+	const viewLink = false === rule?.viewable ? null : givenViewLink || editorViewLink;
 
 	// Don't render if modal is not open or no issue data
 	if ( ! isOpen || ! issue || ! rule ) {

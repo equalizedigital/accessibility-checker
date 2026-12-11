@@ -10,6 +10,7 @@ const ISSUE_RECORD_ID_PREFIX = 'edac-details-rule-records-record-';
 const ISSUE_RECORD_IGNORE_PREFIX = 'edac-details-rule-records-record-ignore-';
 const ISSUE_RECORD_DISMISS_BUTTON = '.edac-details-rule-records-record-ignore-submit';
 const ISSUE_RECORD_IGNORE_BUTTON = '.edac-details-rule-records-record-actions-ignore';
+const ISSUE_RECORD_DETAILS_BUTTON = '.edac-details-rule-records-record-actions-details';
 
 /**
  * Find the rule button that controls a panel.
@@ -94,6 +95,19 @@ export const restoreDismissIssueFocus = ( context, root = document ) => {
 
 	const rulePanel = root.getElementById( context.rulePanelId );
 	const ruleDisplayBtn = findRuleDisplayBtn( root, context.rulePanelId );
+
+	// Dismissed in the issue details modal: back to the issue's Details button, with its rule open.
+	if ( 'details' === context.focus ) {
+		expandPanel( rulePanel, ruleDisplayBtn );
+		if ( rulePanel ) {
+			ruleDisplayBtn?.closest( RULE_TITLE_SELECTOR )?.classList.add( 'active' );
+		}
+		const detailsBtn = Array.from( root.querySelectorAll( ISSUE_RECORD_DETAILS_BUTTON ) )
+			.find( ( button ) => button.dataset.issueId === context.issueId && ! button.hidden ) || null;
+		detailsBtn?.focus();
+		return detailsBtn;
+	}
+
 	const rulePanelIgnore = root.getElementById( ISSUE_RECORD_IGNORE_PREFIX + context.issueId );
 	const issueIgnoreBtn = rulePanelIgnore?.closest( ISSUE_RECORD_SELECTOR )?.querySelector( ISSUE_RECORD_IGNORE_BUTTON );
 

@@ -73,7 +73,13 @@ describe( 'initIssueDetailsButtons', () => {
 			'http://example.org/wp-json/accessibility-checker/v1/sidebar-data/7',
 			expect.objectContaining( { headers: { 'X-WP-Nonce': 'nonce-1' } } ),
 		);
-		expect( open ).toHaveBeenCalledWith( { issue, rule, postId: 7, viewLink: 'http://example.org/page/' } );
+		expect( open ).toHaveBeenCalledWith( {
+			issue,
+			rule,
+			postId: 7,
+			viewLink: 'http://example.org/page/',
+			refreshContext: { issueId: '41', rulePanelId: '', focus: 'details' },
+		} );
 		expect( button.hasAttribute( 'aria-busy' ) ).toBe( false );
 	} );
 
@@ -120,5 +126,36 @@ describe( 'initIssueDetailsButtons', () => {
 		answer( { ok: true, json: () => Promise.resolve( { success: true, data: { details } } ) } );
 		await flush();
 		expect( open ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'tells the modal where the issue sits, so the metabox can put focus back after a dismiss', async () => {
+		const container = panel( `<div id="edac-details-rule-records-img_alt_missing" class="edac-details-rule-records">${ row() }</div>` );
+		initIssueDetailsButtons( container, vars );
+		container.querySelector( 'button' ).click();
+		await flush();
+		expect( open ).toHaveBeenCalledWith( expect.objectContaining( {
+			refreshContext: { issueId: '41', rulePanelId: 'edac-details-rule-records-img_alt_missing', focus: 'details' },
+		} ) );
+	} );
+
+	test( 'only the issue pressed last opens, whichever answer comes first', async () => {
+		const answers = [];
+		window.fetch = jest.fn( () => new Promise( ( resolve ) => {
+			answers.push( () => resolve( { ok: true, json: () => Promise.resolve( { success: true, data: { details } } ) } ) );
+		} ) );
+		const container = panel( row( 41 ) + row( 42, 'link_blank' ) );
+		initIssueDetailsButtons( container, vars );
+		const [ first, second ] = container.querySelectorAll( 'button' );
+
+		first.click();
+		second.click();
+		answers[ 1 ]();
+		await flush();
+		answers[ 0 ]();
+		await flush();
+
+		expect( open ).toHaveBeenCalledTimes( 1 );
+		expect( open.mock.calls[ 0 ][ 0 ].issue.id ).toBe( 42 );
+		expect( first.hasAttribute( 'aria-busy' ) ).toBe( false );
 	} );
 } );

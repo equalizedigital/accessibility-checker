@@ -11,6 +11,11 @@ import { __ } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
 
 const BUTTON_SELECTOR = '.edac-details-rule-records-record-actions-details';
+const RULE_PANEL_SELECTOR = '.edac-details-rule-records';
+
+// Each press takes the next number; only the latest press opens the modal, so a slower answer
+// for an issue pressed earlier can't open over (or after) the one pressed last.
+let latestRequest = 0;
 
 /**
  * Find an issue and its rule in the sidebar-data route's details.
@@ -76,8 +81,20 @@ export const initIssueDetailsButtons = ( container, vars ) => {
 			}
 			button.setAttribute( 'aria-busy', 'true' );
 			const issueId = Number( button.dataset.issueId );
+			const request = ++latestRequest;
+			// Where the metabox puts focus back after a dismiss in the modal reloads it: this
+			// issue's Details button, in its rule's panel, opened again.
+			const refreshContext = {
+				issueId: String( issueId ),
+				rulePanelId: button.closest( RULE_PANEL_SELECTOR )?.id || '',
+				focus: 'details',
+			};
 			try {
-				const found = findIssue( await fetchDetails( vars, postId ), button.dataset.rule, issueId );
+				const details = await fetchDetails( vars, postId );
+				if ( request !== latestRequest ) {
+					return;
+				}
+				const found = findIssue( details, button.dataset.rule, issueId );
 				if ( ! found ) {
 					speak( __( 'This issue is no longer reported. Refresh the analysis to see the current issues.', 'accessibility-checker' ), 'assertive' );
 					return;
@@ -86,8 +103,12 @@ export const initIssueDetailsButtons = ( container, vars ) => {
 					...found,
 					postId,
 					viewLink: button.dataset.viewLink || null,
+					refreshContext,
 				} );
 			} catch ( error ) {
+				if ( request !== latestRequest ) {
+					return;
+				}
 				speak( __( 'The issue details could not be loaded. Please try again.', 'accessibility-checker' ), 'assertive' );
 			} finally {
 				button.removeAttribute( 'aria-busy' );
