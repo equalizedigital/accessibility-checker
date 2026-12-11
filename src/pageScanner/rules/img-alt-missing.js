@@ -5,6 +5,7 @@
 
 export default {
 	id: 'img_alt_missing',
+	impact: 'critical',
 	selector: 'img:not([role~="none"]):not([role~="presentation"]), input[type="image"]:not([role~="none"]):not([role~="presentation"])',
 	excludeHidden: true,
 	any: [],

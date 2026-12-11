@@ -6,6 +6,7 @@
 
 export default {
 	id: 'img_linked_alt_missing',
+	impact: 'critical',
 	selector: 'a',
 	excludeHidden: false,
 	tags: [
@@ -16,7 +17,6 @@ export default {
 	metadata: {
 		description: 'Checks that linked images have meaningful alternative text.',
 		help: 'Linked images must have alternative text describing link purpose.',
-		impact: 'serious',
 	},
 	all: [],
 	any: [ 'linked_image_alt_present' ],

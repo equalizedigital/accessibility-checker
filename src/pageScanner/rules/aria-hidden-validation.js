@@ -1,5 +1,6 @@
 export default {
 	id: 'aria_hidden_validation',
+	impact: 'moderate',
 	// WordPress core block elements that legitimately use aria-hidden="true" on decorative content:
 	//   wp-block-cover__background        — colour overlay span inside a cover block
 	//   wp-block-cover__image-background  — background image inside a cover block
@@ -16,7 +17,6 @@ export default {
 	metadata: {
 		description: 'Ensures elements with aria-hidden="true" are used appropriately',
 		help: 'Elements with aria-hidden="true" should not hide important content that is unavailable elsewhere',
-		impact: 'serious',
 	},
 	all: [],
 	any: [ 'aria_hidden_valid_usage' ],

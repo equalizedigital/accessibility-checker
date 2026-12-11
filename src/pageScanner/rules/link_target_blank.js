@@ -4,6 +4,7 @@
 
 export default {
 	id: 'link_blank',
+	impact: 'moderate',
 	selector: 'a[target="_blank"]',
 	excludeHidden: false,
 	tags: [

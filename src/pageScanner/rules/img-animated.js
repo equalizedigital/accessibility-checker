@@ -3,6 +3,7 @@
  */
 export default {
 	id: 'img_animated',
+	impact: 'serious',
 	// Selects both images and iframes that might contain animations
 	selector: 'img[src], iframe[src]',
 	excludeHidden: false,
@@ -16,7 +17,6 @@ export default {
 	metadata: {
 		description: 'Identifies animated images that may require user controls',
 		help: 'Animated images (not static GIFs/WebPs) should be limited to less than 5 seconds or provide user controls to pause/stop',
-		impact: 'serious',
 		issue: {
 			type: 'warning',
 			message: 'Animated image content might need controls for accessibility compliance',

@@ -8,6 +8,7 @@
 
 export default {
 	id: 'missing_table_header',
+	impact: 'critical',
 	selector: 'table',
 	excludeHidden: false,
 	tags: [
@@ -18,7 +19,6 @@ export default {
 	metadata: {
 		description: 'Tables must have header cells to convey data relationships',
 		help: 'Ensure that tables use <th> elements with text or appropriate scope attributes',
-		impact: 'serious',
 	},
 	all: [],
 	any: [ 'table_has_headers' ],

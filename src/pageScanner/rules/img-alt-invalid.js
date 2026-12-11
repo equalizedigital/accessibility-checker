@@ -5,6 +5,7 @@
 
 export default {
 	id: 'img_alt_invalid',
+	impact: 'moderate',
 	selector: 'img',
 	excludeHidden: true,
 	any: [],

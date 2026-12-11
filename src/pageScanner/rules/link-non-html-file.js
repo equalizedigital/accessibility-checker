@@ -4,6 +4,7 @@
 
 export default {
 	id: 'link_non_html_file',
+	impact: 'moderate',
 	selector: 'a[href]',
 	tags: [
 		'best-practice',
@@ -12,7 +13,6 @@ export default {
 	metadata: {
 		description: 'Links to non-HTML documents should be clearly labeled or avoided.',
 		help: 'Avoid linking to non-HTML documents without warnings or alternatives.',
-		impact: 'moderate',
 	},
 	all: [],
 	any: [ 'link_points_to_html' ],
