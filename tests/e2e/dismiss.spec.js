@@ -31,7 +31,8 @@ async function openFirstRecord( page, ruleTitle ) {
 	await expect( async () => {
 		await page.locator( sel.detailsTab ).click();
 		if ( ! ( await action.isVisible() ) ) {
-			await title.click();
+			// Short, so a panel that has just switched tabs is retried instead of waited on.
+			await title.click( { timeout: 2_000 } );
 		}
 		await expect( action ).toBeVisible( { timeout: 2_000 } );
 	} ).toPass( { timeout: 120_000 } );

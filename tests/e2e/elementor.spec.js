@@ -63,7 +63,7 @@ test.describe( 'Elementor integration', () => {
 	// document (`$e.run('document/elements/settings', ...)` then save — ruling out
 	// "nothing to save" as the cause). Several of Elementor's own REST routes
 	// (`design-system-sync/stylesheet`, `global-classes`, `components`) fail to
-	// respond under WordPress Playground, and `beforeSave` appears to depend on
+	// respond under wp-env, and `beforeSave` appears to depend on
 	// that state — this looks like a real Elementor 4.3.1 / Playground
 	// incompatibility, not a bug in this plugin or a mistake in the test.
 	//

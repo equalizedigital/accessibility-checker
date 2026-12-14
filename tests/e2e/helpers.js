@@ -1,4 +1,4 @@
-/* global module, __dirname */
+/* global module, __dirname, process */
 /**
  * Shared helpers for the Playwright drafts.
  *
@@ -13,7 +13,14 @@ const { expect } = require( '@playwright/test' );
 const PLUGIN_SLUG = 'accessibility-checker';
 
 /**
- * Marker global-setup.js writes when this run booted the Playground instance
+  /**
+ * Where the WordPress under test answers. One definition for the config, global
+ * setup and the helpers, so E2E_PORT moves all of them together.
+ */
+const BASE_URL = process.env.E2E_BASE_URL || `http://localhost:${ process.env.E2E_PORT || 8889 }`;
+
+/**
+ * Marker global-setup.js writes when this run started the site
  * itself, and removes when it reused one that was already running.
  *
  * A marker rather than a check for the pid file: the pid file can be left behind
@@ -193,7 +200,7 @@ async function openElementorEditor( page, postId, timeout = 240_000 ) {
  * Elementor editor rescans the page" test.fixme in elementor.spec.js — the
  * same crash reproduces there too, from a genuinely dirtied document and even
  * via the real Publish button, so this appears to be a real Elementor
- * 4.3.1 / WordPress Playground incompatibility, not something this helper can
+ * 4.3.1 / wp-env incompatibility, not something this helper can
  * route around.
  *
  * @param {Object} page   Playwright page.
@@ -308,7 +315,7 @@ async function waitForEditorChrome( page ) {
  * Switch off the block editor's onboarding guide, and say whether the page it was found
  * on has to be reloaded to clear it.
  *
- * On a site whose admin has never dismissed it — every fresh Playground instance, so
+ * On a site whose admin has never dismissed it — every fresh test site, so
  * every CI run — the guide opens over the canvas as soon as the editor is up. It is a
  * modal: its overlay swallows pointer events and the editor behind it is inert, so the
  * editor's own controls (the "Meta Boxes" pane toggle, the Accessibility Checker header
@@ -455,6 +462,7 @@ function expectNoPhpErrors( html ) {
 
 module.exports = {
 	PLUGIN_SLUG,
+	BASE_URL,
 	DISPOSABLE_MARKER,
 	sel,
 	FIXTURE_CONTENT,
