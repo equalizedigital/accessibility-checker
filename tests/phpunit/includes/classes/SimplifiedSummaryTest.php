@@ -359,4 +359,71 @@ class SimplifiedSummaryTest extends WP_UnitTestCase {
 
 		$this->assertStringNotContainsString( 'edac-simplified-summary', $output );
 	}
+
+	/**
+	 * Tests that init_hooks registers the content filter.
+	 *
+	 * @return void
+	 */
+	public function test_init_hooks_registers_the_content_filter() {
+		$summary = new Simplified_Summary();
+		$summary->init_hooks();
+
+		try {
+			$this->assertSame( 10, has_filter( 'the_content', [ $summary, 'output_simplified_summary' ] ) );
+		} finally {
+			remove_filter( 'the_content', [ $summary, 'output_simplified_summary' ] );
+		}
+	}
+
+	/**
+	 * Tests that the filter leaves the content alone when the prompt is disabled.
+	 *
+	 * @return void
+	 */
+	public function test_output_simplified_summary_leaves_content_alone_when_prompt_is_none() {
+		$this->create_post_in_loop();
+		update_option( 'edac_simplified_summary_prompt', 'none' );
+
+		$content = '<p>Post content.</p>';
+
+		$this->assertSame( $content, $this->simplified_summary->output_simplified_summary( $content ) );
+	}
+
+	/**
+	 * Tests that the summary lands on the side of the content the setting asks for.
+	 *
+	 * @param string $position The stored edac_simplified_summary_position value.
+	 *
+	 * @dataProvider summary_positions
+	 *
+	 * @return void
+	 */
+	public function test_output_simplified_summary_places_the_summary_where_the_setting_asks( $position ) {
+		$this->create_post_in_loop();
+		update_option( 'edac_simplified_summary_position', $position );
+
+		$output = $this->simplified_summary->output_simplified_summary( 'Post content.' );
+
+		if ( 'before' === $position ) {
+			$this->assertStringStartsWith( '<div class="edac-simplified-summary">', $output );
+			$this->assertStringEndsWith( 'Post content.', $output );
+			return;
+		}
+
+		$this->assertStringStartsWith( 'Post content.', $output );
+		$this->assertStringEndsWith( '</div>', $output );
+	}
+
+	/**
+	 * Provides the two supported summary positions.
+	 *
+	 * @return array
+	 */
+	public function summary_positions() {
+		return [
+			[ 'before' ],
+			[ 'after' ],
+		];
+	}
 }

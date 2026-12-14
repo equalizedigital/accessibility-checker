@@ -304,4 +304,22 @@ class SimplifiedSummaryBlockTest extends WP_UnitTestCase {
 
 		$this->assertSame( '', $this->block->render( [], '', $block ) );
 	}
+
+	/**
+	 * Tests that init_hooks registers the block's own hooks.
+	 *
+	 * @return void
+	 */
+	public function test_init_hooks_registers_the_block_hooks() {
+		$block = new SimplifiedSummaryBlock();
+		$block->init_hooks();
+
+		try {
+			$this->assertSame( 10, has_action( 'init', [ $block, 'register' ] ) );
+			$this->assertSame( 10, has_filter( 'block_categories_all', [ $block, 'register_block_category' ] ) );
+		} finally {
+			remove_action( 'init', [ $block, 'register' ] );
+			remove_filter( 'block_categories_all', [ $block, 'register_block_category' ] );
+		}
+	}
 }
