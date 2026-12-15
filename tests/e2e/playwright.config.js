@@ -7,6 +7,7 @@
  */
 const path = require( 'path' );
 const { defineConfig, devices } = require( '@playwright/test' );
+const { BASE_URL } = require( './helpers' );
 
 const SLOW = Number( process.env.E2E_SLOW || 1 );
 const scale = ( ms ) => Math.round( ms * SLOW );
@@ -25,7 +26,7 @@ module.exports = defineConfig( {
 	expect: { timeout: scale( 30_000 ) },
 	reporter: process.env.CI ? [ [ 'github' ] ] : [ [ 'list' ] ],
 	use: {
-		baseURL: process.env.E2E_BASE_URL || 'http://127.0.0.1:9400',
+		baseURL: BASE_URL,
 		storageState: path.resolve( __dirname, '.auth', 'admin.json' ),
 		trace: 'retain-on-failure',
 		screenshot: 'only-on-failure',
