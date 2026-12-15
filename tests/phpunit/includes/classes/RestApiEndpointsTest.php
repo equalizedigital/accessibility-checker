@@ -159,6 +159,40 @@ class RestApiEndpointsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Delegating a save for one post must not grant edit or clear permissions.
+	 */
+	public function test_filtered_scan_save_is_scoped_to_its_target_and_operation(): void {
+		wp_set_current_user( self::$limited_id );
+		$other_id = self::factory()->post->create( [ 'post_author' => self::$admin_id ] );
+		add_filter(
+			'edac_user_can_save_scan_results',
+			static function ( $allowed, $post_id, $request ) {
+				return $allowed || ( self::$post_id === $post_id && $request instanceof WP_REST_Request );
+			},
+			10,
+			3
+		);
+
+		$request = new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . self::$post_id );
+		$request->set_param( 'violations', [] );
+		$this->assertSame( 200, $this->server->dispatch( $request )->get_status() );
+		$this->assertFalse( current_user_can( 'edit_post', self::$post_id ) );
+		$this->assertFalse( edac_user_can_save_scan_results( self::$post_id ) );
+		$this->assertSame( 403, $this->server->dispatch( new WP_REST_Request( 'POST', '/accessibility-checker/v1/clear-issues/' . self::$post_id ) )->get_status() );
+		$this->assertSame( 403, $this->server->dispatch( new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . $other_id ) )->get_status() );
+	}
+
+	/**
+	 * A filter can also deny an otherwise authorized save.
+	 */
+	public function test_scan_save_honors_a_denial(): void {
+		wp_set_current_user( self::$admin_id );
+		add_filter( 'edac_user_can_save_scan_results', '__return_false' );
+		$request = new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . self::$post_id );
+		$this->assertSame( 403, $this->server->dispatch( $request )->get_status() );
+	}
+
+	/**
 	 * A failed or timed-out scan must not purge the post's stored issues.
 	 *
 	 * Seeds two rows (one dismissed with a reason and a comment), posts the payload a

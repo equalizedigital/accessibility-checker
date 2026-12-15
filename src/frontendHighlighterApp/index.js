@@ -23,6 +23,8 @@ class AccessibilityCheckerHighlight {
 		};
 
 		this.settings = { ...defaultSettings, ...settings };
+		const config = window.edacFrontendHighlighterApp;
+		this.userCanRescan = config?.loggedIn && ( config.userCanRescan ?? config.userCanEdit );
 		this._scanAttempted = false;
 		this._isRescanning = false;
 		this._pendingRescanAnnouncement = false;
@@ -375,7 +377,7 @@ class AccessibilityCheckerHighlight {
 								},
 							);
 						}
-					} else if ( ! self._scanAttempted && response.data?.[ 0 ]?.code === -3 ) {
+					} else if ( self.userCanRescan && ! self._scanAttempted && response.data?.[ 0 ]?.code === -3 ) {
 						// Only try kickoffScan once per highlightAjax call
 						self._scanAttempted = true;
 						// showScanError() has already reported a failure.
@@ -594,7 +596,7 @@ class AccessibilityCheckerHighlight {
 			? `<li role="none"><button id="edac-highlight-clear-issues" class="edac-highlight-clear-issues" role="menuitem"><span>${ __( 'Clear Issues', 'accessibility-checker' ) }</span>${ trashIcon }</button></li>`
 			: '';
 
-		const rescanButton = userCanEdit
+		const rescanButton = this.userCanRescan
 			? `<li role="none"><button id="edac-highlight-rescan" class="edac-highlight-rescan" role="menuitem"><span>${ __( 'Rescan This Page', 'accessibility-checker' ) }</span>${ refreshIcon }</button></li>`
 			: '';
 
