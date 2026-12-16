@@ -24,6 +24,7 @@ class IgnoreCapabilityTest extends WP_UnitTestCase {
 		foreach ( wp_roles()->role_objects as $role ) {
 			$role->remove_cap( self::CAP );
 			$role->remove_cap( 'edac_view_frontend_highlighter' );
+			$role->remove_cap( 'edac_view_results' );
 		}
 		foreach (
 			[
@@ -248,6 +249,7 @@ class IgnoreCapabilityTest extends WP_UnitTestCase {
 
 		// An edit_posts user with no edac capability still sees it (historical gate).
 		$editor_caps = self::factory()->user->create( [ 'role' => 'author' ] );
+		wp_roles()->get_role( 'author' )->add_cap( 'edac_view_results' );
 		wp_set_current_user( $editor_caps );
 		$this->assertTrue( edac_user_can_see_admin_menu(), 'An edit_posts user must see the menu.' );
 	}

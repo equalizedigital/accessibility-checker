@@ -52,6 +52,9 @@ defined( 'EDAC_CAPABILITY_FULL_SITE_SCAN' ) || define( 'EDAC_CAPABILITY_FULL_SIT
 // issues on the live page; this grant lets a non-editor reviewer role see it
 // on any scannable, readable content.
 defined( 'EDAC_CAPABILITY_VIEW_FRONTEND_HIGHLIGHTER' ) || define( 'EDAC_CAPABILITY_VIEW_FRONTEND_HIGHLIGHTER', 'edac_view_frontend_highlighter' );
+// Gates seeing scan results in the editor, the dashboard and the admin menu.
+// Scans still run on save for users without it, so reports stay complete.
+defined( 'EDAC_CAPABILITY_VIEW_RESULTS' ) || define( 'EDAC_CAPABILITY_VIEW_RESULTS', 'edac_view_results' );
 
 // Plugin version at which the capability bundle migration runs. Sites upgrading
 // the free plugin from below this version get a one-time forced re-sync of the
@@ -96,6 +99,16 @@ function edac_capability_metadata(): array {
 	$capabilities = apply_filters(
 		'edac_capabilities',
 		[
+			EDAC_CAPABILITY_VIEW_RESULTS              => [
+				'label'         => __( 'See accessibility results', 'accessibility-checker' ),
+				'description'   => __( 'See scan results in the editor, the dashboard widget and the admin menu. Content is still scanned when this is off.', 'accessibility-checker' ),
+				'group'         => __( 'Accessibility Checker', 'accessibility-checker' ),
+				'owner'         => 'accessibility-checker',
+				'pro'           => false,
+				'floor'         => '',
+				// Every role, so custom roles keep what they could see before.
+				'default_roles' => array_keys( wp_roles()->role_objects ),
+			],
 			EDAC_CAPABILITY_DISMISS_OWN_ISSUES        => [
 				'label'         => __( 'Dismiss own issues', 'accessibility-checker' ),
 				'description'   => __( 'Dismiss and reopen accessibility issues on posts the user can edit (their own posts; editors can edit any).', 'accessibility-checker' ),
@@ -365,6 +378,42 @@ function edac_seed_capability_defaults_on_install(): void {
 }
 
 /**
+ * Grant "See accessibility results" to existing roles, once.
+ *
+ * Sites upgrading to the version that added this capability do not run the
+ * activation hook, so without this every non-admin would lose the results. It is
+ * recorded as seeded, so a role an admin later unchecks stays unchecked.
+ *
+ * @since 1.54.0
+ *
+ * @return void
+ */
+function edac_grant_view_results_once(): void {
+	$seeded = (array) get_option( 'edac_capability_defaults_seeded', [] );
+	if ( in_array( EDAC_CAPABILITY_VIEW_RESULTS, $seeded, true ) ) {
+		return;
+	}
+
+	$role_map                                 = (array) get_option( 'edac_capability_role_map', [] );
+	$role_map[ EDAC_CAPABILITY_VIEW_RESULTS ] = array_keys( wp_roles()->role_objects );
+	// Skip the sanitizer: it rechecks the other stored grants against the
+	// editable_roles filter, which can vary with the visitor making this request.
+	remove_filter( 'sanitize_option_edac_capability_role_map', 'edac_sanitize_capability_role_map' );
+	update_option( 'edac_capability_role_map', $role_map );
+	add_filter( 'sanitize_option_edac_capability_role_map', 'edac_sanitize_capability_role_map' );
+
+	// Recorded last, so a failed grant above is tried again.
+	$stored = (array) get_option( 'edac_capability_role_map', [] );
+	if ( ! isset( $stored[ EDAC_CAPABILITY_VIEW_RESULTS ] ) ) {
+		return;
+	}
+	$seeded[] = EDAC_CAPABILITY_VIEW_RESULTS;
+	update_option( 'edac_capability_defaults_seeded', $seeded );
+}
+// After edac_ignore_capability(), whose option hooks apply the map to the roles.
+add_action( 'init', 'edac_grant_view_results_once', 21 );
+
+/**
  * Validate an incoming capability role map into a safe, storable one.
  *
  * Shared by the Permissions save handler and the settings importer so both paths
@@ -523,6 +572,17 @@ add_action(
  */
 
 /**
+ * Check if user can see accessibility results, or can manage options.
+ *
+ * @since 1.54.0
+ *
+ * @return bool
+ */
+function edac_user_can_view_results() {
+	return CapabilityChecker::user_can( EDAC_CAPABILITY_VIEW_RESULTS );
+}
+
+/**
  * Check if user can dismiss issues on posts they can edit (their own), or can
  * manage options.
  *
@@ -640,9 +700,9 @@ function edac_user_can_use_frontend_highlighter() {
  * the parent must register whenever the user can reach ANY of its pages - not only
  * for edit_posts users (PRO-1283).
  *
- * Returns true for edit_posts (the historical gate) OR for a holder of any
- * Accessibility Checker capability in the bundle - dismiss, Issues Explorer,
- * audit-history, export, full-site-scan, highlighter - which covers add-on
+ * Returns true for edit_posts (the historical gate) users who can see results, OR
+ * for a holder of any other Accessibility Checker capability in the bundle - dismiss,
+ * Issues Explorer, audit-history, export, full-site-scan, highlighter - which covers add-on
  * capabilities synced onto lower roles such as Subscriber. Checking only the
  * dismiss capability (as an earlier fix proposed) would miss exactly the
  * view/access capabilities that are the point of the bug.
@@ -650,11 +710,32 @@ function edac_user_can_use_frontend_highlighter() {
  * @return bool
  */
 function edac_user_can_see_admin_menu(): bool {
-	if ( current_user_can( 'edit_posts' ) ) {
+	$can_edit = current_user_can( 'edit_posts' );
+	if ( $can_edit && edac_user_can_view_results() ) {
 		return true;
 	}
 
-	foreach ( edac_capability_bundle() as $capability ) {
+	// Settings delegated through this filter are not results, so keep them reachable.
+	if ( $can_edit && current_user_can( apply_filters( 'edac_filter_settings_capability', 'manage_options' ) ) ) {
+		return true;
+	}
+
+	// Viewing results has no menu page of its own.
+	$skip = [ EDAC_CAPABILITY_VIEW_RESULTS ];
+
+	// An editor with results hidden keeps the menu only for an add-on page.
+	// Dismiss and highlighter grants are about results, so they do not count.
+	if ( $can_edit ) {
+		array_push(
+			$skip,
+			EDAC_CAPABILITY_DISMISS_OWN_ISSUES,
+			EDAC_CAPABILITY_DISMISS_ISSUES,
+			EDAC_CAPABILITY_DISMISS_ISSUES_GLOBALLY,
+			EDAC_CAPABILITY_VIEW_FRONTEND_HIGHLIGHTER
+		);
+	}
+
+	foreach ( array_diff( edac_capability_bundle(), $skip ) as $capability ) {
 		if ( CapabilityChecker::user_can( $capability ) ) {
 			return true;
 		}
