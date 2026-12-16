@@ -58,6 +58,19 @@ class ViewResultsCapabilityTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The user making the upgrade request sees results right away.
+	 */
+	public function test_upgrade_grant_applies_to_the_current_user() {
+		wp_roles()->get_role( 'editor' )->remove_cap( self::CAP );
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+		$this->assertFalse( edac_user_can_view_results() );
+
+		edac_grant_view_results_once();
+
+		$this->assertTrue( edac_user_can_view_results() );
+	}
+
+	/**
 	 * A role an admin unchecks is not granted again.
 	 */
 	public function test_unchecked_role_stays_unchecked() {

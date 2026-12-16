@@ -409,6 +409,9 @@ function edac_grant_view_results_once(): void {
 	}
 	$seeded[] = EDAC_CAPABILITY_VIEW_RESULTS;
 	update_option( 'edac_capability_defaults_seeded', $seeded );
+
+	// The current user was built before the grant, so reload their role capabilities.
+	wp_get_current_user()->get_role_caps();
 }
 // After edac_ignore_capability(), whose option hooks apply the map to the roles.
 add_action( 'init', 'edac_grant_view_results_once', 21 );
