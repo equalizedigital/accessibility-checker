@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import { getCustomStrings } from '../helpers/getCustomStrings';
 
 const ambiguousPhrases = [
 	__( 'click', 'accessibility-checker' ),
@@ -59,7 +60,7 @@ const getInjectedPhrases = () => [
 
 // Strips behavioral phrases from either end of an already-normalized name.
 const stripBehavioralPhrases = ( text ) => {
-	const phrases = [ ...behavioralPhrases, ...getInjectedPhrases() ]
+	const phrases = [ ...behavioralPhrases, ...getInjectedPhrases(), ...getCustomStrings( 'behavioralPhrases' ) ]
 		.map( normalizePhrase )
 		.filter( Boolean );
 	let stripped = text;
@@ -79,17 +80,24 @@ const stripBehavioralPhrases = ( text ) => {
 	return stripped;
 };
 
+// A custom phrase without letters normalizes to an empty string, which would match symbol-only names.
+const getAmbiguousPhrases = () => [
+	...normalizedPhrases,
+	...getCustomStrings( 'ambiguousPhrases' ).map( normalizePhrase ).filter( Boolean ),
+];
+
 const checkAmbiguousPhrase = ( text ) => {
 	if ( ! text ) {
 		return false;
 	}
 	text = normalizePhrase( text );
-	if ( normalizedPhrases.includes( text ) ) {
+	const phrases = getAmbiguousPhrases();
+	if ( phrases.includes( text ) ) {
 		return true;
 	}
 	// A name like "read more, opens a new window" is still ambiguous: the
 	// added text describes behavior, not the link's destination.
-	return normalizedPhrases.includes( stripBehavioralPhrases( text ) );
+	return phrases.includes( stripBehavioralPhrases( text ) );
 };
 
 export default {

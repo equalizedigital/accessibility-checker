@@ -5,6 +5,8 @@
  * to ensure compliance with accessibility guidelines.
  */
 
+import { getCustomStrings } from '../helpers/getCustomStrings';
+
 const videoEmbedKeywords = [ 'youtube.com', 'youtu.be', 'vimeo.com' ];
 const mediaExtensions = /\.(3gp|asf|asx|avi|flv|m4a|m4p|mov|mp3|mp4|mpeg|mpeg2|mpg|mpv|ogg|oga|ogv|qtl|smi|smil|wav|wax|webm|wmv|wmp|wmx)(\?.*)?$/i;
 
@@ -42,7 +44,8 @@ export default {
 		const nearbyText = getSurroundingText( node, 350 ); // Increased radius
 
 		// Check for common transcript-related terms and patterns
-		const transcriptTerms = [ 'transcript', 'transcription', 'text version', 'written version' ];
+		const customTerms = getCustomStrings( 'transcriptTerms' );
+		const transcriptTerms = [ 'transcript', 'transcription', 'text version', 'written version', ...customTerms ];
 		const hasTranscriptMention = transcriptTerms.some( ( term ) =>
 			nearbyText.toLowerCase().includes( term )
 		);
@@ -50,7 +53,9 @@ export default {
 		// Also check if there's an ARIA reference to a transcript
 		const ariaDescribedBy = node.getAttribute( 'aria-describedby' );
 		const hasAriaReference = ariaDescribedBy &&
-			document.getElementById( ariaDescribedBy )?.textContent?.toLowerCase().includes( 'transcript' );
+			[ 'transcript', ...customTerms ].some( ( term ) =>
+				document.getElementById( ariaDescribedBy )?.textContent?.toLowerCase().includes( term )
+			);
 
 		if ( ! hasTranscriptMention && ! hasAriaReference ) {
 			return false; // Fail check → missing transcript
