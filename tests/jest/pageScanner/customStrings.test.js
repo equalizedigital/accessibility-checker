@@ -44,6 +44,12 @@ describe( 'custom scan strings', () => {
 		expect( targetBlank.evaluate( link ) ).toBe( false );
 	} );
 
+	test( 'newWindowPhrases matches text with irregular whitespace', () => {
+		const link = render( '<a href="/x" target="_blank">Docs (ny  \n fane)</a>' );
+		setStrings( { newWindowPhrases: [ 'ny fane' ] } );
+		expect( targetBlank.evaluate( link ) ).toBe( false );
+	} );
+
 	test.each( [
 		[ 'altStartsWith', 'billede af', 'Billede af en hund' ],
 		[ 'altEndsWith', 'foto', 'Hundens foto' ],
@@ -68,6 +74,20 @@ describe( 'custom scan strings', () => {
 		const audio = render( '<audio src="a.mp3" aria-describedby="far"></audio>' );
 		document.body.insertAdjacentHTML( 'beforeend', `<p>${ 'x '.repeat( 400 ) }</p><div></div><div></div><div></div><div></div><div></div><p id="far">udskrift</p>` );
 		setStrings( { transcriptTerms: [ 'udskrift' ] } );
+		expect( transcript.evaluate( audio ) ).toBe( true );
+	} );
+
+	test( 'transcriptTerms matches text with irregular whitespace', () => {
+		const audio = render( '<audio src="a.mp3"></audio>' );
+		document.body.insertAdjacentHTML( 'beforeend', '<p>Skriftlig  \n udgave</p>' );
+		setStrings( { transcriptTerms: [ 'skriftlig udgave' ] } );
+		expect( transcript.evaluate( audio ) ).toBe( true );
+	} );
+
+	test( 'transcriptTerms matches aria-describedby text with irregular whitespace', () => {
+		const audio = render( '<audio src="a.mp3" aria-describedby="far"></audio>' );
+		document.body.insertAdjacentHTML( 'beforeend', `<p>${ 'x '.repeat( 400 ) }</p><div></div><div></div><div></div><div></div><div></div><p id="far">skriftlig\n\tudgave</p>` );
+		setStrings( { transcriptTerms: [ 'skriftlig udgave' ] } );
 		expect( transcript.evaluate( audio ) ).toBe( true );
 	} );
 
