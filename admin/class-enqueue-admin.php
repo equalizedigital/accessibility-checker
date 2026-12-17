@@ -277,6 +277,7 @@ class Enqueue_Admin {
 				'wp-api-fetch',
 				'wp-html-entities',
 				'wp-a11y',
+				'wp-hooks',
 				'react-jsx-runtime',
 			],
 			EDAC_VERSION,

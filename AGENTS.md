@@ -62,6 +62,8 @@ Then: Jest tests in `tests/jest/rules/` — one file per rule, importing the rul
 
 Fixable issues are a separate system: `includes/classes/Fixes/` (`FixesManager`, `FixInterface`) plus front-end JS in `src/frontendFixes/`. A rule does not need a fix.
 
+Other plugins add panels to the issue details modal (`src/issueModal/`, opened from the sidebar) with the `edac.issueModal.panels` filter from `@wordpress/hooks`: each panel is `{ name, render( context ) }`, shown before the fix and dismiss panels with `data-section="ext-<name>"`, and `context` holds `issue`, `rule`, `postId`, `onClose` and `requestRescan` (rescans when the modal closes). `src/issueModal/extensions.js` keeps only well-formed panels, one per name, and an error boundary keeps a failing panel from taking the modal down. Changing the filter's name or the context is a breaking change for Pro, which adds its AI fix panel this way.
+
 ## Standards (enforced — do not deviate)
 
 - PHP: WPCS + WordPress-VIP-Go (`phpcs.xml`). Tabs. Full docblocks. New classes: PSR-4 CamelCase; register hooks in `init()`/`init_hooks()`, never in constructors (legacy violators exist — don't copy, don't refactor unprompted).
