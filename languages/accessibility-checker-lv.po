@@ -7,9 +7,9 @@ msgstr ""
 "Language-Team: Latvian\n"
 "Last-Translator: PTC (Private Translation Cloud)\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04 16:48+0000\n"
-"POT-Creation-Date: 2026-12-04 16:48+0000\n"
-"Project-Id-Version: Accessibility Checker 1.52.1\n"
+"PO-Revision-Date: 2026-12-17 21:42+0000\n"
+"POT-Creation-Date: 2026-12-17 21:42+0000\n"
+"Project-Id-Version: Accessibility Checker 1.53.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/accessibility-checker\n"
 "X-Domain: accessibility-checker\n"
 "X-Generator: PTC (Private Translation Cloud)\n"
@@ -291,7 +291,7 @@ msgid "Low"
 msgstr "Zemi"
 
 #: admin/AdminPage/AccessibilityReportsPage.php:554
-#: includes/classes/class-rest-api.php:1053
+#: includes/classes/class-rest-api.php:1079
 msgid "Unknown"
 msgstr "Nezināms"
 
@@ -814,7 +814,7 @@ msgid "No summary to return"
 msgstr "Nav kopsavilkuma, ko atgriezt"
 
 #: admin/class-ajax.php:241
-#: includes/classes/class-rest-api.php:961
+#: includes/classes/class-rest-api.php:987
 msgid "Invalid table name"
 msgstr "Nederīgs tabulas nosaukums"
 
@@ -1032,7 +1032,7 @@ msgid "The id value was not set"
 msgstr "ID vērtība netika iestatīta"
 
 #: admin/class-frontend-highlight.php:100
-#: includes/classes/class-rest-api.php:1099
+#: includes/classes/class-rest-api.php:1125
 msgid "Post not found"
 msgstr "Ieraksts nav atrasts"
 
@@ -1355,6 +1355,10 @@ msgstr "Emuārs"
 msgid "Documentation (opens in a new window)"
 msgstr "Dokumentācija (atveras jaunā logā)"
 
+#: admin/IssueMatcher.php:175
+msgid "The saved issues could not be updated, so the scan results were not saved."
+msgstr "Saglabātās problēmas nevarēja atjaunināt, tāpēc skenēšanas rezultāti netika saglabāti."
+
 #: admin/opt-in/class-email-opt-in.php:119
 msgid "Accessibility Events &amp; News in Your Inbox"
 msgstr "Pieejamības pasākumi un ziņas jūsu e-pastā"
@@ -1661,20 +1665,20 @@ msgstr "Administratora joslas izvēlne"
 msgid "Quick links to Accessibility Checker settings and fixes in the top admin bar. Choose \"Icon only\" if your admin bar is crowded. Hiding the menu also hides any shortcuts added to it in the future."
 msgstr "Ātrās saites uz Accessibility Checker iestatījumiem un labojumiem augšējā administratora joslā. Izvēlieties “Tikai ikona”, ja Jūsu administratora josla ir pārpildīta. Izvēlnes paslēpšana paslēps arī visus īsceļus, kas tai tiks pievienoti nākotnē."
 
-#: includes/classes/class-rest-api.php:1259
+#: includes/classes/class-rest-api.php:1285
 msgid "Sorry, you are not allowed to dismiss issues."
 msgstr "Atvainojiet, jums nav atļauts noraidīt problēmas."
 
-#: includes/classes/class-rest-api.php:1278
+#: includes/classes/class-rest-api.php:1304
 msgid "Sorry, you are not allowed to dismiss issues globally."
 msgstr "Atvainojiet, jums nav atļauts noraidīt problēmas globāli."
 
-#: includes/classes/class-rest-api.php:1322
-#: includes/classes/class-rest-api.php:1344
+#: includes/classes/class-rest-api.php:1348
+#: includes/classes/class-rest-api.php:1370
 msgid "Issue not found."
 msgstr "Problēma nav atrasta."
 
-#: includes/classes/class-rest-api.php:1401
+#: includes/classes/class-rest-api.php:1427
 msgid "Failed to update the issue."
 msgstr "Neizdevās atjaunināt problēmu."
 

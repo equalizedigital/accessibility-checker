@@ -3,6 +3,7 @@
  */
 export default {
 	id: 'link_pdf',
+	impact: 'serious',
 	selector: 'a[href$=".pdf"], a[href$=".PDF"], a[href*=".pdf?"], a[href*=".PDF?"], a[href*=".pdf#"], a[href*=".PDF#"]',
 	excludeHidden: false,
 	tags: [
