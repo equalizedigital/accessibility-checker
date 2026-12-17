@@ -22,18 +22,18 @@ use EDAC\Admin\Insert_Rule_Data;
 class IssueMatcher {
 
 	/**
-	 * Cached result of the signature patterns filter.
+	 * Builds what identifies the element behind a saved issue or a finding.
 	 *
-	 * @var array|null
+	 * @var IssueSignature
 	 */
-	private $signature_patterns;
+	private $signatures;
 
 	/**
-	 * Cached result of the region rules filter.
-	 *
-	 * @var array|null
+	 * Set up the signature builder.
 	 */
-	private $region_rules;
+	public function __construct() {
+		$this->signatures = new IssueSignature();
+	}
 
 	/**
 	 * Move saved issues to the selectors their elements have in this scan.
@@ -91,35 +91,31 @@ class IssueMatcher {
 
 		// A vanished element that still answers to a saved issue's own selector is that issue's element, so
 		// no other element with the same markup may take the saved issue away from it.
-		$held    = $this->keep_approximate( $rows, [], $claimed, $approximate, true );
+		$held    = $this->keep_approximate( $rows, [], $claimed, $approximate );
 		$matches = $this->match( array_diff_key( $rows, $held ), $findings );
 
 		// An issue nobody has dismissed has no decision to protect, so it stays with its selector
 		// even when the markup there has changed.
 		$used = array_flip( $matches );
 
-		foreach ( [ false, true ] as $allow_aliases ) {
-			$by_selector = [];
+		$by_selector = [];
 
-			foreach ( $findings as $finding_index => $finding ) {
-				if ( ! isset( $used[ $finding_index ] ) ) {
-					foreach ( $this->saved_forms( $finding['selector'], $allow_aliases ) as $selector ) {
-						$by_selector[ $finding['rule'] . "\n" . $selector ][] = $finding_index;
-					}
-				}
+		foreach ( $findings as $finding_index => $finding ) {
+			if ( ! isset( $used[ $finding_index ] ) ) {
+				$by_selector[ $finding['rule'] . "\n" . $finding['selector'] ][] = $finding_index;
+			}
+		}
+
+		foreach ( $rows as $row_index => $row ) {
+			if ( isset( $matches[ $row_index ] ) || '1' === (string) $row['ignre'] ) {
+				continue;
 			}
 
-			foreach ( $rows as $row_index => $row ) {
-				if ( isset( $matches[ $row_index ] ) || '1' === (string) $row['ignre'] ) {
-					continue;
-				}
-
-				foreach ( $by_selector[ $row['rule'] . "\n" . $row['selector'] ] ?? [] as $finding_index ) {
-					if ( ! isset( $used[ $finding_index ] ) ) {
-						$matches[ $row_index ]  = $finding_index;
-						$used[ $finding_index ] = true;
-						break;
-					}
+			foreach ( $by_selector[ $row['rule'] . "\n" . $row['selector'] ] ?? [] as $finding_index ) {
+				if ( ! isset( $used[ $finding_index ] ) ) {
+					$matches[ $row_index ]  = $finding_index;
+					$used[ $finding_index ] = true;
+					break;
 				}
 			}
 		}
@@ -191,11 +187,10 @@ class IssueMatcher {
 	 * @param array $matches     Finding index keyed by row index, for the findings with markup.
 	 * @param array $claimed     Rule and selector pairs that findings with markup hold.
 	 * @param array $approximate Approximate findings, keyed as the caller knows them.
-	 * @param bool  $exact_only  Only compare the selector as reported, not the forms earlier versions saved.
 	 *
 	 * @return array Approximate finding key keyed by row index.
 	 */
-	private function keep_approximate( array $rows, array $matches, array $claimed, array $approximate, bool $exact_only = false ): array {
+	private function keep_approximate( array $rows, array $matches, array $claimed, array $approximate ): array {
 		$kept = [];
 
 		foreach ( $approximate as $key => $finding ) {
@@ -205,20 +200,15 @@ class IssueMatcher {
 				continue;
 			}
 
-			foreach ( $exact_only ? [ false ] : [ false, true ] as $allow_aliases ) {
-				$forms = $this->saved_forms( $selector, $allow_aliases );
+			foreach ( $rows as $row_index => $row ) {
+				// A row whose own selector a described element now holds is not available to a vanished one.
+				if ( isset( $matches[ $row_index ] ) || isset( $kept[ $row_index ] ) || isset( $claimed[ $row['rule'] . "\n" . $row['selector'] ] ) ) {
+					continue;
+				}
 
-				foreach ( $rows as $row_index => $row ) {
-					// A row whose own selector a described element now holds is not available, even when the
-					// vanished element reaches it through the older, altered form.
-					if ( isset( $matches[ $row_index ] ) || isset( $kept[ $row_index ] ) || isset( $claimed[ $row['rule'] . "\n" . $row['selector'] ] ) ) {
-						continue;
-					}
-
-					if ( $row['rule'] === $finding['rule'] && in_array( $row['selector'], $forms, true ) ) {
-						$kept[ $row_index ] = $key;
-						continue 3;
-					}
+				if ( $row['rule'] === $finding['rule'] && $row['selector'] === $selector ) {
+					$kept[ $row_index ] = $key;
+					continue 2;
 				}
 			}
 		}
@@ -249,7 +239,7 @@ class IssueMatcher {
 				'selector'  => $selector,
 				'ancestry'  => Insert_Rule_Data::sanitize_selector( $finding['ancestry'] ?? '' ),
 				'xpath'     => Insert_Rule_Data::sanitize_selector( $finding['xpath'] ?? '' ),
-				'signature' => $this->signature( $finding['rule'], esc_attr( $finding['object'] ) ),
+				'signature' => $this->signatures->of( $finding['rule'], esc_attr( $finding['object'] ) ),
 			];
 		}
 
@@ -271,12 +261,11 @@ class IssueMatcher {
 	private function match( array $rows, array $findings ): array {
 		$groups = [];
 		foreach ( $rows as $row_index => $row ) {
-			$groups[ $row_index ] = $row['rule'] . "\n" . $this->signature( $row['rule'], (string) $row['object'] );
+			$groups[ $row_index ] = $row['rule'] . "\n" . $this->signatures->of( $row['rule'], (string) $row['object'] );
 		}
 
 		$passes = [
 			[ 'selector', 'ancestry' ], // Same selector and same place in the document.
-			[ 'selector', 'xpath' ],
 			[ 'selector' ],             // Same selector.
 			[ 'ancestry', 'xpath' ],    // Same place in the document, under a new selector.
 		];
@@ -296,14 +285,7 @@ class IssueMatcher {
 		$matches = $this->match_identical( $rows, $findings, $group_rows, $group_findings );
 		$used    = array_fill_keys( $matches, true );
 
-		// Each pass first compares values as reported, then the forms earlier versions saved.
-		$attempts = [];
 		foreach ( $passes as $fields ) {
-			$attempts[] = [ $fields, false ];
-			$attempts[] = [ $fields, true ];
-		}
-
-		foreach ( $attempts as list( $fields, $allow_aliases ) ) {
 			$index = [];
 
 			foreach ( $findings as $finding_index => $finding ) {
@@ -311,20 +293,16 @@ class IssueMatcher {
 					continue;
 				}
 
-				$keys = [ $finding['rule'] . "\n" . $finding['signature'] ];
+				$key = $finding['rule'] . "\n" . $finding['signature'];
 				foreach ( $fields as $field ) {
-					$longer = [];
-					foreach ( $keys as $key ) {
-						foreach ( $this->saved_forms( $finding[ $field ], $allow_aliases ) as $value ) {
-							$longer[] = $key . "\n" . $value;
-						}
+					// An empty value says nothing about the element, so it is never a reason to pair.
+					if ( '' === $finding[ $field ] ) {
+						continue 2;
 					}
-					$keys = $longer;
+					$key .= "\n" . $finding[ $field ];
 				}
 
-				foreach ( $keys as $key ) {
-					$index[ $key ][] = $finding_index;
-				}
+				$index[ $key ][] = $finding_index;
 			}
 
 			// How far into each list has been handed out, so no entry is looked at twice.
@@ -345,11 +323,6 @@ class IssueMatcher {
 
 				while ( isset( $list[ $position ], $used[ $list[ $position ] ] ) ) {
 					++$position;
-				}
-
-				// An altered form can stand for several values, so it has to point at just one.
-				if ( $allow_aliases && count( array_diff( $list, array_keys( $used ) ) ) > 1 ) {
-					continue;
 				}
 
 				if ( isset( $list[ $position ] ) ) {
@@ -509,140 +482,5 @@ class IssueMatcher {
 	 */
 	private function without_positions( string $selector ): string {
 		return (string) preg_replace( '/:nth-(?:child|of-type)\(\d+\)/', '', $selector );
-	}
-
-	/**
-	 * The values a saved row may hold for a selector, ancestry or XPath found in this scan.
-	 *
-	 * Rows saved by earlier versions hold the sanitize_text_field() form of the value.
-	 *
-	 * @param string $found         The value in the finding.
-	 * @param bool   $allow_aliases Whether to include the altered form.
-	 *
-	 * @return array Empty when there is nothing to compare.
-	 */
-	private function saved_forms( string $found, bool $allow_aliases ): array {
-		if ( '' === $found ) {
-			return [];
-		}
-
-		return $allow_aliases ? array_unique( array_filter( [ $found, sanitize_text_field( $found ) ] ) ) : [ $found ];
-	}
-
-	/**
-	 * What identifies the element behind an issue.
-	 *
-	 * Usually that is its whole markup. Some rules flag a region whose contents change by
-	 * themselves, so only what names the region is compared for those.
-	 *
-	 * Values that WordPress and other tools generate afresh are removed, so that they do not
-	 * make an unchanged element look like a new one.
-	 *
-	 * @param string $rule          Rule slug.
-	 * @param string $stored_object The element HTML, escaped as it is saved.
-	 *
-	 * @return string
-	 */
-	private function signature( string $rule, string $stored_object ): string {
-		$html = html_entity_decode( $stored_object, ENT_QUOTES | ENT_HTML5 );
-
-		if ( null === $this->signature_patterns ) {
-			$patterns = [
-				// Block layout and element style classes, which end in a hash or counter.
-				'/\b(wp-container-[a-z0-9-]*?is-layout|wp-container|wp-elements)-[0-9a-f]+\b/' => '$1',
-				// Nonces in hidden fields, data attributes and query strings.
-				'/(name=["\'][^"\']*nonce[^"\']*["\'][^>]*?value=["\'])[0-9a-f]{10}(?=["\'])/i' => '$1',
-				'/(nonce[a-z_-]*=["\']?)[0-9a-f]{10}\b/i' => '$1',
-				// JSON nonces in inline scripts.
-				'/("[a-z_]*nonce"\s*:\s*")[0-9a-f]{10}(?=")/i' => '$1',
-				// Asset version query arguments. Not in links, where they can name another document.
-				'/(?:\ssrc(?:set)?=["\']|\G(?!^))[^"\'<>]*?[?&]ver=\K[^"\'&\s>]+/' => '',
-				// Loading hints, which WordPress adds or removes as content above an image changes.
-				'/\s(?:loading|fetchpriority|decoding)=(["\'])[a-z]*\1/' => '',
-				'/(\ssizes=["\'])auto,\s*/'               => '$1',
-				// The highlighter's own selection styling, which earlier versions could save with an element.
-				'/\s*(?<![\w-])edac-(?:highlight-element-selected(?:-min-width|-min-height)?|landmark-highlight)(?![\w-])/' => '',
-				'/(\sclass=["\'])\s+/'                    => '$1',
-				'/\sclass=(["\'])\1/'                     => '',
-				// Lazy loading state, which depends on how far the page had loaded when scanned.
-				'/\s+data-ll-status=(["\'])[a-z]*\1/'     => '',
-				'/(\sclass=(["\'])(?:(?!\2)[^<>])*?(?<![\w-]))lazyload(?:ed|ing)(?![\w-])/' => '$1lazyload',
-				'/\s+/'                                   => ' ',
-			];
-
-			/**
-			 * Filters the patterns removed from element HTML before two scans of it are compared.
-			 *
-			 * @since x.x.x
-			 *
-			 * @param array $patterns Replacements keyed by regular expression.
-			 */
-			$this->signature_patterns = (array) apply_filters( 'edac_issue_signature_patterns', $patterns );
-		}
-
-		foreach ( $this->signature_patterns as $pattern => $replacement ) {
-			$html = preg_replace( $pattern, $replacement, $html ) ?? $html;
-		}
-
-		if ( null === $this->region_rules ) {
-			/**
-			 * Filters the rules that flag a region whose contents are expected to change.
-			 *
-			 * @since x.x.x
-			 *
-			 * @param array $rules Rule slugs.
-			 */
-			$this->region_rules = (array) apply_filters( 'edac_issue_region_rules', [ 'missing_headings', 'slider_present', 'video_present', 'missing_table_header', 'aria_broken_reference' ] );
-		}
-
-		if ( in_array( $rule, $this->region_rules, true ) ) {
-			return $this->region_signature( $rule, $html );
-		}
-
-		return trim( $html );
-	}
-
-	/**
-	 * What names a region: its tag and identifying attributes, not what is inside it.
-	 *
-	 * @param string $rule Rule slug.
-	 * @param string $html The region's HTML.
-	 *
-	 * @return string
-	 */
-	private function region_signature( string $rule, string $html ): string {
-		$tags = new \WP_HTML_Tag_Processor( $html );
-
-		if ( ! $tags->next_tag() ) {
-			return trim( $html );
-		}
-
-		$parts = [ $tags->get_tag() ];
-
-		// There is only one body, and its classes depend on who is looking at it.
-		if ( 'BODY' === $parts[0] ) {
-			return $parts[0];
-		}
-
-		foreach ( [ 'id', 'class', 'src', 'href', 'data', 'role', 'name', 'title', 'aria-label', 'aria-labelledby', 'aria-describedby', 'aria-owns' ] as $name ) {
-			$value = (string) $tags->get_attribute( $name );
-
-			if ( 'class' === $name ) {
-				// Leave out classes that sliders and similar scripts toggle as they run.
-				$classes = preg_split( '/\s+/', $value, -1, PREG_SPLIT_NO_EMPTY );
-				$value   = implode( ' ', preg_grep( '/(^|-)(initialized|active|current|loaded|animated?)$/', $classes, PREG_GREP_INVERT ) );
-			}
-
-			$parts[] = $value;
-		}
-
-		// Which video it is can be given by elements inside the player.
-		if ( 'video_present' === $rule ) {
-			while ( $tags->next_tag() ) {
-				$parts[] = (string) $tags->get_attribute( 'src' ) . (string) $tags->get_attribute( 'data' );
-			}
-		}
-
-		return implode( '|', $parts );
 	}
 }
