@@ -561,13 +561,24 @@ class Ajax {
 
 						$html .= '<h5 class="screen-reader-text">' . esc_html( $column_labels['actions'] ) . '</h5>';
 
-						if ( ! isset( $rule['viewable'] ) || $rule['viewable'] ) {
+						$viewable       = ! isset( $rule['viewable'] ) || $rule['viewable'];
+						$post_view_link = $viewable
+							? apply_filters( 'edac_get_origin_url_for_virtual_page', get_the_permalink( $postid ), $postid )
+							: '';
 
-							$post_view_link = apply_filters(
-								'edac_get_origin_url_for_virtual_page',
-								get_the_permalink( $postid ),
-								$postid
-							);
+						// Opens the issue details modal, as the block editor sidebar does. Shown by the
+						// metabox script once the modal is there.
+						$html .= sprintf(
+							'<button type="button" class="edac-details-rule-records-record-actions-details" data-issue-id="%1$d" data-rule="%2$s" data-view-link="%3$s" aria-label="%4$s" hidden><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span class="edac-details-rule-records-record-actions-details-label">%5$s</span></button>',
+							$id,
+							esc_attr( $rule['slug'] ),
+							esc_url( (string) $post_view_link ),
+							/* translators: %d: issue ID number. */
+							esc_attr( sprintf( __( 'Details for issue %d', 'accessibility-checker' ), $id ) ),
+							esc_html__( 'Details', 'accessibility-checker' )
+						);
+
+						if ( $viewable ) {
 
 							$url = add_query_arg(
 								[

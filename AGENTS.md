@@ -62,6 +62,8 @@ Then: Jest tests in `tests/jest/rules/` — one file per rule, importing the rul
 
 Fixable issues are a separate system: `includes/classes/Fixes/` (`FixesManager`, `FixInterface`) plus front-end JS in `src/frontendFixes/`. A rule does not need a fix.
 
+The issue details modal (`src/issueModal/`, `window.edacIssueModal.open()`) opens from the block editor sidebar and from the metabox's Details buttons (`src/admin/details/open-issue-details.js`, which loads the issue and its rule from `/sidebar-data/{post}`). It must work without the block editor: it reads the `core/editor` store only when that store exists, takes `viewLink` (and `postId`) when opened, and gets its settings as `edac_sidebar_app` from `Enqueue_Admin::get_issue_modal_settings()` — through the sidebar in the block editor, and localized on the modal's own script in the Classic editor.
+
 ## Standards (enforced — do not deviate)
 
 - PHP: WPCS + WordPress-VIP-Go (`phpcs.xml`). Tabs. Full docblocks. New classes: PSR-4 CamelCase; register hooks in `init()`/`init_hooks()`, never in constructors (legacy violators exist — don't copy, don't refactor unprompted).

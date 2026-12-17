@@ -240,6 +240,29 @@ class AjaxDetailsTest extends WP_Ajax_UnitTestCase {
 	}
 
 	/**
+	 * Verify each issue has a Details button for the issue details modal, hidden until the
+	 * metabox script finds the modal, with what the modal needs to open on it.
+	 *
+	 * @return void
+	 */
+	public function test_details_records_have_a_details_button_for_the_issue_modal(): void {
+		$xpath   = $this->get_details_xpath();
+		$buttons = $xpath->query( $this->cell_query( 'edac-details-rule-records-record-actions' ) . '/button[@class="edac-details-rule-records-record-actions-details"]' );
+
+		$this->assertSame( 2, $buttons->length );
+		foreach ( $buttons as $button ) {
+			$issue_id = $button->getAttribute( 'data-issue-id' );
+			$this->assertMatchesRegularExpression( '/^[1-9][0-9]*$/', $issue_id );
+			$this->assertSame( 'empty_link', $button->getAttribute( 'data-rule' ) );
+			$this->assertSame( get_permalink( self::$post_id ), $button->getAttribute( 'data-view-link' ) );
+			$this->assertSame( 'Details for issue ' . $issue_id, $button->getAttribute( 'aria-label' ) );
+			$this->assertSame( 'button', $button->getAttribute( 'type' ) );
+			$this->assertTrue( $button->hasAttribute( 'hidden' ) );
+			$this->assertStringContainsString( 'Details', $xpath->evaluate( 'string(.)', $button ) );
+		}
+	}
+
+	/**
 	 * Build an XPath query that matches record cells with the given class.
 	 *
 	 * @param string $cell_class Cell class name.
