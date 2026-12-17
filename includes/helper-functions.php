@@ -852,6 +852,55 @@ function edac_remove_corrected_posts( $post_ID, $type, $pre = 1, $ruleset = 'php
 }
 
 /**
+ * Get the extra strings the scanner rules match, on top of their built-in lists.
+ *
+ * @return array<string, string[]> Strings keyed by rule list name.
+ */
+function edac_get_scan_custom_strings(): array {
+	$defaults = [
+		'ambiguousPhrases'  => [],
+		'behavioralPhrases' => [],
+		'newWindowPhrases'  => [],
+		'altStartsWith'     => [],
+		'altEndsWith'       => [],
+		'altExact'          => [],
+		'altContains'       => [],
+		'transcriptTerms'   => [],
+	];
+
+	/**
+	 * Add strings to the lists the scanner rules match. Built-in strings cannot be removed.
+	 *
+	 * Matching is case-insensitive.
+	 *
+	 * @since x.x.x
+	 *
+	 * @param array $strings {
+	 *     @type string[] $ambiguousPhrases  Link text that does not describe the destination.
+	 *     @type string[] $behavioralPhrases Text ignored at the start or end of link text, such as "opens in a new tab".
+	 *     @type string[] $newWindowPhrases  Text that warns a link opens a new window or tab.
+	 *     @type string[] $altStartsWith     Invalid beginnings of image alt text.
+	 *     @type string[] $altEndsWith       Invalid endings of image alt text.
+	 *     @type string[] $altExact          Alt text that is invalid on its own.
+	 *     @type string[] $altContains       Invalid substrings of image alt text.
+	 *     @type string[] $transcriptTerms   Text that shows a transcript is available.
+	 * }
+	 */
+	$filtered = apply_filters( 'edac_scan_custom_strings', $defaults );
+
+	if ( ! is_array( $filtered ) ) {
+		return $defaults;
+	}
+
+	foreach ( $defaults as $key => $unused ) {
+		$values           = is_array( $filtered[ $key ] ?? null ) ? array_filter( $filtered[ $key ], 'is_string' ) : [];
+		$defaults[ $key ] = array_values( array_filter( array_map( 'trim', $values ), 'strlen' ) );
+	}
+
+	return $defaults;
+}
+
+/**
  * Get the canonical landmark detection rules the scanner uses to populate the
  * `landmark` database column.
  *
