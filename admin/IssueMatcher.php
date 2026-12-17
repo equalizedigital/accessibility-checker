@@ -17,7 +17,7 @@ use EDAC\Admin\Insert_Rule_Data;
  * finding and moves the row to the finding's selector, so that the selector lookup in
  * Insert_Rule_Data then updates the right row.
  *
- * @since x.x.x
+ * @since 1.54.0
  */
 class IssueMatcher {
 
@@ -38,7 +38,7 @@ class IssueMatcher {
 	/**
 	 * Move saved issues to the selectors their elements have in this scan.
 	 *
-	 * @since x.x.x
+	 * @since 1.54.0
 	 *
 	 * A finding marked `approximate` has no markup, or only axe's shortened copy of it, because the
 	 * element had gone. It cannot be compared, so a saved issue at its selector is kept unchanged.

@@ -201,7 +201,7 @@ class Insert_Rule_Data {
 	 * percent-encoded characters, collapses whitespace and encodes "<". The value is only ever
 	 * written through prepared statements and must be escaped by whatever outputs it.
 	 *
-	 * @since x.x.x
+	 * @since 1.54.0
 	 *
 	 * @param mixed $selector The value reported by the scanner.
 	 *

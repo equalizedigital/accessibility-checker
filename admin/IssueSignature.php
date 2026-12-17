@@ -13,7 +13,7 @@ namespace EqualizeDigital\AccessibilityChecker\Admin;
  * Which markup changes count as "the same element" decides whether a dismissal survives a rescan,
  * so it lives here on its own, with the filters that adjust it.
  *
- * @since x.x.x
+ * @since 1.54.0
  */
 class IssueSignature {
 
@@ -75,7 +75,7 @@ class IssueSignature {
 			/**
 			 * Filters the patterns removed from element HTML before two scans of it are compared.
 			 *
-			 * @since x.x.x
+			 * @since 1.54.0
 			 *
 			 * @param array $patterns Replacements keyed by regular expression.
 			 */
@@ -90,7 +90,7 @@ class IssueSignature {
 			/**
 			 * Filters the rules that flag a region whose contents are expected to change.
 			 *
-			 * @since x.x.x
+			 * @since 1.54.0
 			 *
 			 * @param array $rules Rule slugs.
 			 */
