@@ -2,26 +2,27 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: Romanian\n"
+"Last-Translator: PTC (Private Translation Cloud)\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-04 16:48+0000\n"
+"POT-Creation-Date: 2026-12-04 16:48+0000\n"
 "Project-Id-Version: Accessibility Checker 1.52.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/accessibility-checker\n"
-"Last-Translator: PTC (Private Translation Cloud)\n"
-"Language-Team: Romanian\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-23 19:37+0000\n"
-"PO-Revision-Date: 2026-11-23 19:37+0000\n"
-"X-Generator: PTC (Private Translation Cloud)\n"
 "X-Domain: accessibility-checker\n"
+"X-Generator: PTC (Private Translation Cloud)\n"
 "Language: ro_RO\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2);\n"
 
 #. Plugin Name of the plugin
-#: accessibility-checker.php
+#: accessibility-checker.php:10
 #: admin/class-meta-boxes.php:47
 #: includes/classes/Blocks/SimplifiedSummaryBlock.php:81
 #: includes/classes/class-accessibility-statement.php:55
-#: includes/classes/class-admin-toolbar.php:57
+#: includes/classes/class-admin-toolbar.php:196
+#: includes/classes/class-admin-toolbar.php:401
 #: includes/options-page.php:102
 #: includes/options-page.php:111
 #: includes/options-page.php:120
@@ -34,27 +35,28 @@ msgid "Accessibility Checker"
 msgstr "Verificator de Accesibilitate"
 
 #. Plugin URI of the plugin
-#: accessibility-checker.php
+#: accessibility-checker.php:11
 msgid "https://equalizedigital.com/accessibility-checker"
 msgstr "https://equalizedigital.com/accessibility-checker"
 
 #. Description of the plugin
-#: accessibility-checker.php
+#: accessibility-checker.php:12
 msgid "Audit and check your website for accessibility before you hit publish. In-post accessibility scanner and guidance."
 msgstr "Auditați și verificați accesibilitatea site-ului dvs. Web înainte de publicare. Scanner și ghid de accesibilitate pentru postări."
 
 #. Author of the plugin
-#: accessibility-checker.php
+#: accessibility-checker.php:17
 msgid "Equalize Digital"
 msgstr "Equalize Digital"
 
 #. Author URI of the plugin
-#: accessibility-checker.php
+#: accessibility-checker.php:18
 msgid "https://equalizedigital.com"
 msgstr "https://equalizedigital.com"
 
 #: admin/AdminPage/AccessibilityReportsPage.php:57
 #: admin/AdminPage/AccessibilityReportsPage.php:142
+#: includes/classes/class-admin-toolbar.php:347
 msgid "Accessibility Reports"
 msgstr "Rapoarte de accesibilitate"
 
@@ -412,7 +414,7 @@ msgstr "A apărut o problemă la validarea cheii de licență %s. Vă rugăm să
 #: admin/AdminPage/FixesPage.php:75
 #: admin/site-health/class-free.php:105
 #: admin/site-health/class-pro.php:82
-#: includes/classes/class-admin-toolbar.php:106
+#: includes/classes/class-admin-toolbar.php:327
 msgid "Fixes"
 msgstr "Remedieri"
 
@@ -449,6 +451,7 @@ msgid "Read documentation for %s. Opens in a new window."
 msgstr "Citiți documentația pentru %s. Se deschide într-o fereastră nouă."
 
 #: admin/AdminPage/PermissionsPage.php:95
+#: includes/classes/class-admin-toolbar.php:336
 msgid "Permissions"
 msgstr "Permisiuni"
 
@@ -999,7 +1002,7 @@ msgstr "Locația rezumatului simplificat este setată la „manual”, ceea ce n
 
 #: admin/class-ajax.php:803
 #: includes/classes/Blocks/SimplifiedSummaryBlock.php:125
-#: includes/classes/class-simplified-summary.php:132
+#: includes/classes/class-simplified-summary.php:162
 #: includes/options-page.php:1545
 #: includes/options-page.php:1569
 #: build/sidebar.bundle.js:10
@@ -1112,7 +1115,7 @@ msgid "Dismiss issue as:"
 msgstr "Ignorați problema ca:"
 
 #: admin/class-plugin-action-links.php:52
-#: includes/classes/class-admin-toolbar.php:98
+#: includes/classes/class-admin-toolbar.php:305
 #: includes/options-page.php:703
 msgid "Settings"
 msgstr "Setări"
@@ -1622,15 +1625,41 @@ msgstr "Citește %s"
 msgid "Accessibility Policy"
 msgstr "Politica de accesibilitate"
 
-#: includes/classes/class-admin-toolbar.php:119
+#: includes/classes/class-admin-toolbar.php:320
+#: partials/settings-page.php:24
+msgid "General"
+msgstr "General"
+
+#: includes/classes/class-admin-toolbar.php:361
 #: partials/pro-callout.php:51
 #: partials/welcome-page.php:219
 msgid "Get Accessibility Checker Pro"
 msgstr "Obține Accessibility Checker Pro"
 
-#: includes/classes/class-admin-toolbar.php:124
+#: includes/classes/class-admin-toolbar.php:366
 msgid "Get Accessibility Checker Pro (opens in new window)"
 msgstr "Obțineți Accessibility Checker Pro (se deschide într-o fereastră nouă)"
+
+#: includes/classes/class-admin-toolbar.php:396
+msgid "Icon and text"
+msgstr "Pictogramă și text"
+
+#: includes/classes/class-admin-toolbar.php:397
+msgid "Icon only"
+msgstr "Doar pictogramă"
+
+#: includes/classes/class-admin-toolbar.php:398
+msgid "Hidden"
+msgstr "Ascuns"
+
+#: includes/classes/class-admin-toolbar.php:404
+#: includes/classes/class-admin-toolbar.php:407
+msgid "Admin bar menu"
+msgstr "Meniu bară de administrare"
+
+#: includes/classes/class-admin-toolbar.php:421
+msgid "Quick links to Accessibility Checker settings and fixes in the top admin bar. Choose \"Icon only\" if your admin bar is crowded. Hiding the menu also hides any shortcuts added to it in the future."
+msgstr "Linkuri rapide către setările și remedierile Accessibility Checker în bara de administrare de sus. Alegeți „Doar pictogramă” dacă bara de administrare este aglomerată. Ascunderea meniului ascunde, de asemenea, orice comenzi rapide adăugate în acesta pe viitor."
 
 #: includes/classes/class-rest-api.php:1259
 msgid "Sorry, you are not allowed to dismiss issues."
@@ -3540,75 +3569,75 @@ msgid "Attend Free"
 msgstr "Participă gratuit"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:926
+#: includes/helper-functions.php:929
 msgid "Main"
 msgstr "Principal"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:928
+#: includes/helper-functions.php:931
 msgid "Header"
 msgstr "Antet"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:930
+#: includes/helper-functions.php:933
 msgid "Footer"
 msgstr "Subsol"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:932
+#: includes/helper-functions.php:935
 msgid "Nav"
 msgstr "Navigație"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:934
+#: includes/helper-functions.php:937
 msgid "Aside"
 msgstr "Lateral"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:936
+#: includes/helper-functions.php:939
 msgid "Navigation"
 msgstr "Navigație"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:938
+#: includes/helper-functions.php:941
 msgid "Banner"
 msgstr "Banner"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:940
+#: includes/helper-functions.php:943
 msgid "Contentinfo"
 msgstr "Informații conținut"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:942
+#: includes/helper-functions.php:945
 msgid "Complementary"
 msgstr "Complementar"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:944
+#: includes/helper-functions.php:947
 msgid "Section"
 msgstr "Secțiune"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:946
+#: includes/helper-functions.php:949
 msgid "Article"
 msgstr "Articol"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:948
+#: includes/helper-functions.php:951
 msgid "Form"
 msgstr "Formular"
 
 #. translators: Landmark type label for the Issues Explorer filter.
-#: includes/helper-functions.php:950
+#: includes/helper-functions.php:953
 msgid "Region"
 msgstr "Regiune"
 
 #. translators: %s is the landmark type (e.g., "Header", "Navigation", "Main").
-#: includes/helper-functions.php:999
+#: includes/helper-functions.php:1002
 #: build/issueModal.bundle.js:2
 #: build/sharedComponents.bundle.js:2
-#, php-format, js-format
+#, js-format, php-format
 msgid "View %s landmark on website, opens a new window"
 msgstr "Vizualizați %s reper pe site-ul web, se deschide o fereastră nouă"
 
@@ -5213,10 +5242,6 @@ msgstr "...și multe altele"
 #: partials/welcome-page.php:227
 msgid "Or activate your license key here."
 msgstr "Sau activați cheia dvs. de licență aici."
-
-#: partials/settings-page.php:24
-msgid "General"
-msgstr "General"
 
 #: partials/settings-page.php:119
 msgid "Accessibility Checker settings saved."

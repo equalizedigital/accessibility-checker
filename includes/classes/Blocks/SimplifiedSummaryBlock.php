@@ -167,14 +167,6 @@ class SimplifiedSummaryBlock {
 			return '';
 		}
 
-		if ( post_password_required( $post_id ) ) {
-			return '';
-		}
-
-		if ( get_queried_object_id() !== $post_id && ! is_post_publicly_viewable( $post_id ) ) {
-			return '';
-		}
-
 		$markup = ( new Simplified_Summary() )->simplified_summary_markup( $post_id );
 
 		if ( ! $markup ) {

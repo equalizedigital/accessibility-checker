@@ -21,6 +21,7 @@ Audit and check your website for accessibility before you hit publish. In-post a
 * [Documentation](https://equalizedigital.com/accessibility-checker/documentation/)
 * [Compare Free to Pro](https://equalizedigital.com/accessibility-checker/features/#comparison)
 * [Get Pro](https://equalizedigital.com/accessibility-checker/pricing/)
+* [Plugin Accessibility Statement](ACCESSIBILITY.md)
 * [WP Accessibility Meetup](https://equalizedigital.com/wordpress-accessibility-meetup/)
 * [WP Accessibility Facebook Group](https://www.facebook.com/groups/wordpress.accessibility)
 

@@ -6,6 +6,7 @@
 
 export default {
 	id: 'long_description_invalid',
+	impact: 'serious',
 	selector: 'img[longdesc]',
 	tags: [
 		'wcag2a',
@@ -15,7 +16,6 @@ export default {
 	metadata: {
 		description: 'Checks that longdesc attributes are valid and do not point to images.',
 		help: 'longdesc should link to a non-image resource with a detailed description',
-		impact: 'moderate',
 	},
 	all: [],
 	any: [ 'longdesc_valid' ],

@@ -1,5 +1,6 @@
 export default {
 	id: 'empty_link',
+	impact: 'critical',
 	selector: 'a[href]',
 	tags: [ 'wcag2a', 'wcag244', 'wcag412' ],
 	metadata: {
