@@ -288,6 +288,32 @@ describe( 'Empty Button Validation', () => {
 			html: '<button style="visibility: hidden;">Click Me</button>',
 			shouldPass: true,
 		},
+		// Core image lightbox controls, labelled by JS only once the lightbox opens.
+		{
+			name: 'should pass for closed core lightbox close button',
+			html: '<div class="wp-lightbox-overlay" data-wp-interactive="core/image" style="visibility: hidden;"><button type="button" class="wp-lightbox-close-button" data-wp-bind--aria-label="state.closeButtonAriaLabel"><span data-wp-bind--hidden="!state.hasNavigationIcon" hidden><svg aria-hidden="true" focusable="false"><path d="M0 0"></path></svg></span><span data-wp-bind--hidden="!state.hasNavigationText" hidden>Close</span></button></div>',
+			shouldPass: true,
+		},
+		{
+			name: 'should pass for closed core lightbox navigation button',
+			html: '<div class="wp-lightbox-overlay" data-wp-interactive="core/image" style="visibility: hidden;"><button type="button" class="wp-lightbox-navigation-button" data-wp-bind--hidden="!state.hasNavigation" data-wp-bind--aria-label="state.nextButtonAriaLabel" hidden><span hidden>Next</span><span hidden><svg aria-hidden="true" focusable="false"><path d="M0 0"></path></svg></span></button></div>',
+			shouldPass: true,
+		},
+		{
+			name: 'should fail for empty button without a label binding inside the lightbox',
+			html: '<div class="wp-lightbox-overlay" data-wp-interactive="core/image"><button type="button"></button></div>',
+			shouldPass: false,
+		},
+		{
+			name: 'should fail for unlabelled button in an open core lightbox',
+			html: '<div class="wp-lightbox-overlay active" data-wp-interactive="core/image"><button type="button" data-wp-bind--aria-label="state.closeButtonAriaLabel"></button></div>',
+			shouldPass: false,
+		},
+		{
+			name: 'should fail for empty button with a label binding outside the lightbox',
+			html: '<button type="button" data-wp-bind--aria-label="state.label"></button>',
+			shouldPass: false,
+		},
 	];
 
 	testCases.forEach( ( testCase ) => {
