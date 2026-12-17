@@ -7,9 +7,9 @@ msgstr ""
 "Language-Team: Estonian\n"
 "Last-Translator: PTC (Private Translation Cloud)\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04 16:48+0000\n"
-"POT-Creation-Date: 2026-12-04 16:48+0000\n"
-"Project-Id-Version: Accessibility Checker 1.52.1\n"
+"PO-Revision-Date: 2026-12-17 21:42+0000\n"
+"POT-Creation-Date: 2026-12-17 21:42+0000\n"
+"Project-Id-Version: Accessibility Checker 1.53.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/accessibility-checker\n"
 "X-Domain: accessibility-checker\n"
 "X-Generator: PTC (Private Translation Cloud)\n"
@@ -291,7 +291,7 @@ msgid "Low"
 msgstr "Madal"
 
 #: admin/AdminPage/AccessibilityReportsPage.php:554
-#: includes/classes/class-rest-api.php:1053
+#: includes/classes/class-rest-api.php:1079
 msgid "Unknown"
 msgstr "Teadmata"
 
@@ -810,7 +810,7 @@ msgid "No summary to return"
 msgstr "Kokkuvõte puudub"
 
 #: admin/class-ajax.php:241
-#: includes/classes/class-rest-api.php:961
+#: includes/classes/class-rest-api.php:987
 msgid "Invalid table name"
 msgstr "Vigane tabeli nimi"
 
@@ -1028,7 +1028,7 @@ msgid "The id value was not set"
 msgstr "ID väärtust ei määratud"
 
 #: admin/class-frontend-highlight.php:100
-#: includes/classes/class-rest-api.php:1099
+#: includes/classes/class-rest-api.php:1125
 msgid "Post not found"
 msgstr "Postitust ei leitud"
 
@@ -1348,6 +1348,10 @@ msgstr "Blogi"
 msgid "Documentation (opens in a new window)"
 msgstr "Dokumentatsioon (avaneb uues aknas)"
 
+#: admin/IssueMatcher.php:175
+msgid "The saved issues could not be updated, so the scan results were not saved."
+msgstr "Salvestatud probleeme ei õnnestunud värskendada, seega skannimise tulemusi ei salvestatud."
+
 #: admin/opt-in/class-email-opt-in.php:119
 msgid "Accessibility Events &amp; News in Your Inbox"
 msgstr "Ligipääsetavuse sündmused ja uudised teie postkasti"
@@ -1652,20 +1656,20 @@ msgstr "Administraatoririba menüü"
 msgid "Quick links to Accessibility Checker settings and fixes in the top admin bar. Choose \"Icon only\" if your admin bar is crowded. Hiding the menu also hides any shortcuts added to it in the future."
 msgstr "Kiirlingid Accessibility Checkeri seadetele ja parandustele ülemisel administraatoriribal. Kui teie administraatoririba on ülekoormatud, valige „Ainult ikoon“. Menüü peitmisel peidetakse ka kõik tulevikus lisatavad kiirviited."
 
-#: includes/classes/class-rest-api.php:1259
+#: includes/classes/class-rest-api.php:1285
 msgid "Sorry, you are not allowed to dismiss issues."
 msgstr "Kahjuks pole teil lubatud probleeme eirata."
 
-#: includes/classes/class-rest-api.php:1278
+#: includes/classes/class-rest-api.php:1304
 msgid "Sorry, you are not allowed to dismiss issues globally."
 msgstr "Kahjuks pole teil lubatud probleeme globaalselt eirata."
 
-#: includes/classes/class-rest-api.php:1322
-#: includes/classes/class-rest-api.php:1344
+#: includes/classes/class-rest-api.php:1348
+#: includes/classes/class-rest-api.php:1370
 msgid "Issue not found."
 msgstr "Probleemi ei leitud."
 
-#: includes/classes/class-rest-api.php:1401
+#: includes/classes/class-rest-api.php:1427
 msgid "Failed to update the issue."
 msgstr "Probleemi värskendamine ebaõnnestus."
 
