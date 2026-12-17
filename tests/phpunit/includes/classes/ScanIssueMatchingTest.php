@@ -924,4 +924,97 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 
 		$this->assertSame( [ '0', '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
 	}
+
+	/**
+	 * Build the findings for a row of identical icons that each sit in a differently named link or button.
+	 *
+	 * The theme draws the same SVG in every place, so the markup says nothing about which icon is which.
+	 * What tells the saved selectors apart is a link target or an aria-label inside each selector.
+	 *
+	 * @param string[] $selectors Selector of each icon, in page order.
+	 * @return array
+	 */
+	private function identical_icons( array $selectors ) {
+		$icon = '<svg viewBox="0 0 330 512" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><path d="M305 159c9 9 9 25 0 34L177 321z"/></svg>';
+
+		return array_map(
+			fn( $selector, $position ) => $this->violation( $selector, $icon, 'html > body > nav > li:nth-child(' . ( $position + 1 ) . ') > svg' ),
+			$selectors,
+			array_keys( $selectors )
+		);
+	}
+
+	/**
+	 * A selector that names a link target or label: the same icon, an attribute in its path changes.
+	 *
+	 * @return array
+	 */
+	public function provide_icons_whose_selector_attribute_changes() {
+		$arrow = static fn( $slug ) => 'a[href$="' . $slug . '"] > .dropdown-menu-toggle[role="presentation"] > .icon-arrow.gp-icon > svg[viewBox="0 0 330 512"]';
+		$label = static fn( $name ) => 'button[aria-label="' . $name . '"] > .icon-search.gp-icon > svg[viewBox="0 0 330 512"]';
+
+		$menu   = [ $arrow( '#home' ), $arrow( '#officials' ), $arrow( '#services' ) ];
+		$search = [ $label( 'Search' ), $label( 'Open search' ), $label( 'Close search' ) ];
+
+		$cases = [];
+
+		foreach ( [ 0, 1, 2 ] as $position ) {
+			$renamed_menu              = $menu;
+			$renamed_menu[ $position ] = $arrow( '#renamed' );
+			$cases[ 'menu link renamed at position ' . $position ] = [ $menu, $position, $renamed_menu ];
+
+			$relabelled              = $search;
+			$relabelled[ $position ] = $label( 'Reworded ' . $position );
+			$cases[ 'button label reworded at position ' . $position ] = [ $search, $position, $relabelled ];
+		}
+
+		return $cases;
+	}
+
+	/**
+	 * Identical icons keep a dismissal when the attribute that told their selectors apart changes.
+	 *
+	 * Regression: a page slug that was renamed, or a label that was reworded, changed one selector
+	 * while the icon's markup stayed the same. The row was deleted as stale and an open one was added.
+	 *
+	 * @dataProvider provide_icons_whose_selector_attribute_changes
+	 *
+	 * @param string[] $before    Selector of each icon on the first scan.
+	 * @param int      $dismissed Position of the icon that is dismissed.
+	 * @param string[] $after     Selector of each icon on the second scan.
+	 */
+	public function test_identical_icons_keep_a_dismissal_when_their_selector_attribute_changes( $before, $dismissed, $after ) {
+		$this->scan( $this->identical_icons( $before ) );
+		$ids = wp_list_pluck( $this->rows(), 'id' );
+		$this->assertCount( 3, $ids );
+
+		$this->dismiss( $ids[ $dismissed ] );
+		$this->scan( $this->identical_icons( $after ) );
+
+		$this->assertCount( 3, $this->rows(), 'The icons are the same three, so no row is added or removed.' );
+		$this->assertSame( $ids, wp_list_pluck( $this->rows(), 'id' ) );
+
+		$kept = $this->assert_only_dismissed( $after[ $dismissed ] );
+		$this->assertSame( $ids[ $dismissed ], $kept['id'] );
+	}
+
+	/** Every icon in the row changing at once (a site moved to another address) keeps every dismissal. */
+	public function test_all_identical_icons_keep_their_dismissals_when_every_selector_changes() {
+		$arrow  = static fn( $host ) => 'a[href^="' . $host . '"] > .icon-arrow > svg[viewBox="0 0 330 512"]';
+		$before = [ $arrow( 'http://a.test/1' ), $arrow( 'http://a.test/2' ), $arrow( 'http://a.test/3' ) ];
+		$after  = [ $arrow( 'https://b.test/1' ), $arrow( 'https://b.test/2' ), $arrow( 'https://b.test/3' ) ];
+
+		$this->scan( $this->identical_icons( $before ) );
+		$ids = wp_list_pluck( $this->rows(), 'id' );
+		foreach ( $ids as $id ) {
+			$this->dismiss( $id );
+		}
+
+		$this->scan( $this->identical_icons( $after ) );
+
+		$rows = $this->rows();
+		$this->assertSame( $ids, wp_list_pluck( $rows, 'id' ) );
+		$this->assertSame( [ '1', '1', '1' ], wp_list_pluck( $rows, 'ignre' ) );
+		$this->assertSame( $after, wp_list_pluck( $rows, 'selector' ) );
+	}
 }
