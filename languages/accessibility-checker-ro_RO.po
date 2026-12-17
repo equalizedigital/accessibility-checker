@@ -7,9 +7,9 @@ msgstr ""
 "Language-Team: Romanian\n"
 "Last-Translator: PTC (Private Translation Cloud)\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04 16:48+0000\n"
-"POT-Creation-Date: 2026-12-04 16:48+0000\n"
-"Project-Id-Version: Accessibility Checker 1.52.1\n"
+"PO-Revision-Date: 2026-12-17 21:42+0000\n"
+"POT-Creation-Date: 2026-12-17 21:42+0000\n"
+"Project-Id-Version: Accessibility Checker 1.53.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/accessibility-checker\n"
 "X-Domain: accessibility-checker\n"
 "X-Generator: PTC (Private Translation Cloud)\n"
@@ -291,7 +291,7 @@ msgid "Low"
 msgstr "Scăzut"
 
 #: admin/AdminPage/AccessibilityReportsPage.php:554
-#: includes/classes/class-rest-api.php:1053
+#: includes/classes/class-rest-api.php:1079
 msgid "Unknown"
 msgstr "Necunoscut"
 
@@ -814,7 +814,7 @@ msgid "No summary to return"
 msgstr "Niciun rezumat de returnat"
 
 #: admin/class-ajax.php:241
-#: includes/classes/class-rest-api.php:961
+#: includes/classes/class-rest-api.php:987
 msgid "Invalid table name"
 msgstr "Nume de tabel invalid"
 
@@ -1032,7 +1032,7 @@ msgid "The id value was not set"
 msgstr "Valoarea ID-ului nu a fost setată"
 
 #: admin/class-frontend-highlight.php:100
-#: includes/classes/class-rest-api.php:1099
+#: includes/classes/class-rest-api.php:1125
 msgid "Post not found"
 msgstr "Postare negăsită"
 
@@ -1355,6 +1355,10 @@ msgstr "Blog"
 msgid "Documentation (opens in a new window)"
 msgstr "Documentație (se deschide într-o fereastră nouă)"
 
+#: admin/IssueMatcher.php:175
+msgid "The saved issues could not be updated, so the scan results were not saved."
+msgstr "Problemele salvate nu au putut fi actualizate, așa că rezultatele scanării nu au fost salvate."
+
 #: admin/opt-in/class-email-opt-in.php:119
 msgid "Accessibility Events &amp; News in Your Inbox"
 msgstr "Evenimente și știri de accesibilitate în căsuța dvs. de e-mail"
@@ -1661,20 +1665,20 @@ msgstr "Meniu bară de administrare"
 msgid "Quick links to Accessibility Checker settings and fixes in the top admin bar. Choose \"Icon only\" if your admin bar is crowded. Hiding the menu also hides any shortcuts added to it in the future."
 msgstr "Linkuri rapide către setările și remedierile Accessibility Checker în bara de administrare de sus. Alegeți „Doar pictogramă” dacă bara de administrare este aglomerată. Ascunderea meniului ascunde, de asemenea, orice comenzi rapide adăugate în acesta pe viitor."
 
-#: includes/classes/class-rest-api.php:1259
+#: includes/classes/class-rest-api.php:1285
 msgid "Sorry, you are not allowed to dismiss issues."
 msgstr "Ne pare rău, nu aveți permisiunea de a respinge problemele."
 
-#: includes/classes/class-rest-api.php:1278
+#: includes/classes/class-rest-api.php:1304
 msgid "Sorry, you are not allowed to dismiss issues globally."
 msgstr "Ne pare rău, nu aveți permisiunea de a respinge problemele la nivel global."
 
-#: includes/classes/class-rest-api.php:1322
-#: includes/classes/class-rest-api.php:1344
+#: includes/classes/class-rest-api.php:1348
+#: includes/classes/class-rest-api.php:1370
 msgid "Issue not found."
 msgstr "Problema nu a fost găsită."
 
-#: includes/classes/class-rest-api.php:1401
+#: includes/classes/class-rest-api.php:1427
 msgid "Failed to update the issue."
 msgstr "Nu s-a putut actualiza problema."
 
