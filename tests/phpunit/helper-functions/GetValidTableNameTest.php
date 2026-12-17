@@ -50,4 +50,28 @@ class GetValidTableNameTest extends WP_UnitTestCase {
 		$this->assertSame( $main_table, edac_get_valid_table_name( $main_table ) );
 		$this->assertSame( $this->alt_table, edac_get_valid_table_name( $this->alt_table ) );
 	}
+
+	/**
+	 * An invalid table name and a missing table both return null.
+	 *
+	 * @dataProvider invalid_table_names
+	 *
+	 * @param string $table_name A table name that must be rejected.
+	 */
+	public function test_returns_null_for_invalid_or_missing_tables( string $table_name ) {
+		$this->assertNull( edac_get_valid_table_name( $table_name ) );
+	}
+
+	/**
+	 * Data provider for test_returns_null_for_invalid_or_missing_tables.
+	 *
+	 * @return array
+	 */
+	public function invalid_table_names(): array {
+		return [
+			'spaces'               => [ 'not a table name' ],
+			'punctuation'          => [ 'accessibility_checker;DROP' ],
+			'valid name, no table' => [ 'edac_table_that_does_not_exist' ],
+		];
+	}
 }

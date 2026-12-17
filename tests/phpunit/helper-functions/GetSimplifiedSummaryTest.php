@@ -48,6 +48,19 @@ class GetSimplifiedSummaryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The post object form works the same as the ID form.
+	 *
+	 * The settings page documents both forms, so a theme passing $post must not
+	 * silently print nothing.
+	 */
+	public function test_outputs_the_summary_when_passed_a_post_object(): void {
+		$post_id = self::factory()->post->create();
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Object summary.' );
+
+		$this->assertStringContainsString( 'Object summary.', $this->capture_output( get_post( $post_id ) ) );
+	}
+
+	/**
 	 * A zero post ID produces no output rather than a PHP notice.
 	 */
 	public function test_outputs_nothing_for_a_zero_post_id(): void {
@@ -126,5 +139,71 @@ class GetSimplifiedSummaryTest extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( '<h2>Custom Heading</h2>', $output );
 		$this->assertStringNotContainsString( '<h2>Simplified Summary</h2>', $output );
+	}
+
+	/**
+	 * A password-protected post prints no summary for a visitor without the password.
+	 */
+	public function test_outputs_nothing_for_a_password_protected_post(): void {
+		$post_id = self::factory()->post->create( [ 'post_password' => 'secret' ] );
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Protected summary.' );
+
+		$this->assertSame( '', $this->capture_output( $post_id ) );
+	}
+
+	/**
+	 * A private post that is not the queried post prints no summary.
+	 */
+	public function test_outputs_nothing_for_a_post_that_is_not_publicly_viewable(): void {
+		$post_id = self::factory()->post->create( [ 'post_status' => 'private' ] );
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Private summary.' );
+
+		$this->assertSame( '', $this->capture_output( $post_id ) );
+	}
+
+	/**
+	 * A non-public post still prints its summary when it is the queried post,
+	 * such as an editor previewing a draft.
+	 */
+	public function test_outputs_the_summary_for_the_queried_post_even_when_not_public(): void {
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+
+		$post_id = self::factory()->post->create( [ 'post_status' => 'draft' ] );
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Draft summary.' );
+
+		$this->go_to(
+			add_query_arg(
+				[
+					'p'       => $post_id,
+					'preview' => 'true',
+				],
+				home_url( '/' ) 
+			) 
+		);
+		$GLOBALS['wp_query']->queried_object    = get_post( $post_id );
+		$GLOBALS['wp_query']->queried_object_id = $post_id;
+
+		$this->assertStringContainsString( 'Draft summary.', $this->capture_output( $post_id ) );
+	}
+
+	/**
+	 * An anonymous visitor gets no summary for a private post even when it is
+	 * set as the queried object.
+	 */
+	public function test_outputs_nothing_for_an_anonymous_visitor_when_a_private_post_is_queried(): void {
+		wp_set_current_user( 0 );
+
+		$post_id = self::factory()->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'private',
+			]
+		);
+		update_post_meta( $post_id, '_edac_simplified_summary', 'Private page summary.' );
+
+		$GLOBALS['wp_query']->queried_object    = get_post( $post_id );
+		$GLOBALS['wp_query']->queried_object_id = $post_id;
+
+		$this->assertSame( '', $this->capture_output( $post_id ) );
 	}
 }

@@ -69,7 +69,7 @@ class MenuOrder {
 		/**
 		 * Filter the order of the Accessibility Checker admin submenu.
 		 *
-		 * @since x.x.x
+		 * @since 1.53.0
 		 *
 		 * @param string[] $order Submenu slugs in display order. Include '*' to mark where
 		 *                        items not in the list should appear.
