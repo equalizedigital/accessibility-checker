@@ -52,6 +52,16 @@ describe( 'Empty Button Validation', () => {
 			html: '<button><img src="icon.png" alt="Submit"></button>',
 			shouldPass: true,
 		},
+		{
+			name: 'should pass for img with role="button" and alt text',
+			html: '<img role="button" alt="Submit" src="submit.png" tabindex="0">',
+			shouldPass: true,
+		},
+		{
+			name: 'should pass for image input with role="button" and alt text',
+			html: '<input type="image" role="button" alt="Submit" src="submit.png">',
+			shouldPass: true,
+		},
 		// Additional passing cases - Edge cases
 		{
 			name: 'should pass for button with nested span containing text',
@@ -148,6 +158,31 @@ describe( 'Empty Button Validation', () => {
 		{
 			name: 'should fail for button with an image but no alt text',
 			html: '<button><img src="icon.png" alt=""></button>',
+			shouldPass: false,
+		},
+		{
+			name: 'should fail for img with role="button" and empty alt',
+			html: '<img role="button" alt="" src="submit.png" tabindex="0">',
+			shouldPass: false,
+		},
+		{
+			name: 'should fail for img with role="button" and whitespace-only alt',
+			html: '<img role="button" alt="   " src="submit.png">',
+			shouldPass: false,
+		},
+		{
+			name: 'should fail for img with role="button" and no alt',
+			html: '<img role="button" src="submit.png">',
+			shouldPass: false,
+		},
+		{
+			name: 'should fail for image input with role="button" and empty alt',
+			html: '<input type="image" role="button" alt="" src="submit.png">',
+			shouldPass: false,
+		},
+		{
+			name: 'should fail for div with role="button" and only an alt attribute',
+			html: '<div role="button" alt="Submit"></div>',
 			shouldPass: false,
 		},
 		{
