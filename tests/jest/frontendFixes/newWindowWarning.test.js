@@ -5,6 +5,7 @@
 describe( 'New Window Warning Tooltip', () => {
 	let NewWindowWarning;
 	let anwwLinkTooltip;
+	let documentListeners;
 
 	beforeEach( async () => {
 		// Reset DOM
@@ -35,6 +36,7 @@ describe( 'New Window Warning Tooltip', () => {
 
 		// Clear module cache to get fresh import
 		jest.resetModules();
+		documentListeners = jest.spyOn( document, 'addEventListener' );
 
 		// Import the module
 		const module = await import( '../../../src/frontendFixes/Fixes/newWindowWarning.js' );
@@ -42,6 +44,14 @@ describe( 'New Window Warning Tooltip', () => {
 	} );
 
 	afterEach( () => {
+		// A previous module's rerun handler would otherwise process the next
+		// test's links first and bind them to a detached tooltip.
+		for ( const [ type, listener, options ] of documentListeners.mock.calls ) {
+			document.removeEventListener( type, listener, options );
+		}
+		documentListeners.mockRestore();
+		delete window.edac_frontend_fixes;
+		delete window.anww_localized;
 		// Clean up any tooltips
 		document.querySelectorAll( '.edac-nww-tooltip' ).forEach( ( el ) => el.remove() );
 	} );
@@ -148,6 +158,94 @@ describe( 'New Window Warning Tooltip', () => {
 		} );
 
 		describe( 'aria-label computation (updateAriaLabel)', () => {
+			test( 'keeps a dynamically rendered BoardScribe label intact while adding the icon and focus tooltip once', () => {
+				NewWindowWarning();
+				const label = 'View Agenda for Monday, March 15, 2024 (opens in a new window)';
+				document.body.insertAdjacentHTML( 'beforeend', `<a href="/agenda" target="_blank" aria-label="${ label }">View Agenda</a>` );
+				document.dispatchEvent( new CustomEvent( 'edac-fixes-rerun' ) );
+				document.dispatchEvent( new CustomEvent( 'edac-fixes-rerun' ) );
+
+				const link = document.querySelector( 'a' );
+				expect( link.getAttribute( 'aria-label' ) ).toBe( label );
+				expect( link.dataset.nwwProcessed ).toBe( 'true' );
+				expect( link.querySelectorAll( '.edac-nww-external-link-icon[aria-hidden="true"]' ) ).toHaveLength( 1 );
+				link.focus();
+				const tooltip = document.querySelector( '.edac-nww-tooltip' );
+				expect( tooltip.style.display ).toBe( 'block' );
+				expect( tooltip.textContent ).toBe( 'opens a new window' );
+			} );
+
+			test.each( [
+				'Minutes (opens in new tab)',
+				'Agenda <span class="screen-reader-text">Opens in a new window</span>',
+				'<img alt="Agenda, opens a new window">',
+				'Agenda <span aria-label="opens in a new tab"></span>',
+				'Agenda <span>opens in</span> new window',
+			] )( 'does not override a warning in link content: %s', ( contents ) => {
+				document.body.innerHTML = `<a href="/" target="_blank">${ contents }</a>`;
+				NewWindowWarning();
+				expect( document.querySelector( 'a' ).hasAttribute( 'aria-label' ) ).toBe( false );
+			} );
+
+			test( 'distinguishes CSS-hidden warnings from screen-reader text and referenced labels', () => {
+				document.head.innerHTML = '<style>.hidden { display: none; } .sr { position: absolute; clip-path: inset(50%); }</style>';
+				document.body.innerHTML = `
+					<a href="/" target="_blank">Agenda<span class="hidden">opens a new tab</span></a>
+					<a href="/" target="_blank">Agenda<span class="sr">opens a new tab</span></a>
+					<span class="hidden" id="reference">Agenda <span>opens a new tab</span></span>
+					<a href="/" target="_blank" aria-labelledby="reference">View</a>`;
+				NewWindowWarning();
+				const [ hidden, clipped, referenced ] = document.querySelectorAll( 'a' );
+				expect( hidden.getAttribute( 'aria-label' ) ).toBe( 'Agenda, opens a new window' );
+				expect( clipped.hasAttribute( 'aria-label' ) ).toBe( false );
+				expect( referenced.getAttribute( 'aria-labelledby' ) ).toBe( 'reference' );
+			} );
+
+			test( 'preserves a title that names an icon link and already warns', () => {
+				document.body.innerHTML = '<a href="/" target="_blank" title="Minutes (opens in a new tab)"><i aria-hidden="true"></i></a>';
+				NewWindowWarning();
+				expect( document.querySelector( 'a' ).hasAttribute( 'aria-label' ) ).toBe( false );
+			} );
+
+			test( 'recognizes an existing warning on window.open links', () => {
+				document.body.innerHTML = '<a href="/" onclick="window.open(this.href)">Minutes (opens new tab)</a>';
+				NewWindowWarning();
+				const link = document.querySelector( 'a' );
+				expect( link.hasAttribute( 'aria-label' ) ).toBe( false );
+				expect( link.dataset.nwwProcessed ).toBe( 'true' );
+			} );
+
+			test.each( [
+				[ 'aria-label="Minutes"', 'Minutes (opens a new window)', 'Minutes' ],
+				[ 'aria-label="  "', 'Minutes', 'Minutes' ],
+				[ 'aria-labelledby="missing"', 'Minutes', 'Minutes' ],
+				[ '', 'Minutes<span aria-hidden="true">opens a new window</span>', 'Minutes' ],
+				[ '', 'Minutes<span hidden>opens in a new tab</span>', 'Minutes' ],
+				[ '', 'Minutes<span style="display:none">opens in a new tab</span>', 'Minutes' ],
+				[ '', 'Minutes<span style="visibility:hidden">opens in a new tab</span>', 'Minutes' ],
+				[ '', 'New Window Installation Guide', 'New Window Installation Guide' ],
+			] )( 'adds one warning to the effective name for %s %s', ( attributes, contents, name ) => {
+				document.body.innerHTML = `<a href="/" target="_blank" ${ attributes }>${ contents }</a>`;
+				NewWindowWarning();
+				expect( document.querySelector( 'a' ).getAttribute( 'aria-label' ) ).toBe( `${ name }, opens a new window` );
+			} );
+
+			test( 'respects a warning in a referenced name, including a self reference', () => {
+				document.body.innerHTML = '<span hidden id="info">Opens in a new tab</span><a href="/" target="_blank" id="self" aria-labelledby="self info" aria-label="Minutes">View</a>';
+				NewWindowWarning();
+				const link = document.querySelector( 'a' );
+				expect( link.getAttribute( 'aria-labelledby' ) ).toBe( 'self info' );
+				expect( link.getAttribute( 'aria-label' ) ).toBe( 'Minutes' );
+			} );
+
+			test( 'adds a missing warning only to the link’s own part of a self-referenced name', () => {
+				document.body.innerHTML = '<a href="/" target="_blank" id="agenda" aria-labelledby="agenda date" aria-label="Agenda">View</a><span id="date">Wednesday</span>';
+				NewWindowWarning();
+				const link = document.querySelector( 'a' );
+				expect( link.getAttribute( 'aria-labelledby' ) ).toBe( 'agenda date' );
+				expect( link.getAttribute( 'aria-label' ) ).toBe( 'Agenda, opens a new window' );
+			} );
+
 			test( 'uses link text content for text-only links', () => {
 				document.body.innerHTML = '<a href="http://example.com" target="_blank">External Link</a>';
 
