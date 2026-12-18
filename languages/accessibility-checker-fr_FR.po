@@ -7,9 +7,9 @@ msgstr ""
 "Language-Team: French (France)\n"
 "Last-Translator: PTC (Private Translation Cloud)\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04 16:48+0000\n"
-"POT-Creation-Date: 2026-12-04 16:48+0000\n"
-"Project-Id-Version: Accessibility Checker 1.52.1\n"
+"PO-Revision-Date: 2026-12-17 21:42+0000\n"
+"POT-Creation-Date: 2026-12-17 21:42+0000\n"
+"Project-Id-Version: Accessibility Checker 1.53.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/accessibility-checker\n"
 "X-Domain: accessibility-checker\n"
 "X-Generator: PTC (Private Translation Cloud)\n"
@@ -291,7 +291,7 @@ msgid "Low"
 msgstr "Faible"
 
 #: admin/AdminPage/AccessibilityReportsPage.php:554
-#: includes/classes/class-rest-api.php:1053
+#: includes/classes/class-rest-api.php:1079
 msgid "Unknown"
 msgstr "Inconnu"
 
@@ -810,7 +810,7 @@ msgid "No summary to return"
 msgstr "Aucun résumé à retourner"
 
 #: admin/class-ajax.php:241
-#: includes/classes/class-rest-api.php:961
+#: includes/classes/class-rest-api.php:987
 msgid "Invalid table name"
 msgstr "Nom de table invalide"
 
@@ -1028,7 +1028,7 @@ msgid "The id value was not set"
 msgstr "La valeur de l'ID n'a pas été définie"
 
 #: admin/class-frontend-highlight.php:100
-#: includes/classes/class-rest-api.php:1099
+#: includes/classes/class-rest-api.php:1125
 msgid "Post not found"
 msgstr "Publication introuvable"
 
@@ -1348,6 +1348,10 @@ msgstr "Blog"
 msgid "Documentation (opens in a new window)"
 msgstr "Documentation (s'ouvre dans une nouvelle fenêtre)"
 
+#: admin/IssueMatcher.php:175
+msgid "The saved issues could not be updated, so the scan results were not saved."
+msgstr "Les problèmes enregistrés n'ont pas pu être mis à jour, les résultats de l'analyse n'ont donc pas été enregistrés."
+
 #: admin/opt-in/class-email-opt-in.php:119
 msgid "Accessibility Events &amp; News in Your Inbox"
 msgstr "Événements et actualités sur l'accessibilité dans votre boîte de réception"
@@ -1652,20 +1656,20 @@ msgstr "Menu de la barre d'administration"
 msgid "Quick links to Accessibility Checker settings and fixes in the top admin bar. Choose \"Icon only\" if your admin bar is crowded. Hiding the menu also hides any shortcuts added to it in the future."
 msgstr "Liens rapides vers les réglages et correctifs d'Accessibility Checker dans la barre d'administration supérieure. Choisissez « Icône uniquement » si votre barre d'administration est encombrée. Masquer le menu masque également tous les raccourcis qui y seront ajoutés à l'avenir."
 
-#: includes/classes/class-rest-api.php:1259
+#: includes/classes/class-rest-api.php:1285
 msgid "Sorry, you are not allowed to dismiss issues."
 msgstr "Désolé, vous n'êtes pas autorisé à ignorer les problèmes."
 
-#: includes/classes/class-rest-api.php:1278
+#: includes/classes/class-rest-api.php:1304
 msgid "Sorry, you are not allowed to dismiss issues globally."
 msgstr "Désolé, vous n'êtes pas autorisé à ignorer les problèmes globalement."
 
-#: includes/classes/class-rest-api.php:1322
-#: includes/classes/class-rest-api.php:1344
+#: includes/classes/class-rest-api.php:1348
+#: includes/classes/class-rest-api.php:1370
 msgid "Issue not found."
 msgstr "Problème introuvable."
 
-#: includes/classes/class-rest-api.php:1401
+#: includes/classes/class-rest-api.php:1427
 msgid "Failed to update the issue."
 msgstr "Échec de la mise à jour du problème."
 
