@@ -591,6 +591,7 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 			'another video frame'               => [ 'video_present', '<iframe src="https://example.com/embed/a"></iframe>', '<iframe src="https://example.com/embed/b"></iframe>' ],
 			'alt text that looks like an id'    => [ 'img_alt_redundant', "<img src=\"a.png\" alt='Use id=\"old\"'>", "<img src=\"a.png\" alt='Use id=\"new\"'>" ],
 			'text that looks like an id'        => [ 'aria_hidden', '<span>Use id="old"</span>', '<span>Use id="new"</span>' ],
+			'another element id'                => [ 'aria_hidden', '<div class="panel" id="tab-1">Same</div>', '<div class="panel" id="tab-2">Same</div>' ],
 		];
 	}
 
