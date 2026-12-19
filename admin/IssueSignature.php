@@ -123,18 +123,15 @@ class IssueSignature {
 			return false;
 		}
 
-		$source = implode(
-			' ',
-			[
-				(string) $tags->get_attribute( 'src' ),
-				(string) $tags->get_attribute( 'data' ),
-				(string) $tags->get_attribute( 'type' ),
-				(string) $tags->get_attribute( 'data-ep-src' ),
-				(string) $tags->get_attribute( 'class' ),
-			]
-		);
+		foreach ( [ 'src', 'data', 'type', 'data-ep-src', 'class' ] as $name ) {
+			$value = (string) $tags->get_attribute( $name );
 
-		return (bool) preg_match( '/youtube|youtu\.be|vimeo|video\/|\.(?:3gp|asf|asx|avi|flv|m4p|mov|mp4|mpeg|mpeg2|mpg|mpv|ogg|ogv|qtl|smi|smil|wav|wax|webm|wmv|wmp|wmx)(?:\?|$)/i', $source );
+			if ( preg_match( '/youtube|youtu\.be|vimeo|video\/|\.(?:3gp|asf|asx|avi|flv|m4p|mov|mp4|mpeg|mpeg2|mpg|mpv|ogg|ogv|qtl|smi|smil|wav|wax|webm|wmv|wmp|wmx)(?:\?|$)/i', $value ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

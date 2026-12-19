@@ -559,6 +559,7 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 			'video id with an apostrophe' => [ 'video_present', '.embed', "<iframe class=\"embed\" id=\"video'old\" src=\"https://www.youtube.com/embed/abc\"></iframe>", "<iframe class=\"embed\" id=\"video'new\" src=\"https://www.youtube.com/embed/abc\"></iframe>" ],
 			'missing transcript video id' => [ 'missing_transcript', '.embed', '<iframe class="embed" id="fitvid776065" src="https://www.youtube.com/embed/abc" title="Video"></iframe>', '<iframe class="embed" id="fitvid935769" src="https://www.youtube.com/embed/abc" title="Video"></iframe>' ],
 			'embed plus video id'         => [ 'video_present', '.embed', '<iframe class="__youtube_prefs__" id="_ytid_54299" src="https://www.youtube.com/embed/abc" title="Video"></iframe>', '<iframe class="__youtube_prefs__" id="_ytid_42931" src="https://www.youtube.com/embed/abc" title="Video"></iframe>' ],
+			'bare video file id'          => [ 'aria_hidden', '<embed class="embed" id="fitvid1" src="clip.mp4">', '<embed class="embed" id="fitvid2" src="clip.mp4">' ],
 		];
 	}
 
