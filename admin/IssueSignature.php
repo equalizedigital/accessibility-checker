@@ -48,6 +48,13 @@ class IssueSignature {
 	public function of( string $rule, string $stored_object ): string {
 		$html = html_entity_decode( $stored_object, ENT_QUOTES | ENT_HTML5 );
 
+		// Element ids are generated afresh for the same element on nearly every render.
+		$tags = new \WP_HTML_Tag_Processor( $html );
+		while ( $tags->next_tag() ) {
+			$tags->remove_attribute( 'id' );
+		}
+		$html = $tags->get_updated_html();
+
 		if ( null === $this->signature_patterns ) {
 			$patterns = [
 				// Block layout and element style classes, which end in a hash or counter.
@@ -69,8 +76,6 @@ class IssueSignature {
 				// Lazy loading state, which depends on how far the page had loaded when scanned.
 				'/\s+data-ll-status=(["\'])[a-z]*\1/'     => '',
 				'/(\sclass=(["\'])(?:(?!\2)[^<>])*?(?<![\w-]))lazyload(?:ed|ing)(?![\w-])/' => '$1lazyload',
-				// Element ids that are generated afresh for the same element on every render.
-				'/\s+id=(["\'])[^"\']*\1/'                => '',
 				'/\s+/'                                   => ' ',
 			];
 
