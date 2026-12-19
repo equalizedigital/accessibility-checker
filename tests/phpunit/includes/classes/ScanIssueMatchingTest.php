@@ -550,10 +550,11 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 	 */
 	public function provide_unedited_elements() {
 		return [
-			'page body'          => [ 'missing_headings', 'body', '<body class="page logged-in"><script>var s={"nonce":"aaaaaaaaaa"};</script><p>Posted 1 hour ago</p></body>', '<body class="page"><script>var s={"nonce":"bbbbbbbbbb"};</script><p>Posted 3 hours ago</p></body>' ],
-			'carousel state'     => [ 'slider_present', '.slider', '<div class="slider slick-slider" style="width:900px"><div class="slick-active" aria-hidden="false">1</div></div>', '<div class="slider slick-slider slick-initialized" style="width:600px"><div class="slick-active" aria-hidden="true">1</div></div>' ],
-			'table rows'         => [ 'missing_table_header', '.prices', '<table class="prices"><tr><td>1</td></tr></table>', '<table class="prices"><tr><td>2</td></tr></table>' ],
-			'core image loading' => [ 'img_alt_redundant', '.wp-image-12', '<img class="wp-image-12" src="a.png" alt="a" sizes="auto, 100vw">', '<img fetchpriority="high" decoding="async" loading="lazy" class="wp-image-12" src="a.png" alt="a" sizes="100vw">' ],
+			'page body'            => [ 'missing_headings', 'body', '<body class="page logged-in"><script>var s={"nonce":"aaaaaaaaaa"};</script><p>Posted 1 hour ago</p></body>', '<body class="page"><script>var s={"nonce":"bbbbbbbbbb"};</script><p>Posted 3 hours ago</p></body>' ],
+			'carousel state'       => [ 'slider_present', '.slider', '<div class="slider slick-slider" style="width:900px"><div class="slick-active" aria-hidden="false">1</div></div>', '<div class="slider slick-slider slick-initialized" style="width:600px"><div class="slick-active" aria-hidden="true">1</div></div>' ],
+			'table rows'           => [ 'missing_table_header', '.prices', '<table class="prices"><tr><td>1</td></tr></table>', '<table class="prices"><tr><td>2</td></tr></table>' ],
+			'core image loading'   => [ 'img_alt_redundant', '.wp-image-12', '<img class="wp-image-12" src="a.png" alt="a" sizes="auto, 100vw">', '<img fetchpriority="high" decoding="async" loading="lazy" class="wp-image-12" src="a.png" alt="a" sizes="100vw">' ],
+			'regenerated video id' => [ 'video_present', '.embed', '<iframe class="embed" id="video-a1b2c3" src="https://player.example/embed/abc"></iframe>', '<iframe class="embed" id="video-d4e5f6" src="https://player.example/embed/abc"></iframe>' ],
 		];
 	}
 
@@ -1016,5 +1017,20 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 		$this->assertSame( $ids, wp_list_pluck( $rows, 'id' ) );
 		$this->assertSame( [ '1', '1', '1' ], wp_list_pluck( $rows, 'ignre' ) );
 		$this->assertSame( $after, wp_list_pluck( $rows, 'selector' ) );
+	}
+
+	/** A regenerated element id is not a different element: the dismissal moves to the new selector. */
+	public function test_regenerated_element_id_keeps_dismissal() {
+		$before = '<iframe id="video-a1b2c3" src="https://player.example/embed/abc"></iframe>';
+		$after  = '<iframe id="video-d4e5f6" src="https://player.example/embed/abc"></iframe>';
+		$path   = 'html > body > iframe:nth-child(1)';
+
+		$this->scan( [ $this->violation( '#video-a1b2c3', $before, $path, 'video_present' ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$this->scan( [ $this->violation( '#video-d4e5f6', $after, $path, 'video_present' ) ] );
+
+		$kept = $this->assert_only_dismissed( '#video-d4e5f6' );
+		$this->assertSame( $id, $kept['id'] );
 	}
 }
