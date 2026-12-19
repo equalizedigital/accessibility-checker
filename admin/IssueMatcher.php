@@ -493,7 +493,7 @@ class IssueMatcher {
 	 * @return string
 	 */
 	private function xpath_without_ids( string $xpath ): string {
-		return (string) preg_replace( '/\[@id=(["\'])[^"\']*\1\]/', '', $xpath );
+		return (string) preg_replace( '/\[@id=(?:\'[^\']*\'|"[^"]*")\]/', '', $xpath );
 	}
 
 	/**
