@@ -93,13 +93,7 @@ class REST_Api {
 							],
 						],
 						'permission_callback' => function ( $request ) {
-							// Saving a scan result for a post requires being able to edit
-							// that specific post. A single-post scan uses the author's own
-							// edit_post; a full site scan is run by a user with
-							// edit_others_posts, which grants edit_post over the content it
-							// crawls. This keeps result storage scoped to editable content.
-							$post_id = (int) $request['id'];
-							return current_user_can( 'edit_post', $post_id );
+							return edac_user_can_save_scan_results( (int) $request['id'], $request );
 						},
 					]
 				);

@@ -255,6 +255,7 @@ class Enqueue_Frontend {
 					'userCanFix'       => current_user_can( apply_filters( 'edac_filter_settings_capability', 'manage_options' ) ),
 					'isPro'            => edac_is_pro(),
 					'userCanEdit'      => current_user_can( 'edit_post', $post_id ),
+					'userCanRescan'    => edac_user_can_save_scan_results( $post_id ),
 					'edacUrl'          => esc_url_raw( get_site_url() ),
 					'restUrl'          => esc_url_raw( rest_url( 'accessibility-checker/v1' ) ),
 					'fixesRestUrl'     => esc_url_raw( rest_url( 'accessibility-checker/v1' ) ),

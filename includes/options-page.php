@@ -616,6 +616,24 @@ function edac_user_can_run_full_site_scan() {
 }
 
 /**
+ * Whether the current user may save scan results for a specific post.
+ *
+ * @param int                  $post_id Target post ID.
+ * @param WP_REST_Request|null $request Save request, or null when displaying the rescan control.
+ * @return bool
+ */
+function edac_user_can_save_scan_results( int $post_id, ?WP_REST_Request $request = null ): bool {
+	/**
+	 * Filter permission to save scan results independently of editing the underlying post.
+	 *
+	 * @param bool                 $allowed Whether the user can edit this post.
+	 * @param int                  $post_id Target post ID.
+	 * @param WP_REST_Request|null $request Save request, or null for the frontend highlighter.
+	 */
+	return true === apply_filters( 'edac_user_can_save_scan_results', current_user_can( 'edit_post', $post_id ), $post_id, $request );
+}
+
+/**
  * Check if user can load the front-end accessibility highlighter, or can
  * manage options.
  *
