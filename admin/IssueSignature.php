@@ -69,6 +69,8 @@ class IssueSignature {
 				// Lazy loading state, which depends on how far the page had loaded when scanned.
 				'/\s+data-ll-status=(["\'])[a-z]*\1/'     => '',
 				'/(\sclass=(["\'])(?:(?!\2)[^<>])*?(?<![\w-]))lazyload(?:ed|ing)(?![\w-])/' => '$1lazyload',
+				// Element ids that are generated afresh for the same element on every render.
+				'/\s+id=(["\'])[^"\']*\1/'                => '',
 				'/\s+/'                                   => ' ',
 			];
 
