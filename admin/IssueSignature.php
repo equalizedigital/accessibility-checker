@@ -48,6 +48,13 @@ class IssueSignature {
 	public function of( string $rule, string $stored_object ): string {
 		$html = html_entity_decode( $stored_object, ENT_QUOTES | ENT_HTML5 );
 
+		// Video embeds get a random id from Embed Plus/FitVids on each render, so it does not name them.
+		$tags = new \WP_HTML_Tag_Processor( $html );
+		if ( $tags->next_tag() && in_array( $tags->get_tag(), [ 'IFRAME', 'EMBED', 'OBJECT' ], true ) ) {
+			$tags->remove_attribute( 'id' );
+			$html = $tags->get_updated_html();
+		}
+
 		if ( null === $this->signature_patterns ) {
 			$patterns = [
 				// Block layout and element style classes, which end in a hash or counter.
@@ -126,14 +133,7 @@ class IssueSignature {
 			return $parts[0];
 		}
 
-		$attributes = [ 'id', 'class', 'src', 'href', 'data', 'role', 'name', 'title', 'aria-label', 'aria-labelledby', 'aria-describedby', 'aria-owns' ];
-
-		// Embed Plus and FitVids give a video a random id on each render, so it does not name it.
-		if ( 'video_present' === $rule ) {
-			$attributes = array_diff( $attributes, [ 'id' ] );
-		}
-
-		foreach ( $attributes as $name ) {
+		foreach ( [ 'id', 'class', 'src', 'href', 'data', 'role', 'name', 'title', 'aria-label', 'aria-labelledby', 'aria-describedby', 'aria-owns' ] as $name ) {
 			$value = (string) $tags->get_attribute( $name );
 
 			if ( 'class' === $name ) {

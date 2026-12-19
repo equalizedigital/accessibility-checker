@@ -296,10 +296,16 @@ class IssueMatcher {
 				$key = $finding['rule'] . "\n" . $finding['signature'];
 				foreach ( $fields as $field ) {
 					// An empty value says nothing about the element, so it is never a reason to pair.
-					if ( '' === $finding[ $field ] ) {
+					$value = (string) $finding[ $field ];
+
+					if ( 'xpath' === $field ) {
+						$value = $this->xpath_without_ids( $value );
+					}
+
+					if ( '' === $value ) {
 						continue 2;
 					}
-					$key .= "\n" . $finding[ $field ];
+					$key .= "\n" . $value;
 				}
 
 				$index[ $key ][] = $finding_index;
@@ -315,7 +321,13 @@ class IssueMatcher {
 
 				$key = $groups[ $row_index ];
 				foreach ( $fields as $field ) {
-					$key .= "\n" . $row[ $field ];
+					$value = (string) $row[ $field ];
+
+					if ( 'xpath' === $field ) {
+						$value = $this->xpath_without_ids( $value );
+					}
+
+					$key .= "\n" . $value;
 				}
 
 				$list     = $index[ $key ] ?? [];
@@ -471,6 +483,17 @@ class IssueMatcher {
 		}
 
 		return $matches;
+	}
+
+	/**
+	 * An XPath without the unique element ids axe puts in it, so a regenerated id does not hide the same position.
+	 *
+	 * @param string $xpath XPath.
+	 *
+	 * @return string
+	 */
+	private function xpath_without_ids( string $xpath ): string {
+		return (string) preg_replace( '/\[@id=(["\'])[^"\']*\1\]/', '', $xpath );
 	}
 
 	/**
