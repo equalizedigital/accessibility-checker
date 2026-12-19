@@ -555,11 +555,12 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 			'carousel state'              => [ 'slider_present', '.slider', '<div class="slider slick-slider" style="width:900px"><div class="slick-active" aria-hidden="false">1</div></div>', '<div class="slider slick-slider slick-initialized" style="width:600px"><div class="slick-active" aria-hidden="true">1</div></div>' ],
 			'table rows'                  => [ 'missing_table_header', '.prices', '<table class="prices"><tr><td>1</td></tr></table>', '<table class="prices"><tr><td>2</td></tr></table>' ],
 			'core image loading'          => [ 'img_alt_redundant', '.wp-image-12', '<img class="wp-image-12" src="a.png" alt="a" sizes="auto, 100vw">', '<img fetchpriority="high" decoding="async" loading="lazy" class="wp-image-12" src="a.png" alt="a" sizes="100vw">' ],
-			'regenerated video id'        => [ 'video_present', '.embed', '<iframe class="embed" id="video-a1b2c3" src="https://www.youtube.com/embed/abc"></iframe>', '<iframe class="embed" id="video-d4e5f6" src="https://www.youtube.com/embed/abc"></iframe>' ],
-			'video id with an apostrophe' => [ 'video_present', '.embed', "<iframe class=\"embed\" id=\"video'old\" src=\"https://www.youtube.com/embed/abc\"></iframe>", "<iframe class=\"embed\" id=\"video'new\" src=\"https://www.youtube.com/embed/abc\"></iframe>" ],
+			'regenerated video id'        => [ 'video_present', '.embed', '<iframe class="embed" id="fitvid776065" src="https://www.youtube.com/embed/abc"></iframe>', '<iframe class="embed" id="fitvid935769" src="https://www.youtube.com/embed/abc"></iframe>' ],
+			'video id with an apostrophe' => [ 'video_present', '.embed', "<iframe class=\"embed\" id=\"fitvid'old\" src=\"https://www.youtube.com/embed/abc\"></iframe>", "<iframe class=\"embed\" id=\"fitvid'new\" src=\"https://www.youtube.com/embed/abc\"></iframe>" ],
 			'missing transcript video id' => [ 'missing_transcript', '.embed', '<iframe class="embed" id="fitvid776065" src="https://www.youtube.com/embed/abc" title="Video"></iframe>', '<iframe class="embed" id="fitvid935769" src="https://www.youtube.com/embed/abc" title="Video"></iframe>' ],
 			'embed plus video id'         => [ 'video_present', '.embed', '<iframe class="__youtube_prefs__" id="_ytid_54299" src="https://www.youtube.com/embed/abc" title="Video"></iframe>', '<iframe class="__youtube_prefs__" id="_ytid_42931" src="https://www.youtube.com/embed/abc" title="Video"></iframe>' ],
 			'bare video file id'          => [ 'aria_hidden', '.embed', '<embed class="embed" id="fitvid1" src="clip.mp4">', '<embed class="embed" id="fitvid2" src="clip.mp4">' ],
+			'embed plus wrapper id'       => [ 'aria_hidden', '.embed', '<div class="embed" id="_ytid_54299">x</div>', '<div class="embed" id="_ytid_42931">x</div>' ],
 		];
 	}
 
@@ -597,6 +598,7 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 			'text that looks like an id'        => [ 'aria_hidden', '<span>Use id="old"</span>', '<span>Use id="new"</span>' ],
 			'another element id'                => [ 'aria_hidden', '<div class="panel" id="tab-1">Same</div>', '<div class="panel" id="tab-2">Same</div>' ],
 			'another iframe id'                 => [ 'frame-title', '<iframe class="map" id="map-old" src="https://maps.example.com/embed"></iframe>', '<iframe class="map" id="map-new" src="https://maps.example.com/embed"></iframe>' ],
+			'video iframe author id'            => [ 'video_present', '<iframe class="embed" id="hero-video" src="https://www.youtube.com/embed/abc"></iframe>', '<iframe class="embed" id="promo-video" src="https://www.youtube.com/embed/abc"></iframe>' ],
 		];
 	}
 
@@ -1030,16 +1032,16 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 
 	/** A regenerated element id is not a different element: the dismissal moves to the new selector. */
 	public function test_regenerated_element_id_keeps_dismissal() {
-		$before = '<iframe id="video-a1b2c3" src="https://www.youtube.com/embed/abc"></iframe>';
-		$after  = '<iframe id="video-d4e5f6" src="https://www.youtube.com/embed/abc"></iframe>';
+		$before = '<iframe id="fitvid776065" src="https://www.youtube.com/embed/abc"></iframe>';
+		$after  = '<iframe id="fitvid935769" src="https://www.youtube.com/embed/abc"></iframe>';
 		$path   = 'html > body > iframe:nth-child(1)';
 
-		$this->scan( [ $this->violation( '#video-a1b2c3', $before, $path, 'video_present', "//iframe[@id='video-a1b2c3']" ) ] );
+		$this->scan( [ $this->violation( '#fitvid776065', $before, $path, 'video_present', "//iframe[@id='fitvid776065']" ) ] );
 		$id = $this->rows()[0]['id'];
 		$this->dismiss( $id );
-		$this->scan( [ $this->violation( '#video-d4e5f6', $after, $path, 'video_present', "//iframe[@id='video-d4e5f6']" ) ] );
+		$this->scan( [ $this->violation( '#fitvid935769', $after, $path, 'video_present', "//iframe[@id='fitvid935769']" ) ] );
 
-		$kept = $this->assert_only_dismissed( '#video-d4e5f6' );
+		$kept = $this->assert_only_dismissed( '#fitvid935769' );
 		$this->assertSame( $id, $kept['id'] );
 	}
 

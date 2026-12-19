@@ -48,9 +48,9 @@ class IssueSignature {
 	public function of( string $rule, string $stored_object ): string {
 		$html = html_entity_decode( $stored_object, ENT_QUOTES | ENT_HTML5 );
 
-		// Video embeds get a random id from Embed Plus/FitVids on each render, so it does not name them.
+		// Embed Plus and FitVids give video embeds a random id on each render, so it does not name them.
 		$tags = new \WP_HTML_Tag_Processor( $html );
-		if ( $tags->next_tag() && $this->is_video_embed( $tags ) ) {
+		if ( $tags->next_tag() && preg_match( '/^(?:fitvid|_ytid_)/i', (string) $tags->get_attribute( 'id' ) ) ) {
 			$tags->remove_attribute( 'id' );
 			$html = $tags->get_updated_html();
 		}
@@ -109,29 +109,6 @@ class IssueSignature {
 		}
 
 		return trim( $html );
-	}
-
-	/**
-	 * Whether the tag is an embedded video, which can get a random id on each render from Embed Plus/FitVids.
-	 *
-	 * @param \WP_HTML_Tag_Processor $tags Tag at the current tag.
-	 *
-	 * @return bool
-	 */
-	private function is_video_embed( \WP_HTML_Tag_Processor $tags ): bool {
-		if ( ! in_array( $tags->get_tag(), [ 'IFRAME', 'EMBED', 'OBJECT' ], true ) ) {
-			return false;
-		}
-
-		foreach ( [ 'src', 'data', 'type', 'data-ep-src', 'class' ] as $name ) {
-			$value = (string) $tags->get_attribute( $name );
-
-			if ( preg_match( '/youtube|youtu\.be|vimeo|video\/|\.(?:3gp|asf|asx|avi|flv|m4p|mov|mp4|mpeg|mpeg2|mpg|mpv|ogg|ogv|qtl|smi|smil|wav|wax|webm|wmv|wmp|wmx)(?:\?|$)/i', $value ) ) {
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	/**
