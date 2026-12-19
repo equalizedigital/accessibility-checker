@@ -40,13 +40,14 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 	/**
 	 * Build one violation the way the page scanner reports it.
 	 *
-	 * @param string $selector CSS selector.
-	 * @param string $html     Element outer HTML.
-	 * @param string $ancestry Full nth-child path.
-	 * @param string $rule     Rule slug.
+	 * @param string      $selector CSS selector.
+	 * @param string      $html     Element outer HTML.
+	 * @param string      $ancestry Full nth-child path.
+	 * @param string      $rule     Rule slug.
+	 * @param string|null $xpath    XPath, when it differs from a path built out of the ancestry.
 	 * @return array
 	 */
-	private function violation( $selector, $html = self::STAR, $ancestry = '', $rule = 'aria_hidden' ) {
+	private function violation( $selector, $html = self::STAR, $ancestry = '', $rule = 'aria_hidden', $xpath = null ) {
 		$ancestry = '' === $ancestry ? 'html > body > ' . ( is_string( $selector ) ? $selector : 'x-host' ) : $ancestry;
 
 		return [
@@ -55,7 +56,7 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 			'impact'   => 'warning',
 			'selector' => [ $selector ],
 			'ancestry' => [ $ancestry ],
-			'xpath'    => [ '/' . str_replace( ' > ', '/', $ancestry ) ],
+			'xpath'    => [ null === $xpath ? '/' . str_replace( ' > ', '/', $ancestry ) : $xpath ],
 		];
 	}
 
@@ -550,10 +551,16 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 	 */
 	public function provide_unedited_elements() {
 		return [
-			'page body'          => [ 'missing_headings', 'body', '<body class="page logged-in"><script>var s={"nonce":"aaaaaaaaaa"};</script><p>Posted 1 hour ago</p></body>', '<body class="page"><script>var s={"nonce":"bbbbbbbbbb"};</script><p>Posted 3 hours ago</p></body>' ],
-			'carousel state'     => [ 'slider_present', '.slider', '<div class="slider slick-slider" style="width:900px"><div class="slick-active" aria-hidden="false">1</div></div>', '<div class="slider slick-slider slick-initialized" style="width:600px"><div class="slick-active" aria-hidden="true">1</div></div>' ],
-			'table rows'         => [ 'missing_table_header', '.prices', '<table class="prices"><tr><td>1</td></tr></table>', '<table class="prices"><tr><td>2</td></tr></table>' ],
-			'core image loading' => [ 'img_alt_redundant', '.wp-image-12', '<img class="wp-image-12" src="a.png" alt="a" sizes="auto, 100vw">', '<img fetchpriority="high" decoding="async" loading="lazy" class="wp-image-12" src="a.png" alt="a" sizes="100vw">' ],
+			'page body'                   => [ 'missing_headings', 'body', '<body class="page logged-in"><script>var s={"nonce":"aaaaaaaaaa"};</script><p>Posted 1 hour ago</p></body>', '<body class="page"><script>var s={"nonce":"bbbbbbbbbb"};</script><p>Posted 3 hours ago</p></body>' ],
+			'carousel state'              => [ 'slider_present', '.slider', '<div class="slider slick-slider" style="width:900px"><div class="slick-active" aria-hidden="false">1</div></div>', '<div class="slider slick-slider slick-initialized" style="width:600px"><div class="slick-active" aria-hidden="true">1</div></div>' ],
+			'table rows'                  => [ 'missing_table_header', '.prices', '<table class="prices"><tr><td>1</td></tr></table>', '<table class="prices"><tr><td>2</td></tr></table>' ],
+			'core image loading'          => [ 'img_alt_redundant', '.wp-image-12', '<img class="wp-image-12" src="a.png" alt="a" sizes="auto, 100vw">', '<img fetchpriority="high" decoding="async" loading="lazy" class="wp-image-12" src="a.png" alt="a" sizes="100vw">' ],
+			'regenerated video id'        => [ 'video_present', '.embed', '<iframe class="embed" id="fitvid776065" src="https://www.youtube.com/embed/abc"></iframe>', '<iframe class="embed" id="fitvid935769" src="https://www.youtube.com/embed/abc"></iframe>' ],
+			'video id with an apostrophe' => [ 'video_present', '.embed', "<iframe class=\"embed\" id=\"fitvid'old\" src=\"https://www.youtube.com/embed/abc\"></iframe>", "<iframe class=\"embed\" id=\"fitvid'new\" src=\"https://www.youtube.com/embed/abc\"></iframe>" ],
+			'missing transcript video id' => [ 'missing_transcript', '.embed', '<iframe class="embed" id="fitvid776065" src="https://www.youtube.com/embed/abc" title="Video"></iframe>', '<iframe class="embed" id="fitvid935769" src="https://www.youtube.com/embed/abc" title="Video"></iframe>' ],
+			'embed plus video id'         => [ 'video_present', '.embed', '<iframe class="__youtube_prefs__" id="_ytid_54299" src="https://www.youtube.com/embed/abc" title="Video"></iframe>', '<iframe class="__youtube_prefs__" id="_ytid_42931" src="https://www.youtube.com/embed/abc" title="Video"></iframe>' ],
+			'bare video file id'          => [ 'aria_hidden', '.embed', '<embed class="embed" id="fitvid1" src="clip.mp4">', '<embed class="embed" id="fitvid2" src="clip.mp4">' ],
+			'embed plus wrapper id'       => [ 'aria_hidden', '.embed', '<div class="embed" id="_ytid_54299">x</div>', '<div class="embed" id="_ytid_42931">x</div>' ],
 		];
 	}
 
@@ -587,6 +594,11 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 			'another table'                     => [ 'missing_table_header', '<table class="prices"></table>', '<table class="staff"></table>' ],
 			'another video inside the player'   => [ 'video_present', '<video class="player"><source src="a.mp4"></video>', '<video class="player"><source src="b.mp4"></video>' ],
 			'another video frame'               => [ 'video_present', '<iframe src="https://example.com/embed/a"></iframe>', '<iframe src="https://example.com/embed/b"></iframe>' ],
+			'alt text that looks like an id'    => [ 'img_alt_redundant', "<img src=\"a.png\" alt='Use id=\"old\"'>", "<img src=\"a.png\" alt='Use id=\"new\"'>" ],
+			'text that looks like an id'        => [ 'aria_hidden', '<span>Use id="old"</span>', '<span>Use id="new"</span>' ],
+			'another element id'                => [ 'aria_hidden', '<div class="panel" id="tab-1">Same</div>', '<div class="panel" id="tab-2">Same</div>' ],
+			'another iframe id'                 => [ 'frame-title', '<iframe class="map" id="map-old" src="https://maps.example.com/embed"></iframe>', '<iframe class="map" id="map-new" src="https://maps.example.com/embed"></iframe>' ],
+			'video iframe author id'            => [ 'video_present', '<iframe class="embed" id="hero-video" src="https://www.youtube.com/embed/abc"></iframe>', '<iframe class="embed" id="promo-video" src="https://www.youtube.com/embed/abc"></iframe>' ],
 		];
 	}
 
@@ -1016,5 +1028,65 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 		$this->assertSame( $ids, wp_list_pluck( $rows, 'id' ) );
 		$this->assertSame( [ '1', '1', '1' ], wp_list_pluck( $rows, 'ignre' ) );
 		$this->assertSame( $after, wp_list_pluck( $rows, 'selector' ) );
+	}
+
+	/** A regenerated element id is not a different element: the dismissal moves to the new selector. */
+	public function test_regenerated_element_id_keeps_dismissal() {
+		$before = '<iframe id="fitvid776065" src="https://www.youtube.com/embed/abc"></iframe>';
+		$after  = '<iframe id="fitvid935769" src="https://www.youtube.com/embed/abc"></iframe>';
+		$path   = 'html > body > iframe:nth-child(1)';
+
+		$this->scan( [ $this->violation( '#fitvid776065', $before, $path, 'video_present', "//iframe[@id='fitvid776065']" ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$this->scan( [ $this->violation( '#fitvid935769', $after, $path, 'video_present', "//iframe[@id='fitvid935769']" ) ] );
+
+		$kept = $this->assert_only_dismissed( '#fitvid935769' );
+		$this->assertSame( $id, $kept['id'] );
+	}
+
+	/** Another rule reporting the same embedded video follows its regenerated id. */
+	public function test_missing_transcript_keeps_dismissal_when_video_id_regenerates() {
+		$before = '<iframe id="fitvid776065" title="Video" src="https://www.youtube.com/embed/abc"></iframe>';
+		$after  = '<iframe id="fitvid935769" title="Video" src="https://www.youtube.com/embed/abc"></iframe>';
+		$path   = 'html > body > main > iframe:nth-child(1)';
+
+		$this->scan( [ $this->violation( '#fitvid776065', $before, $path, 'missing_transcript', "//iframe[@id='fitvid776065']" ) ] );
+		$id = $this->rows()[0]['id'];
+		$this->dismiss( $id );
+		$this->scan( [ $this->violation( '#fitvid935769', $after, $path, 'missing_transcript', "//iframe[@id='fitvid935769']" ) ] );
+
+		$kept = $this->assert_only_dismissed( '#fitvid935769' );
+		$this->assertSame( $id, $kept['id'] );
+	}
+
+	/** Two copies of the same embed keep both dismissals when both ids regenerate. */
+	public function test_two_identical_video_embeds_keep_dismissals_when_ids_regenerate() {
+		$make   = static fn( $video_id ) => '<iframe title="Video" src="https://www.youtube.com/embed/abc" frameborder="0" allowfullscreen="" id="' . $video_id . '" width="100%"></iframe>';
+		$first  = 'html > body > main > div:nth-child(1) > iframe';
+		$second = 'html > body > main > div:nth-child(2) > iframe';
+
+		$this->scan(
+			[
+				$this->violation( '#fitvid111111', $make( 'fitvid111111' ), $first, 'video_present', "//iframe[@id='fitvid111111']" ),
+				$this->violation( '#fitvid222222', $make( 'fitvid222222' ), $second, 'video_present', "//iframe[@id='fitvid222222']" ),
+			]
+		);
+		$ids = wp_list_pluck( $this->rows(), 'id' );
+		foreach ( $ids as $id ) {
+			$this->dismiss( $id );
+		}
+
+		$this->scan(
+			[
+				$this->violation( '#fitvid333333', $make( 'fitvid333333' ), $first, 'video_present', "//iframe[@id='fitvid333333']" ),
+				$this->violation( '#fitvid444444', $make( 'fitvid444444' ), $second, 'video_present', "//iframe[@id='fitvid444444']" ),
+			]
+		);
+
+		$rows = $this->rows();
+		$this->assertSame( $ids, wp_list_pluck( $rows, 'id' ) );
+		$this->assertSame( [ '1', '1' ], wp_list_pluck( $rows, 'ignre' ) );
+		$this->assertSame( [ '#fitvid333333', '#fitvid444444' ], wp_list_pluck( $rows, 'selector' ) );
 	}
 }

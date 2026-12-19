@@ -48,6 +48,13 @@ class IssueSignature {
 	public function of( string $rule, string $stored_object ): string {
 		$html = html_entity_decode( $stored_object, ENT_QUOTES | ENT_HTML5 );
 
+		// Embed Plus and FitVids give video embeds a random id on each render, so it does not name them.
+		$tags = new \WP_HTML_Tag_Processor( $html );
+		if ( $tags->next_tag() && preg_match( '/^(?:fitvid|_ytid_)/i', (string) $tags->get_attribute( 'id' ) ) ) {
+			$tags->remove_attribute( 'id' );
+			$html = $tags->get_updated_html();
+		}
+
 		if ( null === $this->signature_patterns ) {
 			$patterns = [
 				// Block layout and element style classes, which end in a hash or counter.
