@@ -550,11 +550,12 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 	 */
 	public function provide_unedited_elements() {
 		return [
-			'page body'            => [ 'missing_headings', 'body', '<body class="page logged-in"><script>var s={"nonce":"aaaaaaaaaa"};</script><p>Posted 1 hour ago</p></body>', '<body class="page"><script>var s={"nonce":"bbbbbbbbbb"};</script><p>Posted 3 hours ago</p></body>' ],
-			'carousel state'       => [ 'slider_present', '.slider', '<div class="slider slick-slider" style="width:900px"><div class="slick-active" aria-hidden="false">1</div></div>', '<div class="slider slick-slider slick-initialized" style="width:600px"><div class="slick-active" aria-hidden="true">1</div></div>' ],
-			'table rows'           => [ 'missing_table_header', '.prices', '<table class="prices"><tr><td>1</td></tr></table>', '<table class="prices"><tr><td>2</td></tr></table>' ],
-			'core image loading'   => [ 'img_alt_redundant', '.wp-image-12', '<img class="wp-image-12" src="a.png" alt="a" sizes="auto, 100vw">', '<img fetchpriority="high" decoding="async" loading="lazy" class="wp-image-12" src="a.png" alt="a" sizes="100vw">' ],
-			'regenerated video id' => [ 'video_present', '.embed', '<iframe class="embed" id="video-a1b2c3" src="https://player.example/embed/abc"></iframe>', '<iframe class="embed" id="video-d4e5f6" src="https://player.example/embed/abc"></iframe>' ],
+			'page body'                   => [ 'missing_headings', 'body', '<body class="page logged-in"><script>var s={"nonce":"aaaaaaaaaa"};</script><p>Posted 1 hour ago</p></body>', '<body class="page"><script>var s={"nonce":"bbbbbbbbbb"};</script><p>Posted 3 hours ago</p></body>' ],
+			'carousel state'              => [ 'slider_present', '.slider', '<div class="slider slick-slider" style="width:900px"><div class="slick-active" aria-hidden="false">1</div></div>', '<div class="slider slick-slider slick-initialized" style="width:600px"><div class="slick-active" aria-hidden="true">1</div></div>' ],
+			'table rows'                  => [ 'missing_table_header', '.prices', '<table class="prices"><tr><td>1</td></tr></table>', '<table class="prices"><tr><td>2</td></tr></table>' ],
+			'core image loading'          => [ 'img_alt_redundant', '.wp-image-12', '<img class="wp-image-12" src="a.png" alt="a" sizes="auto, 100vw">', '<img fetchpriority="high" decoding="async" loading="lazy" class="wp-image-12" src="a.png" alt="a" sizes="100vw">' ],
+			'regenerated video id'        => [ 'video_present', '.embed', '<iframe class="embed" id="video-a1b2c3" src="https://player.example/embed/abc"></iframe>', '<iframe class="embed" id="video-d4e5f6" src="https://player.example/embed/abc"></iframe>' ],
+			'video id with an apostrophe' => [ 'video_present', '.embed', "<iframe class=\"embed\" id=\"video'old\" src=\"https://player.example/embed/abc\"></iframe>", "<iframe class=\"embed\" id=\"video'new\" src=\"https://player.example/embed/abc\"></iframe>" ],
 		];
 	}
 
@@ -588,6 +589,8 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 			'another table'                     => [ 'missing_table_header', '<table class="prices"></table>', '<table class="staff"></table>' ],
 			'another video inside the player'   => [ 'video_present', '<video class="player"><source src="a.mp4"></video>', '<video class="player"><source src="b.mp4"></video>' ],
 			'another video frame'               => [ 'video_present', '<iframe src="https://example.com/embed/a"></iframe>', '<iframe src="https://example.com/embed/b"></iframe>' ],
+			'alt text that looks like an id'    => [ 'img_alt_redundant', "<img src=\"a.png\" alt='Use id=\"old\"'>", "<img src=\"a.png\" alt='Use id=\"new\"'>" ],
+			'text that looks like an id'        => [ 'aria_hidden', '<span>Use id="old"</span>', '<span>Use id="new"</span>' ],
 		];
 	}
 
