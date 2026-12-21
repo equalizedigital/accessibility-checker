@@ -281,7 +281,7 @@ async function restoreOptIn( page, previous ) {
  */
 async function openBlockEditor( page, postId ) {
 	await openBlockEditorRaw( page, postId );
-	await page.waitForSelector( sel.summaryTab, { state: 'attached', timeout: 180_000 } );
+	await page.waitForSelector( sel.summaryTab, { state: 'attached', timeout: 30_000 } );
 }
 
 /**
