@@ -21,9 +21,31 @@ const {
 	flushStats,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
+	ajaxNonce,
 } = require( './e2e-fixtures' );
 
 const PREFIX = 'edac-ajax';
+let ajaxNonceValue;
+
+/**
+ * Call admin-ajax with an explicit query, returning its parsed JSON body.
+ *
+ * @param {Object} page   Playwright page.
+ * @param {Object} params Query params, including action and nonce.
+ * @return {Promise<{ httpOk: boolean, body: Object }>} Raw response.
+ */
+async function adminAjax( page, params ) {
+	const query = new URLSearchParams( params );
+	const res = await page.request.get( `/wp-admin/admin-ajax.php?${ query.toString() }` );
+	const text = await res.text();
+	let body = null;
+	try {
+		body = JSON.parse( text );
+	} catch ( error ) {
+		body = { raw: text };
+	}
+	return { httpOk: res.ok(), body };
+}
 
 /**
  * Call an admin-ajax action with the plugin's own nonce and parse the payload.
@@ -34,28 +56,7 @@ const PREFIX = 'edac-ajax';
  * @return {Promise<Object>} `{ httpOk, success, data, raw }`.
  */
 async function ajax( page, action, params = {} ) {
-	const nonce = await page.evaluate( () => window.edac_script_vars?.nonce || null );
-
-	const result = await page.evaluate(
-		async ( args ) => {
-			const query = new URLSearchParams( { action: args.action, ...args.params } );
-			if ( args.nonce ) {
-				query.set( 'nonce', args.nonce );
-			}
-			const res = await fetch( `/wp-admin/admin-ajax.php?${ query.toString() }`, {
-				credentials: 'same-origin',
-			} );
-			const text = await res.text();
-			let body = null;
-			try {
-				body = JSON.parse( text );
-			} catch ( error ) {
-				body = { raw: text };
-			}
-			return { ok: res.ok, body };
-		},
-		{ action, params, nonce }
-	);
+	const result = await adminAjax( page, { action, ...params, nonce: ajaxNonceValue } );
 
 	let data = result.body?.data;
 	if ( typeof data === 'string' ) {
@@ -67,7 +68,7 @@ async function ajax( page, action, params = {} ) {
 	}
 
 	return {
-		httpOk: result.ok,
+		httpOk: result.httpOk,
 		success: Boolean( result.body?.success ),
 		data,
 		raw: result.body,
@@ -100,7 +101,6 @@ test.describe( 'admin ajax panels', () => {
 
 	test.beforeAll( async ( { browser } ) => {
 		const page = await browser.newPage();
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 		snapshot = await ensureScannablePostTypes( page );
 
 		fixture = await createPost( page, {
@@ -151,6 +151,7 @@ test.describe( 'admin ajax panels', () => {
 		await dismissIssue( page, Number( rows[ 0 ].id ), { reason: 'remediated', comment: 'Fixed in the template.' } );
 
 		await flushStats( page );
+		ajaxNonceValue = await ajaxNonce( page );
 		await page.close();
 	} );
 
@@ -163,142 +164,106 @@ test.describe( 'admin ajax panels', () => {
 		await page.close();
 	} );
 
-	test( 'the details endpoint returns grouped rule markup', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+	test( 'the details endpoint returns grouped rule markup, headings, highlight links and ignore controls', async ( { page } ) => {
 		const response = await ajax( page, 'edac_details_ajax', { post_id: fixture.id } );
+		const data = typeof response.data === 'string' ? response.data : '';
 
-		expect( response.success ).toBe( true );
-		expect( response.data ).toContain( 'edac-details-rule' );
+		await test.step( 'the details endpoint returns grouped rule markup', async () => {
+			expect.soft( response.success ).toBe( true );
+			expect.soft( data ).toContain( 'edac-details-rule' );
+		} );
+
+		await test.step( 'the details endpoint includes a heading per failing rule', async () => {
+			expect.soft( data ).toContain( 'edac-details-rule-heading-empty_button' );
+			expect.soft( data ).toContain( 'edac-details-rule-heading-img_alt_missing' );
+		} );
+
+		await test.step( 'the details endpoint links each issue to its front-end highlight', async () => {
+			expect.soft( data ).toContain( 'edac-details-rule-records-record-actions-highlight-front' );
+			expect.soft( data ).toContain( 'edac=' );
+		} );
+
+		await test.step( 'the details endpoint exposes an ignore control per issue', async () => {
+			expect.soft( data ).toContain( 'edac-details-rule-records-record-actions-ignore' );
+			expect.soft( data ).toContain( 'aria-expanded="false"' );
+		} );
 	} );
 
-	test( 'the details endpoint includes a heading per failing rule', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const response = await ajax( page, 'edac_details_ajax', { post_id: fixture.id } );
-
-		expect( response.data ).toContain( 'edac-details-rule-heading-empty_button' );
-		expect( response.data ).toContain( 'edac-details-rule-heading-img_alt_missing' );
-	} );
-
-	test( 'the details endpoint links each issue to its front-end highlight', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const response = await ajax( page, 'edac_details_ajax', { post_id: fixture.id } );
-
-		expect( response.data ).toContain( 'edac-details-rule-records-record-actions-highlight-front' );
-		expect( response.data ).toContain( 'edac=' );
-	} );
-
-	test( 'the details endpoint exposes an ignore control per issue', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const response = await ajax( page, 'edac_details_ajax', { post_id: fixture.id } );
-
-		expect( response.data ).toContain( 'edac-details-rule-records-record-actions-ignore' );
-		expect( response.data ).toContain( 'aria-expanded="false"' );
-	} );
-
-	test( 'the details endpoint reports how many issues were dismissed', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+	test( 'the details endpoint reports dismissed issues with their comment and reopen action', async ( { page } ) => {
 		await flushStats( page );
 		const response = await ajax( page, 'edac_details_ajax', { post_id: dismissedFixture.id } );
+		const data = typeof response.data === 'string' ? response.data : '';
 
-		expect( response.success ).toBe( true );
-		expect( response.data ).toContain( 'Dismissed Issue' );
+		await test.step( 'the details endpoint reports how many issues were dismissed', async () => {
+			expect.soft( response.success ).toBe( true );
+			expect.soft( data ).toContain( 'Dismissed Issue' );
+		} );
+
+		await test.step( 'the details endpoint renders the stored comment on a dismissed issue', async () => {
+			expect.soft( data ).toContain( 'Fixed in the template.' );
+		} );
+
+		await test.step( 'the details endpoint offers a reopen action on a dismissed issue', async () => {
+			expect.soft( data ).toMatch( /data-action="disable"/ );
+			expect.soft( data ).toContain( 'Reopen Issue' );
+		} );
 	} );
 
-	test( 'the details endpoint renders the stored comment on a dismissed issue', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const response = await ajax( page, 'edac_details_ajax', { post_id: dismissedFixture.id } );
+	test( 'the details and summary endpoints reject a bad nonce', async ( { page } ) => {
+		const details = await adminAjax( page, {
+			action: 'edac_details_ajax',
+			post_id: fixture.id,
+			nonce: 'not-a-nonce',
+		} );
+		expect( details.body?.success ).toBe( false );
+		expect( String( errorCode( details.body?.data ) ) ).toBe( '-1' );
 
-		expect( response.data ).toContain( 'Fixed in the template.' );
-	} );
-
-	test( 'the details endpoint offers a reopen action on a dismissed issue', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const response = await ajax( page, 'edac_details_ajax', { post_id: dismissedFixture.id } );
-
-		expect( response.data ).toMatch( /data-action="disable"/ );
-		expect( response.data ).toContain( 'Reopen Issue' );
-	} );
-
-	test( 'the details endpoint rejects a bad nonce', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const nonce = 'not-a-nonce';
-		const result = await page.evaluate(
-			async ( args ) => {
-				const res = await fetch(
-					`/wp-admin/admin-ajax.php?action=edac_details_ajax&post_id=${ args.postId }&nonce=${ args.nonce }`,
-					{ credentials: 'same-origin' }
-				);
-				return res.json();
-			},
-			{ postId: fixture.id, nonce }
-		);
-
-		expect( result.success ).toBe( false );
-		expect( String( errorCode( result.data ) ) ).toBe( '-1' );
+		const summary = await adminAjax( page, {
+			action: 'edac_summary_ajax',
+			post_id: fixture.id,
+			nonce: 'bad',
+		} );
+		expect( summary.body?.success ).toBe( false );
+		expect( String( errorCode( summary.body?.data ) ) ).toBe( '-1' );
 	} );
 
 	test( 'the details endpoint requires a post id', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const nonce = await page.evaluate( () => window.edac_script_vars.nonce );
-		const result = await page.evaluate(
-			async ( args ) => {
-				const res = await fetch( `/wp-admin/admin-ajax.php?action=edac_details_ajax&nonce=${ args.nonce }`, {
-					credentials: 'same-origin',
-				} );
-				return res.json();
-			},
-			{ nonce }
-		);
+		const result = await adminAjax( page, {
+			action: 'edac_details_ajax',
+			nonce: ajaxNonceValue,
+		} );
 
-		expect( result.success ).toBe( false );
-		expect( String( errorCode( result.data ) ) ).toBe( '-2' );
+		expect( result.body?.success ).toBe( false );
+		expect( String( errorCode( result.body?.data ) ) ).toBe( '-2' );
 	} );
 
-	test( 'the summary endpoint returns the passed-checks markup', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+	test( 'the summary endpoint returns the passed-checks markup and simplified summary guidance', async ( { page } ) => {
 		const response = await ajax( page, 'edac_summary_ajax', { post_id: fixture.id } );
+		const content = response.data?.content || '';
 
-		expect( response.success ).toBe( true );
-		expect( response.data.content ).toContain( 'edac-summary' );
-		expect( response.data.content ).toMatch( /Passed|passed/ );
+		await test.step( 'the summary endpoint returns the passed-checks markup', async () => {
+			expect.soft( response.success ).toBe( true );
+			expect.soft( content ).toContain( 'edac-summary' );
+			expect.soft( content ).toMatch( /Passed|passed/ );
+		} );
+
+		await test.step( 'the summary endpoint includes the simplified summary guidance', async () => {
+			expect.soft( content ).toContain( 'Simplified summary' );
+		} );
 	} );
 
-	test( 'the summary endpoint includes the simplified summary guidance', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const response = await ajax( page, 'edac_summary_ajax', { post_id: fixture.id } );
-
-		expect( response.data.content ).toContain( 'Simplified summary' );
-	} );
-
-	test( 'the readability endpoint returns a grade', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+	test( 'the readability endpoint returns a grade or a missing-summary message', async ( { page } ) => {
 		const response = await ajax( page, 'edac_readability_ajax', { post_id: fixture.id } );
 
-		expect( response.success ).toBe( true );
-		expect( response.data ).toMatch( /grade|Grade|reading/i );
-	} );
+		await test.step( 'the readability endpoint returns a grade', async () => {
+			expect.soft( response.success ).toBe( true );
+			expect.soft( response.data ).toMatch( /grade|Grade|reading/i );
+		} );
 
-	test( 'the readability endpoint reports a missing summary', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const response = await ajax( page, 'edac_readability_ajax', { post_id: fixture.id } );
-
-		expect( response.data ).toMatch( /does not contain enough content|not necessary|higher than 9th grade/i );
-	} );
-
-	test( 'the summary endpoint rejects a bad nonce', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		const result = await page.evaluate(
-			async ( args ) => {
-				const res = await fetch(
-					`/wp-admin/admin-ajax.php?action=edac_summary_ajax&post_id=${ args.postId }&nonce=bad`,
-					{ credentials: 'same-origin' }
-				);
-				return res.json();
-			},
-			{ postId: fixture.id }
-		);
-
-		expect( result.success ).toBe( false );
-		expect( String( errorCode( result.data ) ) ).toBe( '-1' );
+		await test.step( 'the readability endpoint reports a missing summary', async () => {
+			expect.soft( response.data ).toMatch(
+				/does not contain enough content|not necessary|higher than 9th grade/i
+			);
+		} );
 	} );
 } );

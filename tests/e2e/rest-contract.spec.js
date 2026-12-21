@@ -8,6 +8,7 @@
  */
 const { test, expect } = require( '@playwright/test' );
 const {
+	api,
 	pluginApi,
 	createPost,
 	deletePost,
@@ -38,7 +39,6 @@ test.describe( 'plugin REST contracts', () => {
 
 	test.beforeAll( async ( { browser } ) => {
 		const page = await browser.newPage();
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 		snapshot = await ensureScannablePostTypes( page );
 		await page.close();
 	} );
@@ -65,7 +65,6 @@ test.describe( 'plugin REST contracts', () => {
 	} );
 
 	test( 'the test endpoint reports edit permissions for an administrator', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 		const result = await pluginApi( page, '/test' );
 
 		expect( result.ok ).toBe( true );
@@ -87,7 +86,6 @@ test.describe( 'plugin REST contracts', () => {
 	} );
 
 	test( 'the scans-stats endpoint returns the summary shape', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 		const result = await pluginApi( page, '/scans-stats' );
 
 		expect( result.ok ).toBe( true );
@@ -123,7 +121,6 @@ test.describe( 'plugin REST contracts', () => {
 	test( 'saving scan results stores one row per violation', async ( { page } ) => {
 		const fixture = await freshPost( page, 'store' );
 		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 			const saved = await seedIssues( page, fixture.id, standardViolations() );
 			expect( saved.body.success ).toBe( true );
 
@@ -139,19 +136,15 @@ test.describe( 'plugin REST contracts', () => {
 	test( 'saving scan results writes the summary meta', async ( { page } ) => {
 		const fixture = await freshPost( page, 'summary' );
 		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 			await seedIssues( page, fixture.id, standardViolations() );
 
-			const meta = await page.evaluate( async ( args ) => {
-				const res = await fetch(
-					`/wp-json/edac-e2e/v1/post-meta?post_id=${ args.id }&keys[]=_edac_summary&keys[]=_edac_post_checked_js`,
-					{ headers: { 'X-WP-Nonce': args.nonce }, credentials: 'same-origin' }
-				);
-				return res.json();
-			}, { id: fixture.id, nonce: await page.evaluate( () => window.wpApiSettings?.nonce ) } );
-
-			expect( meta.meta._edac_summary.isSet ).toBe( true );
-			expect( meta.meta._edac_post_checked_js.isSet ).toBe( true );
+			const meta = await api(
+				page,
+				`/post-meta?post_id=${ fixture.id }&keys[]=_edac_summary&keys[]=_edac_post_checked_js`
+			);
+			expect( meta.ok ).toBe( true );
+			expect( meta.body.meta._edac_summary.isSet ).toBe( true );
+			expect( meta.body.meta._edac_post_checked_js.isSet ).toBe( true );
 		} finally {
 			await deletePost( page, fixture.id );
 		}
@@ -161,7 +154,6 @@ test.describe( 'plugin REST contracts', () => {
 		const first = await freshPost( page, 'clear-a' );
 		const second = await freshPost( page, 'clear-b' );
 		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 			await seedIssues( page, first.id, standardViolations() );
 			await seedIssues( page, second.id, standardViolations( { prefix: 'edac-b' } ) );
 
@@ -181,7 +173,6 @@ test.describe( 'plugin REST contracts', () => {
 	test( 'the reset helper clears rows and scan meta', async ( { page } ) => {
 		const fixture = await freshPost( page, 'reset' );
 		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 			await seedIssues( page, fixture.id, standardViolations() );
 
 			expect( await resetPost( page, fixture.id ) ).toBe( 3 );
@@ -207,7 +198,6 @@ test.describe( 'plugin REST contracts', () => {
 	test( 'dismissing one issue leaves the other rows untouched', async ( { page } ) => {
 		const fixture = await freshPost( page, 'dismiss-one' );
 		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 			await seedIssues( page, fixture.id, standardViolations() );
 			const before = await getIssues( page, fixture.id );
 
@@ -228,7 +218,6 @@ test.describe( 'plugin REST contracts', () => {
 	test( 'reopening an issue that was never dismissed is harmless', async ( { page } ) => {
 		const fixture = await freshPost( page, 'reopen-clean' );
 		try {
-			await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 			await seedIssues( page, fixture.id, standardViolations() );
 			const rows = await getIssues( page, fixture.id );
 
@@ -262,7 +251,6 @@ test.describe( 'plugin REST contracts', () => {
 	} );
 
 	test( 'an administrator can clear the cached stats', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
 		const result = await pluginApi( page, '/clear-cached-scans-stats', { method: 'POST', body: {} } );
 		expect( result.ok ).toBe( true );
 		expect( result.body.success ).toBe( true );
