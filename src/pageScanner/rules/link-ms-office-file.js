@@ -12,6 +12,7 @@ const selectorString = msOfficeFileExtensions.map( ( extension ) => `a[href$="${
 
 export default {
 	id: 'link_ms_office_file',
+	impact: 'serious',
 	selector: selectorString,
 	excludeHidden: false,
 	tags: [

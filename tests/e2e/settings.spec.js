@@ -67,6 +67,27 @@ test.describe( 'settings', () => {
 		}
 	} );
 
+	test( 'simplified summary instructions follow position changes without saving', async ( { page } ) => {
+		await page.goto( SETTINGS_PAGE, { waitUntil: 'load' } );
+
+		const position = page.getByRole( 'group', { name: 'Simplified Summary Position' } );
+		const after = position.getByRole( 'radio', { name: 'After the content' } );
+		const manual = position.getByRole( 'radio', { name: 'Insert manually' } );
+		const before = position.getByRole( 'radio', { name: 'Before the content' } );
+		const instructions = page.locator( '#ac-simplified-summary-option-code' );
+
+		await after.check();
+		await expect( instructions ).toBeHidden();
+		await manual.check();
+		await expect( instructions ).toBeVisible();
+		await before.check();
+		await expect( instructions ).toBeHidden();
+		await manual.check();
+		await expect( instructions ).toBeVisible();
+		await after.check();
+		await expect( instructions ).toBeHidden();
+	} );
+
 	test.describe( 'editor gating', () => {
 		let fixture;
 

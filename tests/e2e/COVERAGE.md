@@ -78,10 +78,10 @@ option is a remote option-write primitive. Add keys there deliberately.
 | `highlighter-panel-flows.spec.js` | 18 | medium | Panel as an administrator uses it: stored issues, markers, Next/Previous, deep links, menu, Disable Styles, docking, dismiss/reopen, Clear Issues |
 | `roles.spec.js` | 27 | medium | Per-role visibility and permissions: admin menu, meta box, dismiss by role, logged-out visitors |
 | `scan-results-api.spec.js` | 25 | fast | post-scan-results contract: grouping, stored selector/markup, failed and unknown inputs, stale-row purge, clear-issues |
-| `site-settings.spec.js` | 25 | medium | Settings behaviour: tabs, statement and policy link, simplified summary position/prompt/shortcode, highlighter side |
+| `site-settings.spec.js` | 24 | medium | Settings behaviour: tabs, statement and policy link, simplified summary position/prompt/shortcode, highlighter side |
 | `pro-paths.spec.js` | 17 | skipped on free | Pro-only surfaces, each skipped cleanly when Pro is absent |
 
-Total: **472** `test()` declarations across the 30 files above, **480** runs — the
+Total: **471** `test()` declarations across the 30 files above, **479** runs — the
 `admin-screens.spec.js` loop declaration runs nine times and the counter sees it once.
 
 ## Slow files

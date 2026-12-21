@@ -396,6 +396,26 @@ add_action(
 		);
 
 		/*
+		 * Every saved issue row for a post, addressed by the post id in the path.
+		 *
+		 * The dismissal specs read this form; `/issues` above takes `post_id` as
+		 * a query parameter instead.
+		 */
+		register_rest_route(
+			'edac-e2e/v1',
+			'/issues/(?P<id>\d+)',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $admin_only,
+				'callback'            => function ( $request ) {
+					global $wpdb;
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Test-only read of the plugin's table.
+					return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE postid = %d ORDER BY id', $wpdb->prefix . 'accessibility_checker', $request['id'] ), ARRAY_A );
+				},
+			]
+		);
+
+		/*
 		 * Delete a post's saved scan data and scan meta.
 		 *
 		 * Only the keys the plugin itself writes are touched, so a fixture post

@@ -65,7 +65,7 @@ const edacScriptVars = edac_script_vars;
 			jQuery( '#ac-simplified-summary-option-code' ).show();
 		}
 		jQuery( 'input[type=radio][name=edac_simplified_summary_position]' ).on(
-			'load',
+			'change',
 			function() {
 				if ( this.value === 'none' ) {
 					jQuery( '#ac-simplified-summary-option-code' ).show();

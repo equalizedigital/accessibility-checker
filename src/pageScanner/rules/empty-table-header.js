@@ -1,5 +1,6 @@
 export default {
 	id: 'empty_table_header',
+	impact: 'serious',
 	selector: 'th, [role="columnheader"], [role="rowheader"]',
 	excludeHidden: false,
 	tags: [ 'wcag2a', 'wcag131', 'wcag412' ],
