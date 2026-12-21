@@ -13,7 +13,7 @@ const {
 	trackScanSaveEvents,
 	waitForScanSaveEvents,
 } = require( './helpers' );
-const { rest, deletePost } = require( './e2e-fixtures' );
+const { rest, deletePost, withUserMeta } = require( './e2e-fixtures' );
 
 const PROFILE_PAGE = '/wp-admin/profile.php';
 const ROOT = '#wp-admin-bar-accessibility-checker';
@@ -159,14 +159,16 @@ test.describe( 'dashboard widget', () => {
 		expect( env.status ).toBe( 200 );
 		test.skip( 'sqlite' === env.body.db_engine, 'Multi-column COUNT(DISTINCT) is not supported on SQLite' );
 
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'load' } );
-		const widget = page.locator( '#edac_dashboard_scan_summary' );
-		await expect( widget ).toBeVisible();
+		await withUserMeta( page, { edac_dashboard_cta_dismissed: null }, async () => {
+			await page.goto( '/wp-admin/index.php', { waitUntil: 'load' } );
+			const widget = page.locator( '#edac_dashboard_scan_summary' );
+			await expect( widget ).toBeVisible();
 
-		// Server-rendered as "-" and replaced by the scans-stats-by-post-types response.
-		for ( const id of [ '#page-errors', '#page-contrast-errors', '#page-warnings', '#post-errors' ] ) {
-			await expect( widget.locator( id ), id ).toHaveText( /^\d[\d,.\s]*$/ );
-		}
+			// Server-rendered as "-" and replaced by the scans-stats-by-post-types response.
+			for ( const id of [ '#page-errors', '#page-contrast-errors', '#page-warnings', '#post-errors' ] ) {
+				await expect( widget.locator( id ), id ).toHaveText( /^\d[\d,.\s]*$/ );
+			}
+		} );
 	} );
 } );
 
