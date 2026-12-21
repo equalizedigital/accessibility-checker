@@ -531,4 +531,22 @@ class FrontendHighlightAjaxTest extends WP_Ajax_UnitTestCase {
 
 		$this->assertSame( [ 'img_alt_missing' ], array_column( $issues, 'rule' ) );
 	}
+
+	/**
+	 * Markers for issues on one element stack by ID, so the issues must be read in that order.
+	 *
+	 * The query itself is checked, because the database tends to return this order anyway.
+	 */
+	public function test_get_issues_reads_rows_in_id_order() {
+		$queries = [];
+		$capture = static function ( $query ) use ( &$queries ) {
+			$queries[] = $query;
+			return $query;
+		};
+		add_filter( 'query', $capture );
+		$this->frontend_highlight->get_issues( self::$post_id );
+		remove_filter( 'query', $capture );
+
+		$this->assertNotEmpty( preg_grep( '/^SELECT .*accessibility_checker.* ORDER BY id$/', $queries ) );
+	}
 }
