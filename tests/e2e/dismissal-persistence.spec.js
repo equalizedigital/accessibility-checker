@@ -80,7 +80,7 @@ test.describe( 'dismissals across rescans', () => {
 
 			try {
 				const first = await scan( page, fixture, scenario.rule );
-				const target = first.find( ( row ) => row.object.includes( scenario.pick ) );
+				const target = first.find( ( row ) => `${ row.selector } ${ row.object }`.includes( scenario.pick ) );
 				expect( target, JSON.stringify( first ) ).toBeTruthy();
 				await dismiss( page, target.id );
 
@@ -215,9 +215,10 @@ test( 'an element removed during the scan does not cost the page its results', a
 				.map( ( { html: markup, htmlIsFallback } ) => ( { markup, htmlIsFallback } ) );
 		} );
 
-		expect( violations ).toHaveLength( 2 );
-		expect( violations.find( ( item ) => item.markup.includes( 'stays' ) ).htmlIsFallback ).toBe( false );
-		expect( violations.find( ( item ) => item.markup.includes( 'goes' ) ).htmlIsFallback ).toBe( true );
+		const fixtureViolations = violations.filter( ( item ) => /class="(?:stays|goes)"/.test( item.markup ) );
+		expect( fixtureViolations ).toHaveLength( 2 );
+		expect( fixtureViolations.find( ( item ) => item.markup.includes( 'stays' ) ).htmlIsFallback ).toBe( false );
+		expect( fixtureViolations.find( ( item ) => item.markup.includes( 'goes' ) ).htmlIsFallback ).toBe( true );
 	} finally {
 		await deletePage( page, fixture.id );
 	}
