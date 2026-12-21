@@ -80,22 +80,26 @@ const handleClose = () => {
 	isClosing = true;
 	++generation;
 
+	// The opener's context (the metabox's), so the list reloaded after either event can put focus back.
+	const refreshContext = modalState.refreshContext || null;
+
 	if ( pendingRefetch && ! pendingRescan ) {
-		// The opener's context (the metabox's), so the reloaded list can put focus back.
 		const event = new CustomEvent( 'edac-ignore-updated', {
-			detail: { pending: true, refreshContext: modalState.refreshContext || null },
+			detail: { pending: true, refreshContext },
 		} );
 		window.dispatchEvent( event );
-		pendingRefetch = false;
 	}
 
 	if ( pendingRescan ) {
 		const rescanEvent = new CustomEvent( 'edac-scan-requested', {
-			detail: { success: true },
+			detail: { success: true, refreshContext },
 		} );
 		document.dispatchEvent( rescanEvent );
-		pendingRescan = false;
 	}
+
+	// Both are done with whichever event went out: a rescan reloads the list too.
+	pendingRefetch = false;
+	pendingRescan = false;
 
 	setTimeout( () => {
 		const container = document.getElementById( MODAL_CONTAINER_ID );
@@ -154,4 +158,6 @@ if ( typeof window !== 'undefined' ) {
 		generation: () => generation,
 		close: closeIssueModal,
 	};
+	// For callers that ran before this script did (the metabox, when scripts are delayed).
+	window.dispatchEvent( new CustomEvent( 'edac-issue-modal-ready' ) );
 }

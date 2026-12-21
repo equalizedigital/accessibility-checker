@@ -1,5 +1,5 @@
 import { speak } from '@wordpress/a11y';
-import { findIssue, initIssueDetailsButtons } from '../../../src/admin/details/open-issue-details';
+import { findIssue, initIssueDetailsButtons, MODAL_WAIT_MS } from '../../../src/admin/details/open-issue-details';
 
 jest.mock( '@wordpress/a11y', () => ( { speak: jest.fn() } ), { virtual: true } );
 
@@ -226,5 +226,52 @@ describe( 'initIssueDetailsButtons', () => {
 			<button class="edac-details-rule-records-record-actions-fix" data-issue-id="41" hidden>Fix</button>` );
 		initIssueDetailsButtons( container, vars );
 		container.querySelectorAll( 'button' ).forEach( ( button ) => expect( button.hidden ).toBe( true ) );
+	} );
+
+	test( 'shows the buttons when the modal\'s script runs after the list', async () => {
+		delete window.edacIssueModal;
+		const container = panel( row() );
+		initIssueDetailsButtons( container, vars );
+		const button = container.querySelector( 'button' );
+		expect( button.hidden ).toBe( true );
+
+		window.edacIssueModal = { open };
+		window.dispatchEvent( new CustomEvent( 'edac-issue-modal-ready' ) );
+		expect( button.hidden ).toBe( false );
+
+		button.click();
+		await flush();
+		expect( open ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'says so when the modal has not loaded after a while, and stops saying so once it has', () => {
+		jest.useFakeTimers();
+		delete window.edacIssueModal;
+		const container = panel( row() );
+		initIssueDetailsButtons( container, vars );
+		// A second load of the same tab before the modal comes.
+		initIssueDetailsButtons( container, vars );
+
+		jest.advanceTimersByTime( MODAL_WAIT_MS );
+		const notes = container.querySelectorAll( '.edac-details-modal-missing' );
+		expect( notes ).toHaveLength( 1 );
+		expect( notes[ 0 ].getAttribute( 'role' ) ).toBe( 'status' );
+		expect( notes[ 0 ].textContent ).toContain( 'did not load' );
+
+		window.edacIssueModal = { open };
+		window.dispatchEvent( new CustomEvent( 'edac-issue-modal-ready' ) );
+		expect( container.querySelector( '.edac-details-modal-missing' ) ).toBeNull();
+		expect( container.querySelector( 'button' ).hidden ).toBe( false );
+		jest.useRealTimers();
+	} );
+
+	test( 'a button set up by two loads opens the modal once per press', async () => {
+		const container = panel( row() );
+		initIssueDetailsButtons( container, vars );
+		initIssueDetailsButtons( container, vars );
+		container.querySelector( 'button' ).click();
+		await flush();
+		expect( window.fetch ).toHaveBeenCalledTimes( 1 );
+		expect( open ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

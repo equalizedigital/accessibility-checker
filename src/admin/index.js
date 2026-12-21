@@ -18,6 +18,7 @@ import {
 import { __ } from '@wordpress/i18n';
 import { announceDismissResult } from './details/announce-dismiss-result';
 import { initIssueDetailsButtons } from './details/open-issue-details';
+import { trackRescanFocus } from './details/rescan-focus';
 
 // eslint-disable-next-line camelcase
 const edacScriptVars = edac_script_vars;
@@ -97,8 +98,19 @@ const edacScriptVars = edac_script_vars;
 			}, 300 );
 		} );
 
+		// After a fix setting is saved in the issue details modal, its rescan reloads the list:
+		// focus then goes back to the button that opened the modal.
+		const takeRescanFocus = trackRescanFocus( document );
+
 		// Allow other js to trigger a tab refresh through an event listener. Refactor.
-		const refreshTabDetails = () => {
+		// With a focus context, the Details tab stays open and focus goes back to the issue.
+		const refreshTabDetails = ( refreshContext = null ) => {
+			if ( refreshContext ) {
+				edacDetailsAjax( refreshContext );
+				refreshSummaryAndReadability();
+				return;
+			}
+
 			// reset to first meta box tab
 			clearAllTabsAndPanelState();
 
@@ -116,7 +128,7 @@ const edacScriptVars = edac_script_vars;
 			refreshSummaryAndReadability();
 		};
 		top.addEventListener( 'edac_js_scan_save_complete', function( event ) {
-			refreshTabDetails();
+			refreshTabDetails( takeRescanFocus() );
 		} );
 
 		/**

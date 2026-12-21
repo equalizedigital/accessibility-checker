@@ -64,24 +64,67 @@ const fetchDetails = async ( vars, postId ) => {
 	return payload.data?.details || {};
 };
 
+// How long the metabox waits for the modal's script before saying it did not load.
+export const MODAL_WAIT_MS = 5000;
+const MISSING_NOTE_CLASS = 'edac-details-modal-missing';
+
 /**
  * Show the issue buttons in a freshly loaded Details tab and open the modal from them.
  *
  * The tab is replaced each time it reloads, so this runs after every load. Without the modal
- * (its script not on this screen), the buttons stay hidden.
+ * the buttons stay hidden: if its script runs later (scripts delayed until interaction), the
+ * buttons are shown then; if it has not run after a few seconds, the tab says so, since
+ * dismissing and fix settings are done in the modal.
  *
  * @param {Element} container The Details tab.
  * @param {Object}  vars      The metabox's script vars (postID, edacApiUrl, restNonce).
  */
 export const initIssueDetailsButtons = ( container, vars ) => {
-	if ( ! container || ! window.edacIssueModal?.open ) {
+	if ( ! container ) {
 		return;
 	}
+	if ( ! window.edacIssueModal?.open ) {
+		waitForModal( container, vars );
+		return;
+	}
+	container.querySelector( `.${ MISSING_NOTE_CLASS }` )?.remove();
 	const postId = Number( vars?.postID ) || 0;
 
 	Object.entries( ISSUE_BUTTONS ).forEach( ( [ kind, { selector, section } ] ) => {
 		container.querySelectorAll( selector ).forEach( ( button ) => initButton( button, kind, section, vars, postId ) );
 	} );
+};
+
+/**
+ * Wait for the modal's script: show the buttons when it runs, and say so if it has not by then.
+ *
+ * @param {Element} container The Details tab.
+ * @param {Object}  vars      The metabox's script vars.
+ */
+const waitForModal = ( container, vars ) => {
+	const hasButtons = Object.values( ISSUE_BUTTONS ).some( ( { selector } ) => container.querySelector( selector ) );
+	if ( ! hasButtons ) {
+		return;
+	}
+	let timer = null;
+	const onReady = () => {
+		window.clearTimeout( timer );
+		// A tab reloaded meanwhile was set up by its own load.
+		if ( container.isConnected ) {
+			initIssueDetailsButtons( container, vars );
+		}
+	};
+	window.addEventListener( 'edac-issue-modal-ready', onReady, { once: true } );
+	timer = window.setTimeout( () => {
+		if ( ! container.isConnected || window.edacIssueModal?.open || container.querySelector( `.${ MISSING_NOTE_CLASS }` ) ) {
+			return;
+		}
+		const note = document.createElement( 'p' );
+		note.className = MISSING_NOTE_CLASS;
+		note.setAttribute( 'role', 'status' );
+		note.textContent = __( 'Issue details, dismissing and fix settings need the issue details dialog, which did not load. Reload the page to try again.', 'accessibility-checker' );
+		container.prepend( note );
+	}, MODAL_WAIT_MS );
 };
 
 /**
@@ -94,6 +137,11 @@ export const initIssueDetailsButtons = ( container, vars ) => {
  * @param {number}      postId  The post.
  */
 const initButton = ( button, kind, section, vars, postId ) => {
+	// Set up once, however many loads waited for the modal.
+	if ( button.dataset.edacModalBound ) {
+		return;
+	}
+	button.dataset.edacModalBound = '1';
 	button.hidden = false;
 	button.addEventListener( 'click', async () => {
 		if ( 'true' === button.getAttribute( 'aria-busy' ) ) {
