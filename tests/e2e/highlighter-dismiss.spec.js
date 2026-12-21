@@ -107,126 +107,78 @@ test.describe( 'highlighter dismiss', () => {
 		await openHighlighterPanel( page );
 	}
 
-	test( 'the dismiss control is a collapsed disclosure', async ( { page } ) => {
+	test( 'the dismiss disclosure, form structure and focus match the contract', async ( { page } ) => {
 		const fixture = await fixtureFor( page );
 		try {
 			await openFixture( page, fixture );
 			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
 
 			const toggle = page.locator( '.edac-highlight-panel-description-dismiss-toggle' );
-			await expect( toggle ).toHaveAttribute( 'aria-expanded', 'false' );
-			await expect( toggle ).toHaveAttribute( 'aria-controls', 'edac-highlight-dismiss-form' );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
 
-	test( 'expanding the dismiss control reveals the form', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
+			await test.step( 'the dismiss control is a collapsed disclosure', async () => {
+				await expect( toggle ).toHaveAttribute( 'aria-expanded', 'false' );
+				await expect( toggle ).toHaveAttribute( 'aria-controls', 'edac-highlight-dismiss-form' );
+			} );
 
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await expect( page.locator( '#edac-highlight-dismiss-form' ) ).toBeVisible();
-			await expect( page.locator( '.edac-highlight-panel-description-dismiss-toggle' ) ).toHaveAttribute(
-				'aria-expanded',
-				'true'
-			);
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
+			await toggle.click();
 
-	test( 'the three canonical reasons are listed with their labels', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
+			await test.step( 'expanding the dismiss control reveals the form', async () => {
+				await expect( page.locator( '#edac-highlight-dismiss-form' ) ).toBeVisible();
+				await expect( toggle ).toHaveAttribute( 'aria-expanded', 'true' );
+			} );
 
-			// Values are what the request sends; labels are what the user reads.
-			const radios = page.locator( 'input[name="edac-highlight-dismiss-reason"]' );
-			await expect( radios ).toHaveCount( 3 );
-			await expect( radios.nth( 0 ) ).toHaveValue( 'accessible' );
-			await expect( radios.nth( 1 ) ).toHaveValue( 'false_positive' );
-			await expect( radios.nth( 2 ) ).toHaveValue( 'remediated' );
-			await expect( page.locator( 'label[for="edac-highlight-dismiss-reason-0"]' ) ).toHaveText(
-				'Confirmed accessible'
-			);
-			await expect( page.locator( 'label[for="edac-highlight-dismiss-reason-1"]' ) ).toHaveText(
-				'False positive'
-			);
-			await expect( page.locator( 'label[for="edac-highlight-dismiss-reason-2"]' ) ).toHaveText(
-				'Remediated'
-			);
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
+			await test.step( 'expanding the form moves focus to the first reason', async () => {
+				await expect( page.locator( 'input[name="edac-highlight-dismiss-reason"]' ).first() ).toBeFocused();
+			} );
 
-	test( 'the first reason is selected by default', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
+			await test.step( 'the three canonical reasons are listed with their labels', async () => {
+				// Values are what the request sends; labels are what the user reads.
+				const radios = page.locator( 'input[name="edac-highlight-dismiss-reason"]' );
+				await expect( radios ).toHaveCount( 3 );
+				await expect( radios.nth( 0 ) ).toHaveValue( 'accessible' );
+				await expect( radios.nth( 1 ) ).toHaveValue( 'false_positive' );
+				await expect( radios.nth( 2 ) ).toHaveValue( 'remediated' );
+				await expect( page.locator( 'label[for="edac-highlight-dismiss-reason-0"]' ) ).toHaveText(
+					'Confirmed accessible'
+				);
+				await expect( page.locator( 'label[for="edac-highlight-dismiss-reason-1"]' ) ).toHaveText(
+					'False positive'
+				);
+				await expect( page.locator( 'label[for="edac-highlight-dismiss-reason-2"]' ) ).toHaveText(
+					'Remediated'
+				);
+			} );
 
-			await expect( page.locator( 'input[name="edac-highlight-dismiss-reason"]:checked' ) ).toHaveValue(
-				'accessible'
-			);
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
+			await test.step( 'the first reason is selected by default', async () => {
+				await expect( page.locator( 'input[name="edac-highlight-dismiss-reason"]:checked' ) ).toHaveValue(
+					'accessible'
+				);
+			} );
 
-	test( 'each reason explains itself and points at that description', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
+			await test.step( 'each reason explains itself and points at that description', async () => {
+				const radio = page.locator( '#edac-highlight-dismiss-reason-1' );
+				const describedBy = await radio.getAttribute( 'aria-describedby' );
+				expect( describedBy ).toBeTruthy();
+				await expect( page.locator( `#${ describedBy }` ) ).toContainText( 'does not apply to this content' );
+			} );
 
-			const radio = page.locator( '#edac-highlight-dismiss-reason-1' );
-			const describedBy = await radio.getAttribute( 'aria-describedby' );
-			expect( describedBy ).toBeTruthy();
-			await expect( page.locator( `#${ describedBy }` ) ).toContainText( 'does not apply to this content' );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
+			await test.step( 'the comment field is labelled and has help text', async () => {
+				const comment = page.locator( '#edac-highlight-dismiss-comment' );
+				await expect( comment ).toHaveAttribute( 'aria-describedby', 'edac-highlight-dismiss-comment-help' );
+				await expect( page.locator( '#edac-highlight-dismiss-comment-help' ) ).toContainText(
+					'Add a note explaining why'
+				);
+				await expect( page.locator( 'label[for="edac-highlight-dismiss-comment"]' ) ).toHaveText(
+					'Comment (optional)'
+				);
+			} );
 
-	test( 'the comment field is labelled and has help text', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-
-			const comment = page.locator( '#edac-highlight-dismiss-comment' );
-			await expect( comment ).toHaveAttribute( 'aria-describedby', 'edac-highlight-dismiss-comment-help' );
-			await expect( page.locator( '#edac-highlight-dismiss-comment-help' ) ).toContainText(
-				'Add a note explaining why'
-			);
-			await expect( page.locator( 'label[for="edac-highlight-dismiss-comment"]' ) ).toHaveText(
-				'Comment (optional)'
-			);
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'there is a single Dismiss Issue submit button', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-
-			await expect( page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ) ).toHaveCount( 1 );
-			await expect( page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ) ).toHaveText(
-				'Dismiss Issue'
-			);
+			await test.step( 'there is a single Dismiss Issue submit button', async () => {
+				await expect( page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ) ).toHaveCount( 1 );
+				await expect( page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ) ).toHaveText(
+					'Dismiss Issue'
+				);
+			} );
 		} finally {
 			await deletePost( page, fixture.id );
 		}
@@ -250,38 +202,58 @@ test.describe( 'highlighter dismiss', () => {
 		}
 	} );
 
-	test( 'dismissing marks the stored row as ignored with the chosen reason', async ( { page } ) => {
+	test( 'dismissing records the stored row, meta, count, reopen state and announcement', async ( { page } ) => {
 		const fixture = await fixtureFor( page );
 		try {
 			await openFixture( page, fixture );
+			await expect( page.locator( '.edac-highlight-panel-controls-summary' ) ).toContainText( '3 issues found' );
 			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
 			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
 			await page.locator( '#edac-highlight-dismiss-reason-1' ).check();
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
 
+			await page.evaluate( () => {
+				window.__edacAnnouncements = [];
+				const announcer = document.getElementById( 'edac-highlight-announcer' );
+				new MutationObserver( () => {
+					const text = announcer.textContent.trim();
+					if ( text ) {
+						window.__edacAnnouncements.push( text );
+					}
+				} ).observe( announcer, { childList: true, characterData: true, subtree: true } );
+			} );
+
+			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
 			await expect( page.locator( '.edac-highlight-dismiss-reopen' ) ).toBeVisible( { timeout: 120_000 } );
 
-			const rows = await storedRows( page, fixture.id );
-			const row = rows.find( ( item ) => item.selector === `#${ PREFIX }-button` );
-			expect( String( row.ignre ) ).toBe( '1' );
-			expect( row.ignre_reason ).toBe( 'false_positive' );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'the dismissed state records who dismissed it and when', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
-
-			await expect( page.locator( '.edac-highlight-dismissed-meta' ) ).toContainText( 'By:', {
-				timeout: 120_000,
+			await test.step( 'dismissing marks the stored row as ignored with the chosen reason', async () => {
+				const rows = await storedRows( page, fixture.id );
+				const row = rows.find( ( item ) => item.selector === `#${ PREFIX }-button` );
+				expect( String( row.ignre ) ).toBe( '1' );
+				expect( row.ignre_reason ).toBe( 'false_positive' );
 			} );
-			await expect( page.locator( '.edac-highlight-dismissed-meta' ) ).toContainText( 'On:' );
+
+			await test.step( 'the dismissed state records who dismissed it and when', async () => {
+				await expect( page.locator( '.edac-highlight-dismissed-meta' ) ).toContainText( 'By:', {
+					timeout: 120_000,
+				} );
+				await expect( page.locator( '.edac-highlight-dismissed-meta' ) ).toContainText( 'On:' );
+			} );
+
+			await test.step( 'the reopen control replaces the dismiss form', async () => {
+				await expect( page.locator( '.edac-highlight-dismiss-reopen' ) ).toBeVisible( { timeout: 120_000 } );
+				await expect( page.locator( '#edac-highlight-dismiss-form' ) ).toHaveCount( 0 );
+			} );
+
+			await test.step( 'the count drops by one for the dismissed issue', async () => {
+				await expect( page.locator( '.edac-highlight-summary-total' ) ).toContainText( '2 issues found', {
+					timeout: 120_000,
+				} );
+			} );
+
+			await test.step( 'dismissing is announced through the live region', async () => {
+				const announcements = await page.evaluate( () => window.__edacAnnouncements );
+				expect( announcements ).toContain( 'Dismissing...' );
+			} );
 		} finally {
 			await deletePost( page, fixture.id );
 		}
@@ -300,38 +272,6 @@ test.describe( 'highlighter dismiss', () => {
 			await expect( body ).toBeVisible( { timeout: 120_000 } );
 			await expect( body ).toContainText( '<strong>fine</strong>' );
 			await expect( body.locator( 'strong' ) ).toHaveCount( 0 );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'the reopen control replaces the dismiss form', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
-
-			await expect( page.locator( '.edac-highlight-dismiss-reopen' ) ).toBeVisible( { timeout: 120_000 } );
-			await expect( page.locator( '#edac-highlight-dismiss-form' ) ).toHaveCount( 0 );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'the count drops by one for the dismissed issue', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await expect( page.locator( '.edac-highlight-panel-controls-summary' ) ).toContainText( '3 issues found' );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
-
-			await expect( page.locator( '.edac-highlight-summary-total' ) ).toContainText( '2 issues found', {
-				timeout: 120_000,
-			} );
 		} finally {
 			await deletePost( page, fixture.id );
 		}
@@ -359,31 +299,7 @@ test.describe( 'highlighter dismiss', () => {
 		}
 	} );
 
-	test( 'a failed request reports the error in the form', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await page.route( '**/dismiss-issue/**', ( route ) =>
-				route.fulfill( {
-					status: 500,
-					contentType: 'application/json',
-					body: JSON.stringify( { success: false, message: 'Server said no.' } ),
-				} )
-			);
-
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
-
-			await expect( page.locator( '.edac-highlight-dismiss-error' ) ).toHaveText( 'Server said no.', {
-				timeout: 120_000,
-			} );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'a failed request re-enables the form controls', async ( { page } ) => {
+	test( 'a failed request reports the error and re-enables the form controls', async ( { page } ) => {
 		const fixture = await fixtureFor( page );
 		try {
 			await page.route( '**/dismiss-issue/**', ( route ) =>
@@ -400,50 +316,15 @@ test.describe( 'highlighter dismiss', () => {
 			const submit = page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' );
 			await submit.click();
 
-			await expect( page.locator( '.edac-highlight-dismiss-error' ) ).toHaveText( 'Server said no.', {
-				timeout: 120_000,
-			} );
-			await expect( submit ).toBeEnabled();
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'dismissing is announced through the live region', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-
-			await page.evaluate( () => {
-				window.__edacAnnouncements = [];
-				const announcer = document.getElementById( 'edac-highlight-announcer' );
-				new MutationObserver( () => {
-					const text = announcer.textContent.trim();
-					if ( text ) {
-						window.__edacAnnouncements.push( text );
-					}
-				} ).observe( announcer, { childList: true, characterData: true, subtree: true } );
+			await test.step( 'a failed request reports the error in the form', async () => {
+				await expect( page.locator( '.edac-highlight-dismiss-error' ) ).toHaveText( 'Server said no.', {
+					timeout: 120_000,
+				} );
 			} );
 
-			await page.locator( '.edac-highlight-dismiss-submit[data-scope="single"]' ).click();
-			await expect( page.locator( '.edac-highlight-dismiss-reopen' ) ).toBeVisible( { timeout: 120_000 } );
-
-			const announcements = await page.evaluate( () => window.__edacAnnouncements );
-			expect( announcements ).toContain( 'Dismissing...' );
-		} finally {
-			await deletePost( page, fixture.id );
-		}
-	} );
-
-	test( 'expanding the form moves focus to the first reason', async ( { page } ) => {
-		const fixture = await fixtureFor( page );
-		try {
-			await openFixture( page, fixture );
-			await selectIssueBySelector( page, fixture.id, `#${ PREFIX }-button` );
-			await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-			await expect( page.locator( 'input[name="edac-highlight-dismiss-reason"]' ).first() ).toBeFocused();
+			await test.step( 'a failed request re-enables the form controls', async () => {
+				await expect( submit ).toBeEnabled();
+			} );
 		} finally {
 			await deletePost( page, fixture.id );
 		}

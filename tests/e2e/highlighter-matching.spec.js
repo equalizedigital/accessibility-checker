@@ -182,62 +182,44 @@ test.describe( 'highlighter element matching', () => {
 		return tooltip;
 	}
 
-	test( 'matches an element by its stored selector', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await selectBySelector( page, '#edac-target-button' );
-		await expect( page.locator( '#edac-target-button' ) ).toHaveClass( /edac-highlight-element-selected/ );
-	} );
-
-	test( 'prefers the selector when the ancestry points elsewhere', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await selectBySelector( page, '#edac-target-link' );
-
-		await expect( page.locator( '#edac-target-link' ) ).toHaveClass( /edac-highlight-element-selected/ );
-		await expect( page.locator( '#edac-target-button' ) ).not.toHaveClass( /edac-highlight-element-selected/ );
-	} );
-
-	test( 'falls back to the ancestry when no selector is stored', async ( { page } ) => {
+	test( 'the highlighter matches by selector, ancestry and normalised HTML', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 
-		const row = rows.find( ( item ) => ( item.ancestry || '' ).includes( 'edac-target-img' ) );
-		expect( row ).toBeTruthy();
-		const tooltip = page.locator( `.edac-highlight-btn[data-id="${ row.id }"]` );
-		await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
-		await tooltip.dispatchEvent( 'click' );
+		await test.step( 'matches an element by its stored selector', async () => {
+			await selectBySelector( page, '#edac-target-button' );
+			await expect( page.locator( '#edac-target-button' ) ).toHaveClass( /edac-highlight-element-selected/ );
+		} );
 
-		await expect( page.locator( '#edac-target-img' ) ).toHaveClass( /edac-highlight-element-selected/ );
+		await test.step( 'prefers the selector when the ancestry points elsewhere', async () => {
+			await selectBySelector( page, '#edac-target-link' );
+			await expect( page.locator( '#edac-target-link' ) ).toHaveClass( /edac-highlight-element-selected/ );
+			await expect( page.locator( '#edac-target-button' ) ).not.toHaveClass( /edac-highlight-element-selected/ );
+		} );
+
+		await test.step( 'falls back to the ancestry when no selector is stored', async () => {
+			const row = rows.find( ( item ) => ( item.ancestry || '' ).includes( 'edac-target-img' ) );
+			expect( row ).toBeTruthy();
+			const tooltip = page.locator( `.edac-highlight-btn[data-id="${ row.id }"]` );
+			await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
+			await tooltip.dispatchEvent( 'click' );
+
+			await expect( page.locator( '#edac-target-img' ) ).toHaveClass( /edac-highlight-element-selected/ );
+		} );
+
+		await test.step( 'falls back to normalised outer HTML when neither selector nor ancestry is stored', async () => {
+			const htmlRow = rows.find( ( row ) => row.object.includes( 'edac-html-only' ) );
+			const tooltip = page.locator( `.edac-highlight-btn[data-id="${ htmlRow.id }"]` );
+			await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
+			await tooltip.dispatchEvent( 'click' );
+
+			// The element is still matched, which is what proves the comparison is
+			// normalised rather than a byte-for-byte outerHTML equality check.
+			await expect( page.locator( '.edac-html-only' ) ).toHaveClass( /edac-highlight-element-selected/ );
+		} );
 	} );
 
-	test( 'falls back to normalised outer HTML when neither selector nor ancestry is stored', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-
-		const htmlRow = rows.find( ( row ) => row.object.includes( 'edac-html-only' ) );
-		const tooltip = page.locator( `.edac-highlight-btn[data-id="${ htmlRow.id }"]` );
-		await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
-		await tooltip.dispatchEvent( 'click' );
-
-		await expect( page.locator( '.edac-html-only' ) ).toHaveClass( /edac-highlight-element-selected/ );
-	} );
-
-	test( 'the HTML fallback ignores insignificant whitespace', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-
-		const htmlRow = rows.find( ( row ) => row.object.includes( 'edac-html-only' ) );
-		const tooltip = page.locator( `.edac-highlight-btn[data-id="${ htmlRow.id }"]` );
-		await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
-
-		// The element is still matched, which is what proves the comparison is
-		// normalised rather than a byte-for-byte outerHTML equality check.
-		await tooltip.dispatchEvent( 'click' );
-		await expect( page.locator( '.edac-html-only' ) ).toHaveClass( /edac-highlight-element-selected/ );
-	} );
-
-	test( 'an issue that matches nothing is reported as not found on the page', async ( { page } ) => {
+	test( 'an unmatched issue reports its notice, rule title and flagged title container', async ( { page } ) => {
 		const missingRow = rowFor( '#edac-not-on-page' );
 		await openHighlighter(
 			page,
@@ -245,31 +227,21 @@ test.describe( 'highlighter element matching', () => {
 		);
 		await page.waitForSelector( '#edac-highlight-panel-controls', { state: 'visible', timeout: 120_000 } );
 
-		await expect( page.locator( '.edac-highlight-panel-description-notice' ) ).toHaveText(
-			'The element was not found on the page.'
-		);
-	} );
+		await test.step( 'an issue that matches nothing is reported as not found on the page', async () => {
+			await expect( page.locator( '.edac-highlight-panel-description-notice' ) ).toHaveText(
+				'The element was not found on the page.'
+			);
+		} );
 
-	test( 'an unmatched issue still renders its rule title', async ( { page } ) => {
-		const missingRow = rowFor( '#edac-not-on-page' );
-		await openHighlighter(
-			page,
-			`${ fixture.link }${ fixture.link.includes( '?' ) ? '&' : '?' }edac=${ missingRow.id }`
-		);
-		await page.waitForSelector( '#edac-highlight-panel-controls', { state: 'visible', timeout: 120_000 } );
-		await expect( page.locator( '.edac-highlight-panel-description-title-text' ) ).toHaveText( 'Empty Button' );
-	} );
+		await test.step( 'an unmatched issue still renders its rule title', async () => {
+			await expect( page.locator( '.edac-highlight-panel-description-title-text' ) ).toHaveText( 'Empty Button' );
+		} );
 
-	test( 'the title container is flagged when it carries a notice', async ( { page } ) => {
-		const missingRow = rowFor( '#edac-not-on-page' );
-		await openHighlighter(
-			page,
-			`${ fixture.link }${ fixture.link.includes( '?' ) ? '&' : '?' }edac=${ missingRow.id }`
-		);
-		await page.waitForSelector( '#edac-highlight-panel-controls', { state: 'visible', timeout: 120_000 } );
-		await expect( page.locator( '.edac-highlight-panel-description-title' ) ).toHaveClass(
-			/edac-highlight-panel-description-title--has-notice/
-		);
+		await test.step( 'the title container is flagged when it carries a notice', async () => {
+			await expect( page.locator( '.edac-highlight-panel-description-title' ) ).toHaveClass(
+				/edac-highlight-panel-description-title--has-notice/
+			);
+		} );
 	} );
 
 	test( 'a matched but invisible element is reported as not visible', async ( { page } ) => {
@@ -299,139 +271,92 @@ test.describe( 'highlighter element matching', () => {
 		);
 	} );
 
-	test( 'selecting an issue marks the element as selected', async ( { page } ) => {
+	test( 'tooltip semantics and selecting or clearing issue highlights', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
-		await selectBySelector( page, '#edac-target-button' );
-		await expect( page.locator( '#edac-target-button' ) ).toHaveClass( /edac-highlight-element-selected/ );
-	} );
-
-	test( 'selecting an issue marks its tooltip as selected', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		const tooltip = await selectBySelector( page, '#edac-target-button' );
-		await expect( tooltip ).toHaveClass( /edac-highlight-btn-selected/ );
-	} );
-
-	test( 'selecting another issue clears the previous element highlight', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await selectBySelector( page, '#edac-target-button' );
-		await selectBySelector( page, '#edac-target-img' );
-
-		await expect( page.locator( '#edac-target-button' ) ).not.toHaveClass( /edac-highlight-element-selected/ );
-		await expect( page.locator( '#edac-target-img' ) ).toHaveClass( /edac-highlight-element-selected/ );
-	} );
-
-	test( 'selecting another issue clears the previous tooltip highlight', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		const first = await selectBySelector( page, '#edac-target-button' );
-		const second = await selectBySelector( page, '#edac-target-img' );
-
-		await expect( first ).not.toHaveClass( /edac-highlight-btn-selected/ );
-		await expect( second ).toHaveClass( /edac-highlight-btn-selected/ );
-	} );
-
-	test( 'a tooltip’s label names the rule and its position', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-
 		const row = rowFor( '#edac-target-button' );
 		const tooltip = page.locator( `.edac-highlight-btn[data-id="${ row.id }"]` );
 		await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
-		await expect( tooltip ).toHaveAttribute( 'aria-label', /Open details for Empty Button, \d+ of \d+/ );
+
+		await test.step( 'a tooltip’s label names the rule and its position', async () => {
+			await expect( tooltip ).toHaveAttribute( 'aria-label', /Open details for Empty Button, \d+ of \d+/ );
+		} );
+
+		await test.step( 'a tooltip is a dialog opener', async () => {
+			await expect( page.locator( '.edac-highlight-btn' ).first() ).toHaveAttribute( 'aria-haspopup', 'dialog' );
+		} );
+
+		await test.step( 'a tooltip records which element it belongs to', async () => {
+			await expect( tooltip ).toHaveAttribute( 'data-target-element', /.+/ );
+		} );
+
+		const first = await selectBySelector( page, '#edac-target-button' );
+		await test.step( 'selecting an issue marks the element and its tooltip as selected', async () => {
+			await expect( page.locator( '#edac-target-button' ) ).toHaveClass( /edac-highlight-element-selected/ );
+			await expect( first ).toHaveClass( /edac-highlight-btn-selected/ );
+		} );
+
+		const second = await selectBySelector( page, '#edac-target-img' );
+		await test.step( 'selecting another issue clears the previous element and tooltip highlight', async () => {
+			await expect( page.locator( '#edac-target-button' ) ).not.toHaveClass( /edac-highlight-element-selected/ );
+			await expect( page.locator( '#edac-target-img' ) ).toHaveClass( /edac-highlight-element-selected/ );
+			await expect( first ).not.toHaveClass( /edac-highlight-btn-selected/ );
+			await expect( second ).toHaveClass( /edac-highlight-btn-selected/ );
+		} );
 	} );
 
-	test( 'a tooltip is a dialog opener', async ( { page } ) => {
+	test( 'off-screen, minimum-size and duplicate-element selections behave correctly', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
-		const tooltip = page.locator( '.edac-highlight-btn' ).first();
-		await expect( tooltip ).toHaveAttribute( 'aria-haspopup', 'dialog' );
-	} );
 
-	// NOTE: the marker keeps aria-expanded="false" after selection (addTooltip sets it
-	// once, showIssue only toggles classes). That is a real a11y gap in the app, not a
-	// test bug; asserting "true" here would fail, and asserting "false" would enshrine
-	// it. Tracked in PROGRESS.md instead of covered as expected behaviour.
+		await test.step( 'selecting an off-screen issue scrolls its element into view', async () => {
+			await selectBySelector( page, '#edac-far' );
+			const box = await page.locator( '#edac-far' ).boundingBox();
+			const viewport = page.viewportSize();
+			expect( box ).not.toBeNull();
+			expect( box.y ).toBeGreaterThanOrEqual( 0 );
+			expect( box.y ).toBeLessThan( viewport.height );
+		} );
 
-	test( 'a tooltip records which element it belongs to', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		const tooltip = page.locator( '.edac-highlight-btn' ).first();
-		await tooltip.waitFor( { state: 'attached', timeout: 120_000 } );
-		await expect( tooltip ).toHaveAttribute( 'data-target-element', /.+/ );
-	} );
-
-	test( 'selecting an off-screen issue scrolls its element into view', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await selectBySelector( page, '#edac-far' );
-
-		const box = await page.locator( '#edac-far' ).boundingBox();
-		const viewport = page.viewportSize();
-		expect( box ).not.toBeNull();
-		expect( box.y ).toBeGreaterThanOrEqual( 0 );
-		expect( box.y ).toBeLessThan( viewport.height );
-	} );
-
-	test( 'a very narrow element gets the minimum-width helper class', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
 		await selectBySelector( page, '#edac-tiny' );
-		await expect( page.locator( '#edac-tiny' ) ).toHaveClass( /edac-highlight-element-selected-min-width/ );
+		await test.step( 'a very narrow element gets the minimum-width helper class', async () => {
+			await expect( page.locator( '#edac-tiny' ) ).toHaveClass( /edac-highlight-element-selected-min-width/ );
+		} );
+
+		await test.step( 'a very short element gets the minimum-height helper class', async () => {
+			await expect( page.locator( '#edac-tiny' ) ).toHaveClass( /edac-highlight-element-selected-min-height/ );
+		} );
+
+		await test.step( 'two identical elements resolve to the first match', async () => {
+			await selectBySelector( page, '.edac-dup' );
+			const first = page.locator( '.edac-dup' ).first();
+			const second = page.locator( '.edac-dup' ).nth( 1 );
+			await expect( first ).toHaveClass( /edac-highlight-element-selected/ );
+			await expect( second ).not.toHaveClass( /edac-highlight-element-selected/ );
+		} );
 	} );
 
-	test( 'a very short element gets the minimum-height helper class', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await selectBySelector( page, '#edac-tiny' );
-		await expect( page.locator( '#edac-tiny' ) ).toHaveClass( /edac-highlight-element-selected-min-height/ );
-	} );
-
-	test( 'two identical elements resolve to the first match', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await selectBySelector( page, '.edac-dup' );
-
-		const first = page.locator( '.edac-dup' ).first();
-		const second = page.locator( '.edac-dup' ).nth( 1 );
-		await expect( first ).toHaveClass( /edac-highlight-element-selected/ );
-		await expect( second ).not.toHaveClass( /edac-highlight-element-selected/ );
-	} );
-
-	test( 'a landmark parameter highlights the landmark element', async ( { page } ) => {
+	test( 'a landmark parameter highlights the landmark and its hidden label', async ( { page } ) => {
 		const encoded = Buffer.from( '#edac-main', 'utf8' ).toString( 'base64' );
 		await openHighlighter(
 			page,
 			`${ fixture.link }${ fixture.link.includes( '?' ) ? '&' : '?' }edac_landmark=${ encodeURIComponent( encoded ) }`
 		);
 
-		await expect( page.locator( '#edac-main' ) ).toHaveClass( /edac-landmark-highlight/, { timeout: 120_000 } );
-	} );
-
-	test( 'a landmark highlight carries a visible label', async ( { page } ) => {
-		const encoded = Buffer.from( '#edac-main', 'utf8' ).toString( 'base64' );
-		await openHighlighter(
-			page,
-			`${ fixture.link }${ fixture.link.includes( '?' ) ? '&' : '?' }edac_landmark=${ encodeURIComponent( encoded ) }`
-		);
+		await test.step( 'a landmark parameter highlights the landmark element', async () => {
+			await expect( page.locator( '#edac-main' ) ).toHaveClass( /edac-landmark-highlight/, { timeout: 120_000 } );
+		} );
 
 		const label = page.locator( '.edac-landmark-label' );
 		await label.waitFor( { state: 'attached', timeout: 120_000 } );
-		await expect( label ).toContainText( 'Landmark:' );
-	} );
 
-	test( 'a landmark label is hidden from assistive technology', async ( { page } ) => {
-		const encoded = Buffer.from( '#edac-main', 'utf8' ).toString( 'base64' );
-		await openHighlighter(
-			page,
-			`${ fixture.link }${ fixture.link.includes( '?' ) ? '&' : '?' }edac_landmark=${ encodeURIComponent( encoded ) }`
-		);
+		await test.step( 'a landmark highlight carries a visible label', async () => {
+			await expect( label ).toContainText( 'Landmark:' );
+		} );
 
-		const label = page.locator( '.edac-landmark-label' );
-		await label.waitFor( { state: 'attached', timeout: 120_000 } );
-		await expect( label ).toHaveAttribute( 'aria-hidden', 'true' );
+		await test.step( 'a landmark label is hidden from assistive technology', async () => {
+			await expect( label ).toHaveAttribute( 'aria-hidden', 'true' );
+		} );
 	} );
 
 	test( 'highlighting a second landmark removes the first label', async ( { page } ) => {
