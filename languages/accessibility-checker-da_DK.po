@@ -7,9 +7,9 @@ msgstr ""
 "Language-Team: Danish\n"
 "Last-Translator: PTC (Private Translation Cloud)\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04 16:49+0000\n"
-"POT-Creation-Date: 2026-12-04 16:49+0000\n"
-"Project-Id-Version: Accessibility Checker 1.52.1\n"
+"PO-Revision-Date: 2026-12-17 21:42+0000\n"
+"POT-Creation-Date: 2026-12-17 21:42+0000\n"
+"Project-Id-Version: Accessibility Checker 1.53.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/accessibility-checker\n"
 "X-Domain: accessibility-checker\n"
 "X-Generator: PTC (Private Translation Cloud)\n"
@@ -291,7 +291,7 @@ msgid "Low"
 msgstr "Lav"
 
 #: admin/AdminPage/AccessibilityReportsPage.php:554
-#: includes/classes/class-rest-api.php:1053
+#: includes/classes/class-rest-api.php:1079
 msgid "Unknown"
 msgstr "Ukendt"
 
@@ -810,7 +810,7 @@ msgid "No summary to return"
 msgstr "Intet resumé at returnere"
 
 #: admin/class-ajax.php:241
-#: includes/classes/class-rest-api.php:961
+#: includes/classes/class-rest-api.php:987
 msgid "Invalid table name"
 msgstr "Ugyldigt tabelnavn"
 
@@ -1028,7 +1028,7 @@ msgid "The id value was not set"
 msgstr "ID-værdien blev ikke indstillet"
 
 #: admin/class-frontend-highlight.php:100
-#: includes/classes/class-rest-api.php:1099
+#: includes/classes/class-rest-api.php:1125
 msgid "Post not found"
 msgstr "Indlæg ikke fundet"
 
@@ -1348,6 +1348,10 @@ msgstr "Blog"
 msgid "Documentation (opens in a new window)"
 msgstr "Dokumentation (åbner i et nyt vindue)"
 
+#: admin/IssueMatcher.php:175
+msgid "The saved issues could not be updated, so the scan results were not saved."
+msgstr "De gemte problemer kunne ikke opdateres, så scanningsresultaterne blev ikke gemt."
+
 #: admin/opt-in/class-email-opt-in.php:119
 msgid "Accessibility Events &amp; News in Your Inbox"
 msgstr "Tilgængelighedsbegivenheder og nyheder i din indbakke"
@@ -1652,20 +1656,20 @@ msgstr "Menu på administratorlinje"
 msgid "Quick links to Accessibility Checker settings and fixes in the top admin bar. Choose \"Icon only\" if your admin bar is crowded. Hiding the menu also hides any shortcuts added to it in the future."
 msgstr "Genveje til indstillinger og rettelser for Accessibility Checker i den øverste administratorlinje. Vælg »Kun ikon«, hvis administratorlinjen er overfyldt. Skjules menuen, skjules også eventuelle genveje, der tilføjes i fremtiden."
 
-#: includes/classes/class-rest-api.php:1259
+#: includes/classes/class-rest-api.php:1285
 msgid "Sorry, you are not allowed to dismiss issues."
 msgstr "Beklager, du har ikke tilladelse til at afvise problemer."
 
-#: includes/classes/class-rest-api.php:1278
+#: includes/classes/class-rest-api.php:1304
 msgid "Sorry, you are not allowed to dismiss issues globally."
 msgstr "Beklager, du har ikke tilladelse til at afvise problemer globalt."
 
-#: includes/classes/class-rest-api.php:1322
-#: includes/classes/class-rest-api.php:1344
+#: includes/classes/class-rest-api.php:1348
+#: includes/classes/class-rest-api.php:1370
 msgid "Issue not found."
 msgstr "Problem ikke fundet."
 
-#: includes/classes/class-rest-api.php:1401
+#: includes/classes/class-rest-api.php:1427
 msgid "Failed to update the issue."
 msgstr "Kunne ikke opdatere problemet."
 
