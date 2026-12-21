@@ -85,68 +85,65 @@ test.describe( 'front-end highlighter panel', () => {
 		await page.evaluate( () => new Promise( ( resolve ) => setTimeout( resolve, 150 ) ) );
 	}
 
-	test( 'opening the panel lists the stored issues and selects the first in page order', async ( { page } ) => {
+	test( 'opening the panel lists issues, renders markers, steps through them and selects by marker', async ( { page } ) => {
 		await openPanel( page );
 
-		await expect( page.locator( sel.summary ) ).toContainText( '4 issues found' );
-		await expect( page.locator( sel.summary ) ).toContainText( '3 Problems · 1 Needs Review' );
-		await expect( page.locator( sel.pagination ) ).toContainText( '1 of 4' );
-		await expect( page.locator( sel.pagination ) ).toContainText( `Issue 1 of 4: ${ fixture.titles.heading }` );
-		await expect( page.locator( sel.title ) ).toContainText( fixture.titles.heading );
-		await expect( page.locator( sel.next ) ).toBeEnabled();
-		await expect( page.locator( sel.previous ) ).toBeEnabled();
+		await test.step( 'opening the panel lists the stored issues and selects the first in page order', async () => {
+			await expect( page.locator( sel.summary ) ).toContainText( '4 issues found' );
+			await expect( page.locator( sel.summary ) ).toContainText( '3 Problems · 1 Needs Review' );
+			await expect( page.locator( sel.pagination ) ).toContainText( '1 of 4' );
+			await expect( page.locator( sel.pagination ) ).toContainText( `Issue 1 of 4: ${ fixture.titles.heading }` );
+			await expect( page.locator( sel.title ) ).toContainText( fixture.titles.heading );
+			await expect( page.locator( sel.next ) ).toBeEnabled();
+			await expect( page.locator( sel.previous ) ).toBeEnabled();
 
-		// The selected issue is written to the URL so it can be shared.
-		const heading = await rowFor( page, post.id, 'incorrect_heading_order' );
-		expect( new URL( page.url() ).searchParams.get( 'edac' ) ).toBe( String( heading.id ) );
-	} );
+			// The selected issue is written to the URL so it can be shared.
+			const heading = await rowFor( page, post.id, 'incorrect_heading_order' );
+			expect( new URL( page.url() ).searchParams.get( 'edac' ) ).toBe( String( heading.id ) );
+		} );
 
-	test( 'every issue gets a labelled marker button on its element', async ( { page } ) => {
-		await openPanel( page );
+		await test.step( 'every issue gets a labelled marker button on its element', async () => {
+			const markers = page.locator( sel.markers );
+			await expect( markers ).toHaveCount( 4 );
+			await expect( page.locator( '.edac-highlight-btn-error' ) ).toHaveCount( 3 );
+			await expect( page.locator( '.edac-highlight-btn-warning' ) ).toHaveCount( 1 );
+			await expect( page.getByRole( 'button', { name: `Open details for ${ fixture.titles.button }, 2 of 4` } ) ).toBeAttached();
 
-		const markers = page.locator( sel.markers );
-		await expect( markers ).toHaveCount( 4 );
-		await expect( page.locator( '.edac-highlight-btn-error' ) ).toHaveCount( 3 );
-		await expect( page.locator( '.edac-highlight-btn-warning' ) ).toHaveCount( 1 );
-		await expect( page.getByRole( 'button', { name: `Open details for ${ fixture.titles.button }, 2 of 4` } ) ).toBeAttached();
+			// The selected issue's element and marker are both marked as selected.
+			await expect( page.locator( `#${ fixture.ids.heading }` ) ).toHaveClass( /edac-highlight-element-selected/ );
+			await expect( page.locator( '.edac-highlight-btn-selected' ) ).toHaveCount( 1 );
+		} );
 
-		// The selected issue's element and marker are both marked as selected.
-		await expect( page.locator( `#${ fixture.ids.heading }` ) ).toHaveClass( /edac-highlight-element-selected/ );
-		await expect( page.locator( '.edac-highlight-btn-selected' ) ).toHaveCount( 1 );
-	} );
+		await test.step( 'Next and Previous step through the issues and wrap at both ends', async () => {
+			const pagination = page.locator( sel.pagination );
+			const title = page.locator( sel.title );
 
-	test( 'Next and Previous step through the issues and wrap at both ends', async ( { page } ) => {
-		await openPanel( page );
-		const pagination = page.locator( sel.pagination );
-		const title = page.locator( sel.title );
+			await page.locator( sel.next ).click();
+			await expect( pagination ).toContainText( '2 of 4' );
+			await expect( title ).toContainText( fixture.titles.button );
 
-		await page.locator( sel.next ).click();
-		await expect( pagination ).toContainText( '2 of 4' );
-		await expect( title ).toContainText( fixture.titles.button );
+			await page.locator( sel.next ).click();
+			await page.locator( sel.next ).click();
+			await expect( pagination ).toContainText( '4 of 4' );
+			await expect( title ).toContainText( fixture.titles.justified );
 
-		await page.locator( sel.next ).click();
-		await page.locator( sel.next ).click();
-		await expect( pagination ).toContainText( '4 of 4' );
-		await expect( title ).toContainText( fixture.titles.justified );
+			await page.locator( sel.next ).click();
+			await expect( pagination ).toContainText( '1 of 4' );
 
-		await page.locator( sel.next ).click();
-		await expect( pagination ).toContainText( '1 of 4' );
+			await page.locator( sel.previous ).click();
+			await expect( pagination ).toContainText( '4 of 4' );
+			await expect( title ).toContainText( fixture.titles.justified );
+		} );
 
-		await page.locator( sel.previous ).click();
-		await expect( pagination ).toContainText( '4 of 4' );
-		await expect( title ).toContainText( fixture.titles.justified );
-	} );
-
-	test( 'clicking a marker selects its issue', async ( { page } ) => {
-		await openPanel( page );
-
-		// A pointer click: while the panel is open its focus trap keeps keyboard focus
-		// inside it (Next and Previous are the keyboard route), and a click outside
-		// releases the trap.
-		await page.getByRole( 'button', { name: `Open details for ${ fixture.titles.link }, 3 of 4` } ).click();
-		await expect( page.locator( sel.pagination ) ).toContainText( '3 of 4' );
-		await expect( page.locator( sel.title ) ).toContainText( fixture.titles.link );
-		await expect( page.locator( `#${ fixture.ids.link }` ) ).toHaveClass( /edac-highlight-element-selected/ );
+		await test.step( 'clicking a marker selects its issue', async () => {
+			// A pointer click: while the panel is open its focus trap keeps keyboard focus
+			// inside it (Next and Previous are the keyboard route), and a click outside
+			// releases the trap.
+			await page.getByRole( 'button', { name: `Open details for ${ fixture.titles.link }, 3 of 4` } ).click();
+			await expect( page.locator( sel.pagination ) ).toContainText( '3 of 4' );
+			await expect( page.locator( sel.title ) ).toContainText( fixture.titles.link );
+			await expect( page.locator( `#${ fixture.ids.link }` ) ).toHaveClass( /edac-highlight-element-selected/ );
+		} );
 	} );
 
 	test( 'a deep link opens the panel on that issue', async ( { page } ) => {
@@ -191,49 +188,88 @@ test.describe( 'front-end highlighter panel', () => {
 		await expect( page.locator( '.edac-highlight-panel-description-code-button' ) ).toHaveAttribute( 'aria-expanded', 'false' );
 	} );
 
-	test( 'Escape closes the panel, removes the markers and returns focus to the toggle', async ( { page } ) => {
+	test( 'Escape and the close button close the panel and return focus to the toggle', async ( { page } ) => {
 		await openPanel( page );
 		await expect( page.locator( sel.markers ) ).toHaveCount( 4 );
 
-		await page.keyboard.press( 'Escape' );
+		await test.step( 'Escape closes the panel, removes the markers and returns focus to the toggle', async () => {
+			await page.keyboard.press( 'Escape' );
 
-		await expect( page.locator( sel.controls ) ).toBeHidden();
-		await expect( page.locator( sel.markers ) ).toHaveCount( 0 );
-		await expect( page.locator( sel.toggle ) ).toBeFocused();
-		await expect( page.locator( '.edac-highlight-element-selected' ) ).toHaveCount( 0 );
-	} );
+			await expect( page.locator( sel.controls ) ).toBeHidden();
+			await expect( page.locator( sel.markers ) ).toHaveCount( 0 );
+			await expect( page.locator( sel.toggle ) ).toBeFocused();
+			await expect( page.locator( '.edac-highlight-element-selected' ) ).toHaveCount( 0 );
+		} );
 
-	test( 'the close button closes the panel and returns focus to the toggle', async ( { page } ) => {
 		await openPanel( page );
-		await page.locator( sel.close ).click();
-		await expect( page.locator( sel.controls ) ).toBeHidden();
-		await expect( page.locator( sel.toggle ) ).toBeFocused();
+
+		await test.step( 'the close button closes the panel and returns focus to the toggle', async () => {
+			await page.locator( sel.close ).click();
+			await expect( page.locator( sel.controls ) ).toBeHidden();
+			await expect( page.locator( sel.toggle ) ).toBeFocused();
+		} );
 	} );
 
-	test( 'the More options menu opens, moves with the arrow keys and wraps', async ( { page } ) => {
+	test( 'the More options menu and styles toggle behave and closing restores styles', async ( { page } ) => {
 		await openPanel( page );
 		const menuButton = page.locator( sel.menuButton );
 		const items = page.locator( `${ sel.menu } [role="menuitem"]` );
+		const justified = page.locator( `#${ fixture.ids.justified }` );
+		const stylesheets = page.locator( 'link[rel="stylesheet"]:not(#edac-app-css):not(#dashicons-css)' );
+		const before = await stylesheets.count();
 
-		// Keyboard open: a mouse press re-activates the focus trap, which can move focus back to Close.
-		await menuButton.focus();
-		await page.keyboard.press( 'Enter' );
-		await expect( menuButton ).toHaveAttribute( 'aria-expanded', 'true' );
-		await expect( page.locator( sel.menu ) ).toBeVisible();
-		await expect( items.first() ).toBeFocused();
+		await test.step( 'the More options menu opens, moves with the arrow keys and wraps', async () => {
+			// Keyboard open: a mouse press re-activates the focus trap, which can move focus back to Close.
+			await menuButton.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( menuButton ).toHaveAttribute( 'aria-expanded', 'true' );
+			await expect( page.locator( sel.menu ) ).toBeVisible();
+			await expect( items.first() ).toBeFocused();
 
-		await page.keyboard.press( 'ArrowDown' );
-		await expect( items.nth( 1 ) ).toBeFocused();
+			await page.keyboard.press( 'ArrowDown' );
+			await expect( items.nth( 1 ) ).toBeFocused();
 
-		await page.keyboard.press( 'ArrowUp' );
-		await page.keyboard.press( 'ArrowUp' );
-		await expect( items.last() ).toBeFocused();
+			await page.keyboard.press( 'ArrowUp' );
+			await page.keyboard.press( 'ArrowUp' );
+			await expect( items.last() ).toBeFocused();
 
-		// Clicking the menu button again closes the menu.
-		await menuButton.click();
-		await expect( page.locator( sel.menu ) ).toBeHidden();
-		await expect( menuButton ).toHaveAttribute( 'aria-expanded', 'false' );
-		await expect( page.locator( sel.controls ) ).toBeVisible();
+			// Clicking the menu button again closes the menu.
+			await menuButton.click();
+			await expect( page.locator( sel.menu ) ).toBeHidden();
+			await expect( menuButton ).toHaveAttribute( 'aria-expanded', 'false' );
+			await expect( page.locator( sel.controls ) ).toBeVisible();
+		} );
+
+		await test.step( 'Disable Styles strips the page styles and Enable Styles puts them back', async () => {
+			expect( before ).toBeGreaterThan( 0 );
+
+			await menuButton.click();
+			await page.getByRole( 'menuitem', { name: 'Disable Page Styles' } ).click();
+
+			await expect( page.locator( 'body' ) ).toHaveClass( /edac-app-disable-styles/ );
+			await expect( justified ).not.toHaveAttribute( 'style' );
+			await expect( stylesheets ).toHaveCount( 0 );
+			// The panel keeps its own styles.
+			await expect( page.locator( '#edac-app-css' ) ).toHaveCount( 1 );
+			await expect( page.locator( sel.announcer ) ).toHaveText( 'Page styles disabled.' );
+
+			await menuButton.click();
+			await page.getByRole( 'menuitem', { name: 'Enable Page Styles' } ).click();
+
+			await expect( page.locator( 'body' ) ).not.toHaveClass( /edac-app-disable-styles/ );
+			await expect( justified ).toHaveAttribute( 'style', /text-align:\s*justify/ );
+			await expect( stylesheets ).toHaveCount( before );
+		} );
+
+		await test.step( 'closing the panel with styles disabled puts the styles back', async () => {
+			await menuButton.click();
+			await page.getByRole( 'menuitem', { name: 'Disable Page Styles' } ).click();
+			await expect( page.locator( 'body' ) ).toHaveClass( /edac-app-disable-styles/ );
+
+			await page.locator( sel.close ).click();
+			await expect( page.locator( 'body' ) ).not.toHaveClass( /edac-app-disable-styles/ );
+			await expect( justified ).toHaveAttribute( 'style', /text-align:\s*justify/ );
+		} );
 	} );
 
 	test( 'Escape in the More options menu closes only the menu', async ( { page } ) => {
@@ -255,42 +291,6 @@ test.describe( 'front-end highlighter panel', () => {
 		await expect( page.locator( sel.menu ) ).toBeHidden();
 		await expect( page.locator( sel.controls ) ).toBeVisible();
 		await expect( menuButton ).toBeFocused();
-	} );
-
-	test( 'Disable Styles strips the page styles and Enable Styles puts them back', async ( { page } ) => {
-		await openPanel( page );
-		const justified = page.locator( `#${ fixture.ids.justified }` );
-		const stylesheets = page.locator( 'link[rel="stylesheet"]:not(#edac-app-css):not(#dashicons-css)' );
-		const before = await stylesheets.count();
-		expect( before ).toBeGreaterThan( 0 );
-
-		await page.locator( sel.menuButton ).click();
-		await page.getByRole( 'menuitem', { name: 'Disable Page Styles' } ).click();
-
-		await expect( page.locator( 'body' ) ).toHaveClass( /edac-app-disable-styles/ );
-		await expect( justified ).not.toHaveAttribute( 'style' );
-		await expect( stylesheets ).toHaveCount( 0 );
-		// The panel keeps its own styles.
-		await expect( page.locator( '#edac-app-css' ) ).toHaveCount( 1 );
-		await expect( page.locator( sel.announcer ) ).toHaveText( 'Page styles disabled.' );
-
-		await page.locator( sel.menuButton ).click();
-		await page.getByRole( 'menuitem', { name: 'Enable Page Styles' } ).click();
-
-		await expect( page.locator( 'body' ) ).not.toHaveClass( /edac-app-disable-styles/ );
-		await expect( justified ).toHaveAttribute( 'style', /text-align:\s*justify/ );
-		await expect( stylesheets ).toHaveCount( before );
-	} );
-
-	test( 'closing the panel with styles disabled puts the styles back', async ( { page } ) => {
-		await openPanel( page );
-		await page.locator( sel.menuButton ).click();
-		await page.getByRole( 'menuitem', { name: 'Disable Page Styles' } ).click();
-		await expect( page.locator( 'body' ) ).toHaveClass( /edac-app-disable-styles/ );
-
-		await page.locator( sel.close ).click();
-		await expect( page.locator( 'body' ) ).not.toHaveClass( /edac-app-disable-styles/ );
-		await expect( page.locator( `#${ fixture.ids.justified }` ) ).toHaveAttribute( 'style', /text-align:\s*justify/ );
 	} );
 
 	test( 'docking pushes the page aside, survives a reload, and undocking restores it', async ( { page } ) => {
