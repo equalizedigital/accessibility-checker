@@ -73,22 +73,65 @@ test.describe( 'site health', () => {
 		await page.close();
 	} );
 
-	test( 'the status tab lists all three Accessibility Checker tests', async ( { page } ) => {
+	test( 'the status tab lists the configured checks, their labels and the Accessibility badge', async ( { page } ) => {
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-		await expect( block( page, 'edac_issues' ) ).toBeAttached();
-		await expect( block( page, 'edac_scanned' ) ).toBeAttached();
-		await expect( block( page, 'edac_post_types' ) ).toBeAttached();
+
+		await test.step( 'the status tab lists all three Accessibility Checker tests', async () => {
+			await expect( block( page, 'edac_issues' ) ).toBeAttached();
+			await expect( block( page, 'edac_scanned' ) ).toBeAttached();
+			await expect( block( page, 'edac_post_types' ) ).toBeAttached();
+		} );
+
+		await test.step( 'the test labels name the checks', async () => {
+			await expect( trigger( page, 'edac_issues' ) ).toContainText( /accessibility issues/i );
+			await expect( trigger( page, 'edac_scanned' ) ).toContainText( /content/i );
+			await expect( trigger( page, 'edac_post_types' ) ).toContainText( /post types/i );
+		} );
+
+		await test.step( 'configured post types report the good result', async () => {
+			await expect( trigger( page, 'edac_post_types' ) ).toContainText(
+				'Post types are configured for accessibility checking'
+			);
+		} );
+
+		await test.step( 'every result carries the Accessibility badge', async () => {
+			await expect( block( page, 'edac_issues' ) ).toContainText( 'Accessibility' );
+			await expect( block( page, 'edac_scanned' ) ).toContainText( 'Accessibility' );
+			await expect( block( page, 'edac_post_types' ) ).toContainText( 'Accessibility' );
+		} );
 	} );
 
-	test( 'the test labels name the checks', async ( { page } ) => {
+	test( 'the scanned and issues tests match the site-wide stats', async ( { page } ) => {
+		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
+		await flushStats( page );
+		const stats = ( await pluginApi( page, '/scans-stats' ) ).body.stats;
+
 		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-		await expect( trigger( page, 'edac_issues' ) ).toContainText( /accessibility issues/i );
-		await expect( trigger( page, 'edac_scanned' ) ).toContainText( /content/i );
-		await expect( trigger( page, 'edac_post_types' ) ).toContainText( /post types/i );
+
+		await test.step( 'the scanned test reports content as checked once a post is scanned', async () => {
+			await expect( trigger( page, 'edac_scanned' ) ).toContainText( 'Content is being checked for accessibility' );
+		} );
+
+		await test.step( 'the scanned test label follows the scanned-post count', async () => {
+			if ( stats.posts_scanned === 0 ) {
+				await expect.soft( trigger( page, 'edac_scanned' ) ).toContainText( 'Content has not been checked' );
+			} else {
+				await expect.soft( trigger( page, 'edac_scanned' ) ).toContainText( 'Content is being checked' );
+			}
+		} );
+
+		await test.step( 'the issues test matches the site-wide stats', async () => {
+			const errors = stats.distinct_errors_without_contrast;
+			const warnings = stats.distinct_warnings;
+			if ( errors > 0 || warnings > 0 ) {
+				await expect.soft( trigger( page, 'edac_issues' ) ).toContainText( 'Accessibility issues detected' );
+			} else {
+				await expect.soft( trigger( page, 'edac_issues' ) ).toContainText( 'No accessibility issues detected' );
+			}
+		} );
 	} );
 
 	test( 'unconfigured post types report the critical result', async ( { page } ) => {
-		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
 		await withOptions( page, { edac_post_types: [] }, async () => {
 			await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
 			// WordPress groups results under Status headings rather than tagging the
@@ -99,78 +142,28 @@ test.describe( 'site health', () => {
 		} );
 	} );
 
-	test( 'configured post types report the good result', async ( { page } ) => {
-		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-		await expect( trigger( page, 'edac_post_types' ) ).toContainText(
-			'Post types are configured for accessibility checking'
-		);
-	} );
-
-	test( 'the scanned test reports content as checked once a post is scanned', async ( { page } ) => {
-		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-		await flushStats( page );
-		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-
-		await expect( trigger( page, 'edac_scanned' ) ).toContainText( 'Content is being checked for accessibility' );
-	} );
-
-	test( 'the scanned test label follows the scanned-post count', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		await flushStats( page );
-		const stats = await pluginApi( page, '/scans-stats' );
-		const scanned = stats.body.stats.posts_scanned;
-
-		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-		if ( scanned === 0 ) {
-			await expect( trigger( page, 'edac_scanned' ) ).toContainText( 'Content has not been checked' );
-		} else {
-			await expect( trigger( page, 'edac_scanned' ) ).toContainText( 'Content is being checked' );
-		}
-	} );
-
-	test( 'the issues test matches the site-wide stats', async ( { page } ) => {
-		await page.goto( '/wp-admin/index.php', { waitUntil: 'domcontentloaded' } );
-		await flushStats( page );
-		const stats = await pluginApi( page, '/scans-stats' );
-		const errors = stats.body.stats.distinct_errors_without_contrast;
-		const warnings = stats.body.stats.distinct_warnings;
-
-		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-		if ( errors > 0 || warnings > 0 ) {
-			await expect( trigger( page, 'edac_issues' ) ).toContainText( 'Accessibility issues detected' );
-		} else {
-			await expect( trigger( page, 'edac_issues' ) ).toContainText( 'No accessibility issues detected' );
-		}
-	} );
-
-	test( 'every result carries the Accessibility badge', async ( { page } ) => {
-		await page.goto( SITE_HEALTH, { waitUntil: 'load' } );
-		await expect( block( page, 'edac_issues' ) ).toContainText( 'Accessibility' );
-		await expect( block( page, 'edac_scanned' ) ).toContainText( 'Accessibility' );
-		await expect( block( page, 'edac_post_types' ) ).toContainText( 'Accessibility' );
-	} );
-
-	test( 'the debug tab includes the free plugin section', async ( { page } ) => {
-		await page.goto( `${ SITE_HEALTH }?tab=debug`, { waitUntil: 'load' } );
-		await expect( page.locator( 'h3', { hasText: 'Accessibility Checker — Free' } ) ).toBeAttached();
-	} );
-
-	test( 'the debug section reports the plugin version', async ( { page } ) => {
+	test( 'the debug tab includes the free plugin section, version and configured post types', async ( { page } ) => {
 		const file = fs.readFileSync( path.resolve( __dirname, '..', '..', 'accessibility-checker.php' ), 'utf8' );
 		const match = file.match( /^\s*\*?\s*Version:\s*(.+)$/m );
 		expect( match ).toBeTruthy();
 
 		await page.goto( `${ SITE_HEALTH }?tab=debug`, { waitUntil: 'load' } );
-		// Site Health prints one two-column table per section; the version is a value
-		// cell, so look for the cell rather than trying to walk back up the markup.
-		await expect( page.locator( 'td', { hasText: match[ 1 ].trim() } ).first() ).toBeAttached();
-	} );
 
-	test( 'the debug section reflects the configured post types', async ( { page } ) => {
-		await page.goto( `${ SITE_HEALTH }?tab=debug`, { waitUntil: 'load' } );
-		const row = page.locator( 'tr', { hasText: 'Post Types' } ).first();
-		await expect( row ).toContainText( 'post' );
-		await expect( row ).toContainText( 'page' );
+		await test.step( 'the debug tab includes the free plugin section', async () => {
+			await expect( page.locator( 'h3', { hasText: 'Accessibility Checker — Free' } ) ).toBeAttached();
+		} );
+
+		await test.step( 'the debug section reports the plugin version', async () => {
+			// Site Health prints one two-column table per section; the version is a value
+			// cell, so look for the cell rather than trying to walk back up the markup.
+			await expect( page.locator( 'td', { hasText: match[ 1 ].trim() } ).first() ).toBeAttached();
+		} );
+
+		await test.step( 'the debug section reflects the configured post types', async () => {
+			const row = page.locator( 'tr', { hasText: 'Post Types' } ).first();
+			await expect( row ).toContainText( 'post' );
+			await expect( row ).toContainText( 'page' );
+		} );
 	} );
 
 	test( 'the debug section reflects the footer statement setting', async ( { page } ) => {

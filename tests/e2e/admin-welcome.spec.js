@@ -27,99 +27,93 @@ function pluginVersion() {
 }
 
 test.describe( 'admin welcome page', () => {
-	test( 'the heading names the plugin and its version', async ( { page } ) => {
-		// A licensed Pro renders EDACP_VERSION instead (partials/welcome-page.php:24-36),
-		// which is a different product version, so only the free branch pins the string.
-		test.skip( await isProInstalled( page ), 'Pro is installed; the header shows the Pro version.' );
+	test( 'the welcome page lists its quick start and documentation content', async ( { page } ) => {
+		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
+
+		await test.step( 'the quick start guide is present', async () => {
+			await expect( page.locator( '.edac-welcome-quick-start h2' ) ).toHaveText( 'Quick Start Guide' );
+		} );
+
+		await test.step( 'the quick start links to the getting started video', async () => {
+			await expect(
+				page.locator( '.edac-welcome-quick-start a[href*="getting-started-quick-guide"]' )
+			).toHaveCount( 1 );
+		} );
+
+		await test.step( 'the documentation section lists the FAQ links and a docs button', async () => {
+			const links = page.locator( '.edac-welcome-documentation a' );
+			expect( await links.count() ).toBeGreaterThanOrEqual( 7 );
+			await expect( page.locator( '.edac-welcome-documentation a.button' ) ).toContainText(
+				'Read Full Documentation'
+			);
+		} );
+
+		await test.step( 'every documentation link that opens a new window says so', async () => {
+			const newWindowLinks = page.locator( '.edac-welcome-documentation a[target="_blank"]' );
+			const count = await newWindowLinks.count();
+			expect( count ).toBeGreaterThanOrEqual( 7 );
+
+			// Each one, not just the first: a single missing suffix is the regression.
+			for ( let i = 0; i < count; i++ ) {
+				await expect( newWindowLinks.nth( i ).locator( '.screen-reader-text' ) ).toContainText(
+					'opens in a new window'
+				);
+			}
+		} );
+	} );
+
+	test( 'the free welcome content names the version, support routes, and pro callout', async ( { page } ) => {
+		test.skip( await isProInstalled( page ), 'Pro is installed; the Pro version and support copy differ.' );
 		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
 		const version = pluginVersion();
 		expect( version ).toBeTruthy();
 
-		await expect( page.locator( '.edac-welcome-title' ) ).toContainText( 'Accessibility Checker' );
-		await expect( page.locator( '.edac-welcome-header-version' ) ).toContainText( version );
-	} );
+		await test.step( 'the heading names the plugin and its version', async () => {
+			await expect( page.locator( '.edac-welcome-title' ) ).toContainText( 'Accessibility Checker' );
+			await expect( page.locator( '.edac-welcome-header-version' ) ).toContainText( version );
+		} );
 
-	test( 'the quick start guide is present', async ( { page } ) => {
-		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
-		await expect( page.locator( '.edac-welcome-quick-start h2' ) ).toHaveText( 'Quick Start Guide' );
-	} );
-
-	test( 'the quick start links to the getting started video', async ( { page } ) => {
-		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
-		await expect(
-			page.locator( '.edac-welcome-quick-start a[href*="getting-started-quick-guide"]' )
-		).toHaveCount( 1 );
-	} );
-
-	test( 'the documentation section lists the FAQ links and a docs button', async ( { page } ) => {
-		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
-		const links = page.locator( '.edac-welcome-documentation a' );
-		expect( await links.count() ).toBeGreaterThanOrEqual( 7 );
-		await expect( page.locator( '.edac-welcome-documentation a.button' ) ).toContainText(
-			'Read Full Documentation'
-		);
-	} );
-
-	test( 'every documentation link that opens a new window says so', async ( { page } ) => {
-		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
-		const newWindowLinks = page.locator( '.edac-welcome-documentation a[target="_blank"]' );
-		const count = await newWindowLinks.count();
-		expect( count ).toBeGreaterThanOrEqual( 7 );
-
-		// Each one, not just the first: a single missing suffix is the regression.
-		for ( let i = 0; i < count; i++ ) {
-			await expect( newWindowLinks.nth( i ).locator( '.screen-reader-text' ) ).toContainText(
-				'opens in a new window'
+		await test.step( 'the support section covers the free support routes', async () => {
+			const headings = await page.locator( '.edac-support-section h3' ).allTextContents();
+			// Free and licensed Pro are alternatives, never both (partials/welcome-page.php:134-158).
+			expect( headings ).toEqual(
+				expect.arrayContaining( [ 'Free Plugin Support', 'Office Hours', 'Auditing and Remediation' ] )
 			);
-		}
+			expect( headings ).not.toContain( 'Plugin Support' );
+		} );
+
+		await test.step( 'the free support route points at the WordPress.org forum', async () => {
+			await expect( page.locator( 'a', { hasText: 'Go to Support Forum' } ) ).toHaveAttribute(
+				'href',
+				'https://wordpress.org/support/plugin/accessibility-checker/'
+			);
+		} );
+
+		await test.step( 'the pro callout lists what Pro adds', async () => {
+			const callout = page.locator( '.edac-pro-callout' );
+			await expect( callout ).toBeVisible();
+			await expect( callout.locator( '.edac-pro-callout-title' ) ).toHaveText(
+				'Upgrade to Accessibility Checker Pro'
+			);
+			await expect( callout.locator( '.edac-pro-callout-list li' ) ).toHaveCount( 8 );
+		} );
+
+		await test.step( 'the pro button says it opens a new window', async () => {
+			const button = page.locator( '.edac-pro-callout-button' );
+			await expect( button ).toHaveAttribute( 'target', '_blank' );
+			await expect( button.locator( '.screen-reader-text' ) ).toContainText( 'opens in a new window' );
+		} );
 	} );
 
-	test( 'the support section covers the free support routes', async ( { page } ) => {
-		test.skip( await isProInstalled( page ), 'Pro replaces the free support card with a ticket link.' );
-		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
-
-		const headings = await page.locator( '.edac-support-section h3' ).allTextContents();
-		// Free and licensed Pro are alternatives, never both (partials/welcome-page.php:134-158).
-		expect( headings ).toEqual(
-			expect.arrayContaining( [ 'Free Plugin Support', 'Office Hours', 'Auditing and Remediation' ] )
-		);
-		expect( headings ).not.toContain( 'Plugin Support' );
-	} );
-
-	test( 'the free support route points at the WordPress.org forum', async ( { page } ) => {
-		test.skip( await isProInstalled( page ), 'Pro replaces the free support card with a ticket link.' );
-		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
-		await expect( page.locator( 'a', { hasText: 'Go to Support Forum' } ) ).toHaveAttribute(
-			'href',
-			'https://wordpress.org/support/plugin/accessibility-checker/'
-		);
-	} );
-
-	test( 'the pro callout lists what Pro adds', async ( { page } ) => {
-		test.skip( await isProInstalled( page ), 'Pro is installed, so the upsell is not rendered.' );
-		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
-		const callout = page.locator( '.edac-pro-callout' );
-		await expect( callout ).toBeVisible();
-		await expect( callout.locator( '.edac-pro-callout-title' ) ).toHaveText(
-			'Upgrade to Accessibility Checker Pro'
-		);
-		await expect( callout.locator( '.edac-pro-callout-list li' ) ).toHaveCount( 8 );
-	} );
-
-	test( 'the pro button says it opens a new window', async ( { page } ) => {
-		test.skip( await isProInstalled( page ), 'Pro is installed, so the upsell is not rendered.' );
-		await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
-		const button = page.locator( '.edac-pro-callout-button' );
-		await expect( button ).toHaveAttribute( 'target', '_blank' );
-		await expect( button.locator( '.screen-reader-text' ) ).toContainText( 'opens in a new window' );
-	} );
-
-	test( 'the upsell banner is shown when it has not been dismissed', async ( { page } ) => {
+	test( 'the upsell banner is shown with its summary when not dismissed', async ( { page } ) => {
 		test.skip( await isProInstalled( page ), 'Pro is installed, so the free upsell banner is not rendered.' );
 		await withUserMeta( page, { edac_welcome_cta_dismissed: null }, async () => {
 			await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
 			await expect( page.locator( '#dismiss_welcome_cta' ) ).toBeVisible();
 			await expect( page.locator( '#dismiss_welcome_cta' ) ).toHaveText( 'Hide banner' );
+			await expect( page.locator( '#edac_welcome_page_summary' ) ).toContainText(
+				'Unlock Detailed Accessibility Reports'
+			);
 		} );
 	} );
 
@@ -147,16 +141,6 @@ test.describe( 'admin welcome page', () => {
 		await withUserMeta( page, { edac_welcome_cta_dismissed: true }, async () => {
 			await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
 			await expect( page.locator( '#dismiss_welcome_cta' ) ).toHaveCount( 0 );
-		} );
-	} );
-
-	test( 'the banner leads with the site-wide reports upsell', async ( { page } ) => {
-		test.skip( await isProInstalled( page ), 'Pro is installed, so the free upsell banner is not rendered.' );
-		await withUserMeta( page, { edac_welcome_cta_dismissed: null }, async () => {
-			await page.goto( WELCOME, { waitUntil: 'domcontentloaded' } );
-			await expect( page.locator( '#edac_welcome_page_summary' ) ).toContainText(
-				'Unlock Detailed Accessibility Reports'
-			);
 		} );
 	} );
 } );

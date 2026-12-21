@@ -14,16 +14,10 @@ const { optionValue } = require( './e2e-admin' );
 const DASHBOARD = '/wp-admin/index.php';
 
 test.describe( 'review notice', () => {
-	test( 'the notice renders when it is due', async ( { page } ) => {
+	test( 'the notice renders with all three actions when due', async ( { page } ) => {
 		await withOptions( page, { edac_review_notice: 'play' }, async () => {
 			await page.goto( DASHBOARD, { waitUntil: 'load' } );
 			await expect( page.locator( '.notice.edac-review-notice' ) ).toBeVisible();
-		} );
-	} );
-
-	test( 'the notice offers all three actions', async ( { page } ) => {
-		await withOptions( page, { edac_review_notice: 'play' }, async () => {
-			await page.goto( DASHBOARD, { waitUntil: 'load' } );
 			await expect( page.locator( '.edac-review-notice-review' ) ).toHaveText( 'Write A Review' );
 			await expect( page.locator( '.edac-review-notice-remind' ) ).toHaveText( 'Remind Me In Two Weeks' );
 			await expect( page.locator( '.edac-review-notice-dismiss' ) ).toHaveText( 'Never Ask Again' );
@@ -86,42 +80,41 @@ test.describe( 'review notice', () => {
 } );
 
 test.describe( 'admin bar menu', () => {
-	test( 'the menu item is present for an administrator', async ( { page } ) => {
+	test( 'the menu item, icon, link and submenu are rendered for an administrator', async ( { page } ) => {
 		await page.goto( DASHBOARD, { waitUntil: 'load' } );
-		await expect( page.locator( '#wp-admin-bar-accessibility-checker' ) ).toBeVisible();
-	} );
 
-	test( 'the parent item links to the welcome screen', async ( { page } ) => {
-		await page.goto( DASHBOARD, { waitUntil: 'load' } );
-		await expect(
-			page.locator( '#wp-admin-bar-accessibility-checker > a.ab-item' )
-		).toHaveAttribute( 'href', /page=accessibility_checker$/ );
-	} );
+		await test.step( 'the menu item is present for an administrator', async () => {
+			await expect( page.locator( '#wp-admin-bar-accessibility-checker' ) ).toBeVisible();
+		} );
 
-	test( 'the menu item carries the accessibility icon', async ( { page } ) => {
-		await page.goto( DASHBOARD, { waitUntil: 'load' } );
-		await expect(
-			page.locator( '#wp-admin-bar-accessibility-checker .ab-icon.dashicons-universal-access-alt' )
-		).toBeAttached();
-	} );
+		await test.step( 'the parent item links to the welcome screen', async () => {
+			await expect(
+				page.locator( '#wp-admin-bar-accessibility-checker > a.ab-item' )
+			).toHaveAttribute( 'href', /page=accessibility_checker$/ );
+		} );
 
-	test( 'the submenu lists settings, fixes, permissions and reports', async ( { page } ) => {
-		await page.goto( DASHBOARD, { waitUntil: 'load' } );
-		for ( const id of [
-			'wp-admin-bar-accessibility-checker-settings',
-			'wp-admin-bar-accessibility-checker-fixes',
-			'wp-admin-bar-accessibility-checker-permissions',
-			'wp-admin-bar-accessibility-checker-accessibility-reports',
-		] ) {
-			await expect( page.locator( `#${ id }` ) ).toBeAttached();
-		}
-	} );
+		await test.step( 'the menu item carries the accessibility icon', async () => {
+			await expect(
+				page.locator( '#wp-admin-bar-accessibility-checker .ab-icon.dashicons-universal-access-alt' )
+			).toBeAttached();
+		} );
 
-	test( 'the fixes shortcut points at the fixes tab', async ( { page } ) => {
-		await page.goto( DASHBOARD, { waitUntil: 'load' } );
-		await expect(
-			page.locator( '#wp-admin-bar-accessibility-checker-fixes > a.ab-item' )
-		).toHaveAttribute( 'href', /tab=fixes/ );
+		await test.step( 'the submenu lists settings, fixes, permissions and reports', async () => {
+			for ( const id of [
+				'wp-admin-bar-accessibility-checker-settings',
+				'wp-admin-bar-accessibility-checker-fixes',
+				'wp-admin-bar-accessibility-checker-permissions',
+				'wp-admin-bar-accessibility-checker-accessibility-reports',
+			] ) {
+				await expect( page.locator( `#${ id }` ) ).toBeAttached();
+			}
+		} );
+
+		await test.step( 'the fixes shortcut points at the fixes tab', async () => {
+			await expect(
+				page.locator( '#wp-admin-bar-accessibility-checker-fixes > a.ab-item' )
+			).toHaveAttribute( 'href', /tab=fixes/ );
+		} );
 	} );
 
 	// PROBABLE BUG: the toolbar sets meta aria-label but WP_Admin_Bar does not render it, so the new-window warning is never exposed.
@@ -174,42 +167,7 @@ test.describe( 'admin bar menu', () => {
 test.describe( 'plugins screen row', () => {
 	const ROW = 'tr[data-plugin="accessibility-checker/accessibility-checker.php"]';
 
-	test( 'the plugin row is marked active', async ( { page } ) => {
-		await page.goto( '/wp-admin/plugins.php', { waitUntil: 'load' } );
-		await expect( page.locator( ROW ) ).toHaveClass( /\bactive\b/ );
-	} );
-
-	test( 'the row has a Settings action link', async ( { page } ) => {
-		await page.goto( '/wp-admin/plugins.php', { waitUntil: 'load' } );
-		await expect( page.locator( `${ ROW } a`, { hasText: 'Settings' } ).first() ).toHaveAttribute(
-			'href',
-			/page=accessibility_checker_settings/
-		);
-	} );
-
-	test( 'the Get Pro action link is labelled for screen readers', async ( { page } ) => {
-		await page.goto( '/wp-admin/plugins.php', { waitUntil: 'load' } );
-		const link = page.locator( '.edac-plugin-action-links__go-pro' );
-		await expect( link ).toHaveAttribute( 'target', '_blank' );
-		await expect( link ).toHaveAttribute( 'aria-label', 'Get Accessibility Checker Pro, opens in new window' );
-	} );
-
-	test( 'the row meta links documentation, support and a review', async ( { page } ) => {
-		await page.goto( '/wp-admin/plugins.php', { waitUntil: 'load' } );
-		const row = page.locator( ROW );
-		await expect( row.locator( 'a', { hasText: 'Documentation' } ) ).toHaveAttribute( 'target', '_blank' );
-		await expect( row.locator( 'a', { hasText: 'Support' } ) ).toHaveAttribute( 'target', '_blank' );
-		await expect( row.locator( 'a', { hasText: 'Rate plugin' } ) ).toHaveAttribute( 'href', /reviews/ );
-	} );
-
-	test( 'the row meta links carry new-window labels', async ( { page } ) => {
-		await page.goto( '/wp-admin/plugins.php', { waitUntil: 'load' } );
-		await expect(
-			page.locator( ROW ).locator( 'a', { hasText: 'Documentation' } )
-		).toHaveAttribute( 'aria-label', 'View Accessibility Checker Documentation (opens in new window)' );
-	} );
-
-	test( 'the plugin version on screen matches the plugin header', async ( { page } ) => {
+	test( 'the plugin row, its action links, new-window labels and version are rendered', async ( { page } ) => {
 		const fs = require( 'fs' );
 		const path = require( 'path' );
 		const file = fs.readFileSync( path.resolve( __dirname, '..', '..', 'accessibility-checker.php' ), 'utf8' );
@@ -217,6 +175,39 @@ test.describe( 'plugins screen row', () => {
 		expect( match ).toBeTruthy();
 
 		await page.goto( '/wp-admin/plugins.php', { waitUntil: 'load' } );
-		await expect( page.locator( ROW ) ).toContainText( match[ 1 ].trim() );
+		const row = page.locator( ROW );
+
+		await test.step( 'the plugin row is marked active', async () => {
+			await expect( row ).toHaveClass( /\bactive\b/ );
+		} );
+
+		await test.step( 'the row has a Settings action link', async () => {
+			await expect( row.locator( 'a', { hasText: 'Settings' } ).first() ).toHaveAttribute(
+				'href',
+				/page=accessibility_checker_settings/
+			);
+		} );
+
+		await test.step( 'the Get Pro action link is labelled for screen readers', async () => {
+			const link = page.locator( '.edac-plugin-action-links__go-pro' );
+			await expect( link ).toHaveAttribute( 'target', '_blank' );
+			await expect( link ).toHaveAttribute( 'aria-label', 'Get Accessibility Checker Pro, opens in new window' );
+		} );
+
+		await test.step( 'the row meta links documentation, support and a review', async () => {
+			await expect( row.locator( 'a', { hasText: 'Documentation' } ) ).toHaveAttribute( 'target', '_blank' );
+			await expect( row.locator( 'a', { hasText: 'Support' } ) ).toHaveAttribute( 'target', '_blank' );
+			await expect( row.locator( 'a', { hasText: 'Rate plugin' } ) ).toHaveAttribute( 'href', /reviews/ );
+		} );
+
+		await test.step( 'the row meta links carry new-window labels', async () => {
+			await expect(
+				row.locator( 'a', { hasText: 'Documentation' } )
+			).toHaveAttribute( 'aria-label', 'View Accessibility Checker Documentation (opens in new window)' );
+		} );
+
+		await test.step( 'the plugin version on screen matches the plugin header', async () => {
+			await expect( row ).toContainText( match[ 1 ].trim() );
+		} );
 	} );
 } );
