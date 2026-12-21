@@ -26,6 +26,9 @@ describe( 'findIssue', () => {
 	test( 'finds an issue under its rule, by number or string ID', () => {
 		expect( findIssue( details, 'img_alt_missing', 41 ) ).toEqual( { issue, rule } );
 		expect( findIssue( details, 'link_blank', 42 ).issue.id ).toBe( 42 );
+		// The route can give an ID as a string; the button's is a number.
+		const stringIds = { errors: [ { slug: 'img_alt_missing', details: [ { id: '41' } ] } ] };
+		expect( findIssue( stringIds, 'img_alt_missing', 41 ).issue.id ).toBe( '41' );
 	} );
 
 	test( 'finds nothing for an issue gone or under another rule', () => {

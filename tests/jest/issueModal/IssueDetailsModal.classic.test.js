@@ -105,4 +105,17 @@ describe( 'the issue details modal without the block editor', () => {
 		expect( viewOnPage( container ) ).toBeUndefined();
 		unmount();
 	} );
+
+	test( 'links to a landmark whose selector has characters btoa() cannot take', () => {
+		const inLandmark = { ...issue, landmark: 'main', landmark_selector: '#主要' };
+		const { container, unmount } = renderReact(
+			<IssueDetailsModal issue={ inLandmark } rule={ rule } isOpen={ true } onClose={ jest.fn() } viewLink="http://example.org/page/" />,
+		);
+		const link = container.querySelector( 'a[href*="edac_landmark"]' );
+		expect( link ).not.toBeNull();
+		const encoded = new URL( link.href ).searchParams.get( 'edac_landmark' );
+		// base64_encode( '#主要' ) in PHP, as the metabox's own landmark link has it.
+		expect( encoded ).toBe( 'I+S4u+imgQ==' );
+		unmount();
+	} );
 } );

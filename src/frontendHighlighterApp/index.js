@@ -6,6 +6,7 @@ import { createFocusTrap } from 'focus-trap';
 import { isFocusable } from 'tabbable';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { saveFixSettings } from '../common/saveFixSettingsRest';
+import { decodeLandmarkSelector } from '../common/landmarkSelector';
 import { fillFixesModal, fixSettingsModalInit, openFixesModal } from './fixesModal';
 import { getLandmarkType as getLandmarkTypeUtil } from './getLandmarkType';
 import { setupElementorSaveListener } from './setupElementorSaveListener';
@@ -1820,8 +1821,8 @@ class AccessibilityCheckerHighlight {
 	 */
 	highlightLandmark( encodedSelector ) {
 		try {
-			// Decode the base64 selector
-			const selector = atob( encodedSelector );
+			// Decode the base64 selector (UTF-8, as PHP and the issue modal encode it).
+			const selector = decodeLandmarkSelector( encodedSelector );
 
 			// Find the landmark element using multiple strategies
 			let landmarkElement = null;
