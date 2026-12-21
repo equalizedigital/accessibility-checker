@@ -201,6 +201,34 @@ describe( 'New Window Warning Tooltip', () => {
 				expect( referenced.getAttribute( 'aria-labelledby' ) ).toBe( 'reference' );
 			} );
 
+			test.each( [
+				'aria-hidden="true"',
+				'hidden',
+				'style="display:none"',
+				'style="visibility:hidden"',
+				'class="decorative"',
+			] )( 'ignores a warning hidden with %s even inside a closed menu', ( attributes ) => {
+				document.head.innerHTML = '<style>.decorative { visibility: hidden; }</style>';
+				document.body.innerHTML = `
+					<nav style="visibility:hidden">
+						<a href="/" target="_blank">Annual <span>report</span><span ${ attributes }>opens in a new tab</span></a>
+					</nav>`;
+				NewWindowWarning();
+				const link = document.querySelector( 'a' );
+				expect( link.getAttribute( 'aria-label' ) ).toBe( 'Annual report, opens a new window' );
+				expect( link.hasAttribute( 'style' ) ).toBe( false );
+				expect( window.getComputedStyle( link ).visibility ).toBe( 'hidden' );
+			} );
+
+			test( 'keeps image alt text and restores a collapsed link’s original inline styles', () => {
+				const style = 'color: red; visibility: collapse !important;';
+				document.body.innerHTML = `<a href="/" target="_blank" style="${ style }"><img alt="Annual report"></a>`;
+				NewWindowWarning();
+				const link = document.querySelector( 'a' );
+				expect( link.getAttribute( 'aria-label' ) ).toBe( 'Annual report, opens a new window' );
+				expect( link.getAttribute( 'style' ) ).toBe( style );
+			} );
+
 			test( 'preserves a title that names an icon link and already warns', () => {
 				document.body.innerHTML = '<a href="/" target="_blank" title="Minutes (opens in a new tab)"><i aria-hidden="true"></i></a>';
 				NewWindowWarning();
@@ -228,6 +256,32 @@ describe( 'New Window Warning Tooltip', () => {
 				document.body.innerHTML = `<a href="/" target="_blank" ${ attributes }>${ contents }</a>`;
 				NewWindowWarning();
 				expect( document.querySelector( 'a' ).getAttribute( 'aria-label' ) ).toBe( `${ name }, opens a new window` );
+			} );
+
+			test.each( [
+				[ '<img aria-labelledby="name" alt="Agenda (opens a new window)">', 'Agenda, opens a new window' ],
+				[ '<img aria-labelledby="name" aria-label="File (opens a new window)" alt="File">', 'Agenda, opens a new window' ],
+				[ '<img aria-labelledby="name warning" alt="File">', null ],
+				[ 'Minutes<img aria-hidden="true" aria-labelledby="warning" alt="">', 'Minutes, opens a new window' ],
+				[ '<img aria-labelledby="missing" alt="Minutes">', 'Minutes, opens a new window' ],
+				[ '<img aria-labelledby="empty" alt="Minutes">', 'Minutes, opens a new window' ],
+				[ '<img id="self" aria-labelledby="self" alt="Minutes">', 'Minutes, opens a new window' ],
+			] )( 'resolves descendant labels before fallback text for %s', ( content, expected ) => {
+				document.body.innerHTML = `
+					<span hidden id="warning">opens in a new tab</span>
+					<span id="name">Agenda</span><span id="empty"></span>
+					<a href="/" target="_blank">${ content }</a>`;
+				NewWindowWarning();
+				expect( document.querySelector( 'a' ).getAttribute( 'aria-label' ) ).toBe( expected );
+			} );
+
+			test( 'stops following references throughout a referenced subtree', () => {
+				document.body.innerHTML = `
+					<span id="name" aria-labelledby="warning"><span aria-labelledby="warning">Agenda</span></span>
+					<span id="warning">opens a new window</span>
+					<a href="/" target="_blank"><img aria-labelledby="name" alt="File"></a>`;
+				NewWindowWarning();
+				expect( document.querySelector( 'a' ).getAttribute( 'aria-label' ) ).toBe( 'Agenda, opens a new window' );
 			} );
 
 			test( 'respects a warning in a referenced name, including a self reference', () => {

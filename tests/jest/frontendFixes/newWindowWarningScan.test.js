@@ -28,6 +28,36 @@ test( 'scans the whole name when the fix preserves existing warnings', async () 
 	expect( results.violations[ 0 ].nodes.map( ( node ) => node.target[ 0 ] ) ).toEqual( [ '#ambiguous', '#referenced' ] );
 } );
 
+test( 'only ambiguous destinations fail before and after opening a hidden menu', async () => {
+	document.body.innerHTML = `
+		<nav style="visibility:hidden">
+			<a id="report" href="/" target="_blank"><span>Annual report</span></a>
+			<a id="agenda" href="/" target="_blank"><span>Agenda (opens in a new tab)</span></a>
+			<a id="ambiguous" href="/" target="_blank"><span>Read more</span></a>
+		</nav>`;
+	newWindowWarning();
+	for ( const visibility of [ 'hidden', 'visible' ] ) {
+		document.querySelector( 'nav' ).style.visibility = visibility;
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text', 'link_blank' ] } );
+		expect( results.incomplete ).toHaveLength( 0 );
+		expect( results.violations.map( ( rule ) => rule.id ) ).toEqual( [ 'link_ambiguous_text' ] );
+		expect( results.violations[ 0 ].nodes.map( ( node ) => node.target[ 0 ] ) ).toEqual( [ '#ambiguous' ] );
+		expect( document.getElementById( 'agenda' ).hasAttribute( 'aria-label' ) ).toBe( false );
+	}
+} );
+
+test( 'both checks use the current image reference even when alt text includes a warning', async () => {
+	document.body.innerHTML = `
+		<span id="name">Agenda (opens in a new tab)</span>
+		<a href="/" target="_blank"><img aria-labelledby="name" alt="File (opens a new window)"></a>`;
+	newWindowWarning();
+	// A later change to the referenced text leaves the processed link without a warning.
+	document.getElementById( 'name' ).textContent = 'Read more';
+	const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text', 'link_blank' ] } );
+	expect( results.incomplete ).toHaveLength( 0 );
+	expect( results.violations.map( ( rule ) => rule.id ).sort() ).toEqual( [ 'link_ambiguous_text', 'link_blank' ] );
+} );
+
 test( 'an existing label reference without a warning remains detectable', async () => {
 	document.body.innerHTML = '<span id="title">Minutes</span><a href="/" target="_blank" aria-labelledby="title" aria-label="Minutes (opens a new window)">View</a>';
 	newWindowWarning();

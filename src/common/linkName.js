@@ -1,14 +1,16 @@
+const hasHiddenVisibility = ( style ) => style.visibility === 'hidden' || style.visibility === 'collapse';
+
 const isHidden = ( node ) => {
 	if ( node.hidden || node.getAttribute( 'aria-hidden' ) === 'true' ) {
 		return true;
 	}
 	const style = window.getComputedStyle( node );
-	return style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse';
+	return style.display === 'none' || hasHiddenVisibility( style );
 };
 
 /**
  * Collect the label or content of a link or a directly referenced element.
- * Do not follow another aria-labelledby here, including on a self reference.
+ * Follow descendant aria-labelledby only outside a referenced subtree.
  *
  * @param {Element} element    Element contributing to the name.
  * @param {boolean} referenced Whether the element is directly referenced by aria-labelledby.
@@ -30,7 +32,8 @@ export const getLinkAccessibleName = ( element, referenced = false ) => {
 		if ( node !== element && ! includeHidden && isHidden( node ) ) {
 			return;
 		}
-		const label = node.getAttribute( 'aria-label' )?.trim();
+		const referencedName = node !== element && ! referenced ? getReferencedName( node ) : '';
+		const label = referencedName || node.getAttribute( 'aria-label' )?.trim();
 		if ( label ) {
 			parts.push( label );
 			return;
@@ -45,7 +48,25 @@ export const getLinkAccessibleName = ( element, referenced = false ) => {
 		node.childNodes.forEach( traverse );
 	};
 
-	traverse( element );
+	// A closed menu passes visibility to every descendant. Reset it on the link
+	// so children hidden by their own styles still drop out. Keep the link out
+	// of rendering during the read to avoid starting visibility transitions.
+	if ( ! referenced && ! element.getAttribute( 'aria-label' )?.trim() && hasHiddenVisibility( window.getComputedStyle( element ) ) ) {
+		const originalStyle = element.getAttribute( 'style' );
+		try {
+			element.style.setProperty( 'display', 'none', 'important' );
+			element.style.setProperty( 'visibility', 'visible', 'important' );
+			traverse( element );
+		} finally {
+			// Sync the CSSOM first so Chrome doesn't recreate an empty style attribute.
+			element.setAttribute( 'style', originalStyle ?? '' );
+			if ( originalStyle === null ) {
+				element.removeAttribute( 'style' );
+			}
+		}
+	} else {
+		traverse( element );
+	}
 	const name = parts.join( ' ' ).replace( /\s+/g, ' ' ).trim();
 	return name || element.getAttribute( 'title' )?.trim() || '';
 };
