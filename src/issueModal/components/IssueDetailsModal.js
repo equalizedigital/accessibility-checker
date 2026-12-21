@@ -19,6 +19,7 @@ import { getSeverityLabel } from '../../sidebar/utils/severityHelpers';
 import { getRuleTypeBadgeProps, getSeverityBadgeProps } from '../../sidebar/utils/badgeHelpers';
 import { userCanDismiss, userCanDismissGlobally } from '../../sidebar/utils/dismissHelpers';
 import { shouldDisplayWcagNumber } from '../../sidebar/utils/wcagHelpers';
+import { encodeLandmarkSelector } from '../../common/landmarkSelector';
 
 /**
  * Get the "View on page" URL for an issue
@@ -268,7 +269,7 @@ export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection,
 											<a
 												href={ ( () => {
 													const url = new URL( viewLink );
-													url.searchParams.set( 'edac_landmark', btoa( issue.landmark_selector ) );
+													url.searchParams.set( 'edac_landmark', encodeLandmarkSelector( issue.landmark_selector ) );
 													url.searchParams.set( 'edac_nonce', window.edac_sidebar_app?.highlightNonce || '' );
 													return url.toString();
 												} )() }
