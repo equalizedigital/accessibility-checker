@@ -112,40 +112,34 @@ test.describe( 'editor details ignore panel', () => {
 		return ( result.issues || [] ).find( ( row ) => String( row.id ) === String( issueId ) );
 	}
 
-	test( 'the ignore control is collapsed initially', async ( { page } ) => {
+	test( 'the ignore control and panel structure match the contract', async ( { page } ) => {
 		const button = await openDetails( page );
-		await expect( button ).toHaveAttribute( 'aria-expanded', 'false' );
-	} );
 
-	test( 'expanding reveals the ignore panel', async ( { page } ) => {
-		const button = await openDetails( page );
+		await test.step( 'the ignore control is collapsed initially', async () => {
+			await expect( button ).toHaveAttribute( 'aria-expanded', 'false' );
+		} );
+
 		const issueId = await issueIdFor( button );
 		await button.click();
-
-		await expect( button ).toHaveAttribute( 'aria-expanded', 'true' );
-		await expect( page.locator( `#edac-details-rule-records-record-ignore-${ issueId }` ) ).toBeVisible();
-	} );
-
-	test( 'the panel offers the three reasons with the first selected', async ( { page } ) => {
-		const button = await openDetails( page );
-		const issueId = await issueIdFor( button );
-		await button.click();
-
 		const panel = page.locator( `#edac-details-rule-records-record-ignore-${ issueId }` );
-		await expect( panel.locator( 'input[type="radio"]' ) ).toHaveCount( 3 );
-		await expect( panel.locator( `input[name="edac-ignore-reason-${ issueId }"]:checked` ) ).toHaveValue(
-			'accessible'
-		);
-	} );
 
-	test( 'the panel has a labelled comment field', async ( { page } ) => {
-		const button = await openDetails( page );
-		const issueId = await issueIdFor( button );
-		await button.click();
+		await test.step( 'expanding reveals the ignore panel', async () => {
+			await expect( button ).toHaveAttribute( 'aria-expanded', 'true' );
+			await expect( panel ).toBeVisible();
+		} );
 
-		await expect(
-			page.locator( `label[for="edac-details-rule-records-record-ignore-comment-${ issueId }"]` )
-		).toHaveText( 'Comment' );
+		await test.step( 'the panel offers the three reasons with the first selected', async () => {
+			await expect( panel.locator( 'input[type="radio"]' ) ).toHaveCount( 3 );
+			await expect( panel.locator( `input[name="edac-ignore-reason-${ issueId }"]:checked` ) ).toHaveValue(
+				'accessible'
+			);
+		} );
+
+		await test.step( 'the panel has a labelled comment field', async () => {
+			await expect(
+				page.locator( `label[for="edac-details-rule-records-record-ignore-comment-${ issueId }"]` )
+			).toHaveText( 'Comment' );
+		} );
 	} );
 
 	test( 'dismissing marks the row and the stored issue', async ( { page } ) => {
