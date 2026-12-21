@@ -1,5 +1,6 @@
 export default {
 	id: 'missing_headings',
+	impact: 'moderate',
 	selector: 'body',
 	tags: [ 'wcag2a', 'best-practice' ],
 	all: [],
