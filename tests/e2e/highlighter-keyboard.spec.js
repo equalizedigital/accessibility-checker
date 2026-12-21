@@ -82,106 +82,95 @@ test.describe( 'highlighter keyboard', () => {
 		await page.close();
 	} );
 
-	test( 'the panel toggle can be reached with Tab', async ( { page } ) => {
+	test( 'the panel toggle is a focusable button reachable and operable from the keyboard', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
-		await tabUntil( page, '#edac-highlight-panel-toggle' );
-		await expect( page.locator( '#edac-highlight-panel-toggle' ) ).toBeFocused();
-	} );
 
-	test( 'Enter opens the panel from the toggle', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await tabUntil( page, '#edac-highlight-panel-toggle' );
-		await page.keyboard.press( 'Enter' );
-		await expect( page.locator( '#edac-highlight-panel-controls' ) ).toBeVisible();
-	} );
-
-	test( 'Space opens the panel from the toggle', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await tabUntil( page, '#edac-highlight-panel-toggle' );
-		await page.keyboard.press( ' ' );
-		await expect( page.locator( '#edac-highlight-panel-controls' ) ).toBeVisible();
-	} );
-
-	test( 'the panel toggle is a focusable button element', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		const info = await page.evaluate( () => {
-			const el = document.getElementById( 'edac-highlight-panel-toggle' );
-			return { tag: el.tagName, tabIndex: el.tabIndex };
-		} );
-		expect( info.tag ).toBe( 'BUTTON' );
-		expect( info.tabIndex ).toBeGreaterThanOrEqual( 0 );
-	} );
-
-	test( 'Escape closes the open panel from the keyboard', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await tabUntil( page, '#edac-highlight-panel-toggle' );
-		await page.keyboard.press( 'Enter' );
-		await expect( page.locator( '#edac-highlight-panel-controls' ) ).toBeVisible();
-
-		await page.keyboard.press( 'Escape' );
-		await expect( page.locator( '#edac-highlight-panel' ) ).not.toHaveClass( /edac-highlight-panel-visible/ );
-	} );
-
-	test( 'Tab keeps focus inside the open dialog', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-
-		for ( let i = 0; i < 25; i++ ) {
-			await page.keyboard.press( 'Tab' );
-			const inside = await page.evaluate( () => {
-				const dialog = document.getElementById( 'edac-highlight-panel-controls' );
-				return Boolean( dialog && dialog.contains( document.activeElement ) );
+		await test.step( 'the panel toggle is a focusable button element', async () => {
+			const info = await page.evaluate( () => {
+				const el = document.getElementById( 'edac-highlight-panel-toggle' );
+				return { tag: el.tagName, tabIndex: el.tabIndex };
 			} );
-			expect( inside, `focus escaped the dialog after ${ i + 1 } Tab presses` ).toBe( true );
-		}
+			expect( info.tag ).toBe( 'BUTTON' );
+			expect( info.tabIndex ).toBeGreaterThanOrEqual( 0 );
+		} );
+
+		await test.step( 'the panel toggle can be reached with Tab', async () => {
+			await tabUntil( page, '#edac-highlight-panel-toggle' );
+			await expect( page.locator( '#edac-highlight-panel-toggle' ) ).toBeFocused();
+		} );
+
+		await test.step( 'Enter opens the panel from the toggle', async () => {
+			await page.keyboard.press( 'Enter' );
+			await expect( page.locator( '#edac-highlight-panel-controls' ) ).toBeVisible();
+		} );
+
+		await test.step( 'Escape closes the open panel from the keyboard', async () => {
+			await page.keyboard.press( 'Escape' );
+			await expect( page.locator( '#edac-highlight-panel' ) ).not.toHaveClass( /edac-highlight-panel-visible/ );
+		} );
+
+		await test.step( 'Space opens the panel from the toggle', async () => {
+			await tabUntil( page, '#edac-highlight-panel-toggle' );
+			await page.keyboard.press( ' ' );
+			await expect( page.locator( '#edac-highlight-panel-controls' ) ).toBeVisible();
+		} );
 	} );
 
-	test( 'Shift+Tab from the close button stays inside the dialog', async ( { page } ) => {
+	test( 'the panel focus stays contained and Shift+Tab from the close button reaches the menu button', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 		await expect( page.locator( '#edac-highlight-panel-controls-close' ) ).toBeFocused( { timeout: 30_000 } );
 
-		await page.keyboard.press( 'Shift+Tab' );
-		const inside = await page.evaluate( () => {
-			const dialog = document.getElementById( 'edac-highlight-panel-controls' );
-			return Boolean( dialog && dialog.contains( document.activeElement ) );
+		await test.step( 'Shift+Tab from the close button reaches the menu button and stays inside the dialog', async () => {
+			await page.keyboard.press( 'Shift+Tab' );
+			await expect( page.locator( '#edac-highlight-menu-button' ) ).toBeFocused();
+			const inside = await page.evaluate( () => {
+				const dialog = document.getElementById( 'edac-highlight-panel-controls' );
+				return Boolean( dialog && dialog.contains( document.activeElement ) );
+			} );
+			expect( inside ).toBe( true );
 		} );
-		expect( inside ).toBe( true );
+
+		await test.step( 'Tab keeps focus inside the open dialog', async () => {
+			for ( let i = 0; i < 25; i++ ) {
+				await page.keyboard.press( 'Tab' );
+				const inside = await page.evaluate( () => {
+					const dialog = document.getElementById( 'edac-highlight-panel-controls' );
+					return Boolean( dialog && dialog.contains( document.activeElement ) );
+				} );
+				expect( inside, `focus escaped the dialog after ${ i + 1 } Tab presses` ).toBe( true );
+			}
+		} );
 	} );
 
-	test( 'issue markers are focusable controls with an accessible name', async ( { page } ) => {
+	test( 'issue markers and Next/Previous are operable from the keyboard', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 		await page.locator( '.edac-highlight-btn' ).first().waitFor( { state: 'attached', timeout: 120_000 } );
 
 		const marker = page.locator( '.edac-highlight-btn' ).first();
-		await expect( marker ).toHaveAccessibleName( /Open details for/ );
-	} );
 
-	test( 'Enter on a focused issue marker opens its description', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await page.locator( '.edac-highlight-btn' ).first().waitFor( { state: 'attached', timeout: 120_000 } );
+		await test.step( 'issue markers are focusable controls with an accessible name', async () => {
+			await expect( marker ).toHaveAccessibleName( /Open details for/ );
+		} );
 
-		await page.locator( '.edac-highlight-btn' ).first().focus();
-		await page.keyboard.press( 'Enter' );
+		await test.step( 'Next and Previous are operable from the keyboard', async () => {
+			// The first issue is selected on load, so Enter on Next moves to the second.
+			await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of' );
+			await page.locator( '#edac-highlight-next' ).focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '2 of' );
 
-		await expect( page.locator( '.edac-highlight-panel-description-title-text' ) ).not.toBeEmpty();
-	} );
+			await page.locator( '#edac-highlight-previous' ).focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of' );
+		} );
 
-	test( 'Next and Previous are operable from the keyboard', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-
-		// The first issue is selected on load, so Enter on Next moves to the second.
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of' );
-		await page.locator( '#edac-highlight-next' ).focus();
-		await page.keyboard.press( 'Enter' );
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '2 of' );
-
-		await page.locator( '#edac-highlight-previous' ).focus();
-		await page.keyboard.press( 'Enter' );
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of' );
+		await test.step( 'Enter on a focused issue marker opens its description', async () => {
+			await marker.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( page.locator( '.edac-highlight-panel-description-title-text' ) ).not.toBeEmpty();
+		} );
 	} );
 
 	test( 'a menu item can be activated with Enter', async ( { page } ) => {
@@ -208,36 +197,23 @@ test.describe( 'highlighter keyboard', () => {
 		await expect( page.locator( '#edac-highlight-menu-button' ) ).toBeFocused();
 	} );
 
-	test( 'the dismiss disclosure expands from the keyboard', async ( { page } ) => {
+	test( 'the dismiss disclosure and its reason radios expand from the keyboard', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 		await page.locator( '.edac-highlight-btn' ).first().waitFor( { state: 'attached', timeout: 120_000 } );
 		await page.locator( '.edac-highlight-btn' ).first().dispatchEvent( 'click' );
 
-		const toggle = page.locator( '.edac-highlight-panel-description-dismiss-toggle' );
-		await toggle.focus();
-		await page.keyboard.press( 'Enter' );
-		await expect( page.locator( '#edac-highlight-dismiss-form' ) ).toBeVisible();
-	} );
+		await test.step( 'the dismiss disclosure expands from the keyboard', async () => {
+			const toggle = page.locator( '.edac-highlight-panel-description-dismiss-toggle' );
+			await toggle.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( page.locator( '#edac-highlight-dismiss-form' ) ).toBeVisible();
+		} );
 
-	test( 'arrow keys move between the dismiss reasons', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await page.locator( '.edac-highlight-btn' ).first().waitFor( { state: 'attached', timeout: 120_000 } );
-		await page.locator( '.edac-highlight-btn' ).first().dispatchEvent( 'click' );
-		await page.locator( '.edac-highlight-panel-description-dismiss-toggle' ).click();
-
-		await page.locator( '#edac-highlight-dismiss-reason-0' ).focus();
-		await page.keyboard.press( 'ArrowDown' );
-		await expect( page.locator( '#edac-highlight-dismiss-reason-1' ) ).toBeChecked();
-	} );
-
-	test( 'Shift+Tab from the close button reaches the menu button', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await expect( page.locator( '#edac-highlight-panel-controls-close' ) ).toBeFocused( { timeout: 30_000 } );
-
-		await page.keyboard.press( 'Shift+Tab' );
-		await expect( page.locator( '#edac-highlight-menu-button' ) ).toBeFocused();
+		await test.step( 'arrow keys move between the dismiss reasons', async () => {
+			await page.locator( '#edac-highlight-dismiss-reason-0' ).focus();
+			await page.keyboard.press( 'ArrowDown' );
+			await expect( page.locator( '#edac-highlight-dismiss-reason-1' ) ).toBeChecked();
+		} );
 	} );
 } );

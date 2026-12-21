@@ -95,123 +95,101 @@ test.describe( 'highlighter panel', () => {
 		} );
 	} );
 
-	test( 'the toggle is a dialog opener with an accessible name', async ( { page } ) => {
+	test( 'the panel toggle, dialog semantics, focus and announcer match the contract', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
-		const toggle = page.locator( '#edac-highlight-panel-toggle' );
-		await expect( toggle ).toHaveAttribute( 'aria-haspopup', 'dialog' );
-		await expect( toggle ).toHaveAttribute( 'aria-label', 'Accessibility Checker Tools' );
-	} );
 
-	test( 'opening the panel marks it visible', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await expect( page.locator( '#edac-highlight-panel' ) ).toHaveClass( /edac-highlight-panel-visible/ );
-	} );
+		await test.step( 'the toggle is a dialog opener with an accessible name', async () => {
+			const toggle = page.locator( '#edac-highlight-panel-toggle' );
+			await expect( toggle ).toHaveAttribute( 'aria-haspopup', 'dialog' );
+			await expect( toggle ).toHaveAttribute( 'aria-label', 'Accessibility Checker Tools' );
+		} );
 
-	test( 'the controls element is a dialog', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await expect( page.locator( '#edac-highlight-panel-controls' ) ).toHaveAttribute( 'role', 'dialog' );
-	} );
+		await test.step( 'the announcer is a polite live region', async () => {
+			const announcer = page.locator( '#edac-highlight-announcer' );
+			await expect( announcer ).toHaveAttribute( 'role', 'status' );
+			await expect( announcer ).toHaveAttribute( 'aria-live', 'polite' );
+			await expect( announcer ).toHaveAttribute( 'aria-atomic', 'true' );
+		} );
 
-	test( 'the dialog is labelled by its visible title', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
 		const dialog = await openHighlighterPanel( page );
-		await expect( dialog ).toHaveAttribute( 'aria-labelledby', 'edac-highlight-panel-controls-title' );
-		const title = page.locator( '#edac-highlight-panel-controls-title' );
-		await expect( title ).toHaveText( /Accessibility Checker/ );
+
+		await test.step( 'opening the panel marks it visible', async () => {
+			await expect( page.locator( '#edac-highlight-panel' ) ).toHaveClass( /edac-highlight-panel-visible/ );
+		} );
+
+		await test.step( 'the controls element is a dialog', async () => {
+			await expect( page.locator( '#edac-highlight-panel-controls' ) ).toHaveAttribute( 'role', 'dialog' );
+		} );
+
+		await test.step( 'the dialog is labelled by its visible title', async () => {
+			await expect( dialog ).toHaveAttribute( 'aria-labelledby', 'edac-highlight-panel-controls-title' );
+			const title = page.locator( '#edac-highlight-panel-controls-title' );
+			await expect( title ).toHaveText( /Accessibility Checker/ );
+		} );
+
+		await test.step( 'the panel title exposes a level 2 heading', async () => {
+			const title = page.locator( '#edac-highlight-panel-controls-title' );
+			await expect( title ).toHaveAttribute( 'role', 'heading' );
+			await expect( title ).toHaveAttribute( 'aria-level', '2' );
+		} );
+
+		await test.step( 'opening the dialog moves focus to the close control', async () => {
+			await expect( page.locator( '#edac-highlight-panel-controls-close' ) ).toBeFocused( { timeout: 30_000 } );
+		} );
+
+		await test.step( 'the summary total is announced as a level 3 heading', async () => {
+			const total = page.locator( '.edac-highlight-summary-total' );
+			await expect( total ).toHaveAttribute( 'role', 'heading' );
+			await expect( total ).toHaveAttribute( 'aria-level', '3' );
+		} );
 	} );
 
-	test( 'the panel title exposes a level 2 heading', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		const title = page.locator( '#edac-highlight-panel-controls-title' );
-		await expect( title ).toHaveAttribute( 'role', 'heading' );
-		await expect( title ).toHaveAttribute( 'aria-level', '2' );
-	} );
-
-	test( 'opening the dialog moves focus to the close control', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await expect( page.locator( '#edac-highlight-panel-controls-close' ) ).toBeFocused( { timeout: 30_000 } );
-	} );
-
-	test( 'the summary total is announced as a level 3 heading', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		const total = page.locator( '.edac-highlight-summary-total' );
-		await expect( total ).toHaveAttribute( 'role', 'heading' );
-		await expect( total ).toHaveAttribute( 'aria-level', '3' );
-	} );
-
-	test( 'selecting the first issue shows its position', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
-		await selectIssue( page, 0 );
-		await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of 3' );
-	} );
-
-	test( 'selecting an issue puts its id in the URL', async ( { page } ) => {
+	test( 'selecting the first issue shows its position, URL, badge, WCAG link and markup', async ( { page } ) => {
 		await openHighlighter( page, fixture.link );
 		await openHighlighterPanel( page );
 		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
 		await selectIssue( page, 0 );
-		await expect( page ).toHaveURL( /[?&]edac=\d+/ );
+
+		await test.step( 'selecting the first issue shows its position', async () => {
+			await expect( page.locator( '#edac-highlight-pagination' ) ).toContainText( '1 of 3' );
+		} );
+
+		await test.step( 'selecting an issue puts its id in the URL', async () => {
+			await expect( page ).toHaveURL( /[?&]edac=\d+/ );
+		} );
+
+		await test.step( 'the description title carries a Problem badge for error rules', async () => {
+			await expect( page.locator( '.edac-highlight-panel-description-title .edac-badge--error' ) ).toBeAttached();
+		} );
+
+		await test.step( 'the description links to a WCAG reference', async () => {
+			const reference = page.locator( 'a.edac-highlight-panel-description-reference' ).first();
+			await expect( reference ).toHaveAttribute( 'href', /^https?:\/\// );
+			await expect( reference ).toHaveAttribute( 'target', '_blank' );
+		} );
+
+		await test.step( 'the affected-code panel contains the element markup', async () => {
+			await expect( page.locator( '#edac-highlight-panel-description-code code' ) ).toContainText( '<' );
+		} );
 	} );
 
-	test( 'the description title carries a Problem badge for error rules', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
-		await selectIssue( page, 0 );
-		await expect( page.locator( '.edac-highlight-panel-description-title .edac-badge--error' ) ).toBeAttached();
-	} );
-
-	test( 'the description links to a WCAG reference', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
-		await selectIssue( page, 0 );
-		const reference = page.locator( 'a.edac-highlight-panel-description-reference' ).first();
-		await expect( reference ).toHaveAttribute( 'href', /^https?:\/\// );
-		await expect( reference ).toHaveAttribute( 'target', '_blank' );
-	} );
-
-	test( 'the affected-code panel contains the element markup', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		await openHighlighterPanel( page );
-		await tooltips( page ).first().waitFor( { state: 'attached', timeout: 120_000 } );
-		await selectIssue( page, 0 );
-		await expect( page.locator( '#edac-highlight-panel-description-code code' ) ).toContainText( '<' );
-	} );
-
-	test( 'an issues list with every issue dismissed renders the empty state', async ( { page } ) => {
+	test( 'an issues list with every issue dismissed renders the empty state and summary', async ( { page } ) => {
 		await openHighlighter( page, emptyFixture.link );
 		await openHighlighterPanel( page );
-		await expect( page.locator( '.edac-highlight-panel-controls-content-empty' ) ).toBeVisible();
-	} );
 
-	test( 'the empty state keeps its explanatory copy', async ( { page } ) => {
-		await openHighlighter( page, emptyFixture.link );
-		await openHighlighterPanel( page );
-		await expect( page.locator( '.edac-highlight-panel-controls-content-empty' ) ).toHaveText(
-			/No issues found on this page/
-		);
-	} );
+		await test.step( 'an issues list with every issue dismissed renders the empty state', async () => {
+			await expect( page.locator( '.edac-highlight-panel-controls-content-empty' ) ).toBeVisible();
+		} );
 
-	test( 'the summary reads No issues detected when nothing is listed', async ( { page } ) => {
-		await openHighlighter( page, emptyFixture.link );
-		await openHighlighterPanel( page );
-		await expect( page.locator( '.edac-highlight-panel-controls-summary' ) ).toContainText( 'No issues detected' );
-	} );
+		await test.step( 'the empty state keeps its explanatory copy', async () => {
+			await expect( page.locator( '.edac-highlight-panel-controls-content-empty' ) ).toHaveText(
+				/No issues found on this page/
+			);
+		} );
 
-	test( 'the announcer is a polite live region', async ( { page } ) => {
-		await openHighlighter( page, fixture.link );
-		const announcer = page.locator( '#edac-highlight-announcer' );
-		await expect( announcer ).toHaveAttribute( 'role', 'status' );
-		await expect( announcer ).toHaveAttribute( 'aria-live', 'polite' );
-		await expect( announcer ).toHaveAttribute( 'aria-atomic', 'true' );
+		await test.step( 'the summary reads No issues detected when nothing is listed', async () => {
+			await expect( page.locator( '.edac-highlight-panel-controls-summary' ) ).toContainText( 'No issues detected' );
+		} );
 	} );
 
 	test( 'the wait state is applied to the body while issues load', async ( { page } ) => {
