@@ -59,4 +59,33 @@ class GenerateLinkTypeTest extends WP_UnitTestCase {
 		$this->assertStringStartsWith( 'https://a11ychecker.com/help', $link );
 		$this->assertStringContainsString( 'utm_campaign=help-missing-id', $link );
 	}
+
+	/**
+	 * Non-array arguments are replaced with empty arrays rather than fataling.
+	 */
+	public function test_non_array_arguments_are_discarded() {
+		$link = edac_generate_link_type( 'not-an-array', 'custom', 'not-an-array' );
+
+		// Both arguments are discarded, so custom finds no base_link and falls back to pricing.
+		$this->assertStringStartsWith( 'https://equalizedigital.com/accessibility-checker/pricing/', $link );
+	}
+
+	/**
+	 * A string returned by the ref filter is added to the generated query args.
+	 */
+	public function test_ref_filter_supplies_the_ref_query_arg() {
+		add_filter(
+			'edac_filter_generate_link_type_ref',
+			static function () {
+				return 'unit-test-ref';
+			}
+		);
+
+		$link = edac_generate_link_type();
+		remove_all_filters( 'edac_filter_generate_link_type_ref' );
+
+		parse_str( (string) wp_parse_url( $link, PHP_URL_QUERY ), $query_args );
+
+		$this->assertSame( 'unit-test-ref', $query_args['ref'] );
+	}
 }

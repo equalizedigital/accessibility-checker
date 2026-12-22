@@ -50,7 +50,8 @@ class SettingsPagePartialTest extends WP_UnitTestCase {
 		include dirname( __DIR__, 3 ) . '/partials/settings-page.php';
 		$output = ob_get_clean();
 
-		$this->assertStringContainsString( "id='setting-error-settings_updated'", $output );
+		// Core's quote style for the id attribute differs between WordPress versions.
+		$this->assertMatchesRegularExpression( '/id=["\']setting-error-settings_updated["\']/', $output );
 		$this->assertStringContainsString( 'notice-success', $output );
 		$this->assertStringContainsString( 'Accessibility Checker settings saved.', $output );
 	}

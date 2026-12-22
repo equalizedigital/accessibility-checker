@@ -7,6 +7,7 @@
 
 export default {
 	id: 'underlined_text',
+	impact: 'minor',
 	excludeHidden: false,
 	selector: '*:not(a):not([role="link"]):not(a *):not([role="link"] *)',
 	metadata: {
