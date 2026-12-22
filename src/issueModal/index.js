@@ -51,6 +51,7 @@ const defaultState = {
 	focusSection: null,
 	autoAction: null,
 	onIgnore: null,
+	postId: 0,
 };
 
 let modalState = { ...defaultState };
@@ -99,7 +100,7 @@ const handleClose = () => {
 	}, 0 );
 };
 
-const openIssueModal = ( { issue, rule, focusSection = null, autoAction = null, onIgnore = null } ) => {
+const openIssueModal = ( { issue, rule, focusSection = null, autoAction = null, onIgnore = null, postId = 0 } ) => {
 	isClosing = false;
 	modalState = {
 		...modalState,
@@ -109,6 +110,7 @@ const openIssueModal = ( { issue, rule, focusSection = null, autoAction = null, 
 		focusSection,
 		autoAction,
 		onIgnore,
+		postId,
 	};
 	renderModal();
 };
