@@ -54,7 +54,7 @@ class Enqueue_Frontend {
 	 * WordPress answered with its not-found page, and `virtualItemId` the ID that stands in for pages with no post of
 	 * their own (set by Pro through `edac_filter_frontend_highlight_post_id`), 0 when there is none.
 	 *
-	 * @since 1.53.0
+	 * @since x.x.x
 	 *
 	 * @return void
 	 */
