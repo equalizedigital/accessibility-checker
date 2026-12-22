@@ -2,8 +2,8 @@
 Contributors: equalizedigital, alh0319, stevejonesdev
 Tags: accessibility, EAA, WCAG, ADA, WP accessibility
 Requires at least: 6.9
-Tested up to: 7.1
-Stable tag: 1.52.1
+Tested up to: 7.2
+Stable tag: 1.54.0
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -279,6 +279,34 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 11. Enable weekly email reports so you can get updates in your inbox about accessibility status without logging into your website.
 
 == Changelog ==
+
+2026-12-17 - version 1.54.0
+* Update - the scheduled cleanup now also removes leftover Accessibility Checker data from posts that have been trashed.
+* Update - issue impact levels in the scanner now match each rule's severity.
+* Fix - dismissed issues now stay dismissed after a rescan when the element moves on the page or its selector changes.
+* Fix - identical elements in different places now keep their own issues and dismissals, and adding or removing a copy no longer moves a dismissal to the wrong element.
+* Fix - dismissals are no longer reopened by changes that only affect lazy loading.
+* Fix - a page's saved results are kept when a flagged element can no longer be found.
+* Fix - issues inside shadow DOM now report the element itself and appear in the correct order in the frontend highlighter.
+* Fix - the frontend highlighter's selection styling is no longer scanned and is cleared when results refresh.
+* Fix - issue counts now work on SQLite databases.
+
+2026-12-04 - version 1.53.0
+* New - each user can now choose to show the Accessibility Checker admin bar menu with icon and text, icon only, or hidden.
+* Update - the Accessibility Checker admin menu and toolbar now follow one consistent order, and the toolbar groups the settings tabs under Settings.
+* Update - metabox issue cells now have headings for screen reader users.
+* Update - dismissing or reopening an issue in the old metabox now gives feedback to screen reader users.
+* Update - screen readers now announce when the accessibility analysis refresh finishes.
+* Update - screen readers now announce email opt-in validation errors, license errors, and email reports enable and disable notices.
+* Update - email reports now warn when the site cannot connect, and the messages for failing to turn them on or off are clearer.
+* Update - the metabox dismiss panel layout, link styles and new window arrows have been refined.
+* Fix - the simplified summary is no longer shown for password protected, draft or private posts to visitors who cannot read them.
+* Fix - edac_get_simplified_summary() now outputs the summary when passed a post object.
+* Fix - buttons inside hidden tabs are no longer flagged as empty.
+* Fix - the missing transcript, linked image and aria-hidden checks now handle content in closed tabs and accordions correctly.
+* Fix - the contrast error count now respects rule filtering.
+* Fix - the dismiss buttons in the frontend highlighter are no longer restyled by theme button styles.
+* Fix - the rebuilt comment form fields now keep their autocomplete attributes.
 
 2026-11-23 - version 1.52.1
 * Update - improved the display of admin notices.

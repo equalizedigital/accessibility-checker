@@ -23,7 +23,7 @@ class Admin_Toolbar {
 	/**
 	 * User meta key that stores a user's admin bar display preference.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @var string
 	 */
 	const USER_META_KEY = 'edac_admin_toolbar_display';
@@ -31,7 +31,7 @@ class Admin_Toolbar {
 	/**
 	 * Display mode: icon and text (default).
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @var string
 	 */
 	const MODE_FULL = 'full';
@@ -39,7 +39,7 @@ class Admin_Toolbar {
 	/**
 	 * Display mode: icon only.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @var string
 	 */
 	const MODE_ICON = 'icon';
@@ -47,7 +47,7 @@ class Admin_Toolbar {
 	/**
 	 * Display mode: hidden.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @var string
 	 */
 	const MODE_HIDDEN = 'hidden';
@@ -83,7 +83,7 @@ class Admin_Toolbar {
 	/**
 	 * Get the valid display modes.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @return string[] Display mode slugs.
 	 */
 	private function get_valid_modes(): array {
@@ -93,7 +93,7 @@ class Admin_Toolbar {
 	/**
 	 * Whether the toolbar item is allowed to show for a user.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @param int $user_id User ID.
 	 * @return bool
 	 */
@@ -105,7 +105,7 @@ class Admin_Toolbar {
 		 * the user's profile preference, and the preference is hidden from their profile.
 		 * Returning true leaves it to the user's own display preference.
 		 *
-		 * @since x.x.x
+		 * @since 1.53.0
 		 *
 		 * @param bool $enabled Whether the toolbar item is enabled. Default true.
 		 * @param int  $user_id ID of the user the admin bar is being built for.
@@ -116,7 +116,7 @@ class Admin_Toolbar {
 	/**
 	 * Get the display mode for a user.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @param int $user_id User ID.
 	 * @return string One of the MODE_* constants.
 	 */
@@ -129,7 +129,7 @@ class Admin_Toolbar {
 		/**
 		 * Filters the display mode of the Accessibility Checker admin toolbar item.
 		 *
-		 * @since x.x.x
+		 * @since 1.53.0
 		 *
 		 * @param string $mode    One of 'full' (icon and text), 'icon' (icon only) or 'hidden'.
 		 * @param int    $user_id ID of the user the admin bar is being built for.
@@ -145,7 +145,7 @@ class Admin_Toolbar {
 	 * Core's admin bar only opens first-level flyouts from the keyboard, so the
 	 * Settings flyout needs this. It is only loaded when the toolbar item is shown.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @return void
 	 */
 	public function enqueue_flyout_script(): void {
@@ -248,7 +248,7 @@ class Admin_Toolbar {
 	 * Items not listed here can set their own `menu_slug` key. Anything with no
 	 * slug is placed where the submenu order puts unlisted items.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @return array<string,string>
 	 */
 	private function get_menu_slug_map(): array {
@@ -270,7 +270,7 @@ class Admin_Toolbar {
 	/**
 	 * Sort toolbar items into the shared admin menu order.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @param array $menu_items Toolbar item configurations.
 	 * @return array
 	 */
@@ -374,7 +374,7 @@ class Admin_Toolbar {
 	/**
 	 * Render the admin bar display preference on the user profile screen.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @param \WP_User $user The user whose profile is being edited.
 	 * @return void
 	 */
@@ -432,7 +432,7 @@ class Admin_Toolbar {
 	 *
 	 * Core verifies the profile form nonce before these hooks run.
 	 *
-	 * @since x.x.x
+	 * @since 1.53.0
 	 * @param int $user_id ID of the user being saved.
 	 * @return void
 	 */
