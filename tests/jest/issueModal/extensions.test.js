@@ -26,13 +26,18 @@ jest.mock( '@wordpress/components', () => ( {
 	Dropdown: () => null,
 } ) );
 
+// The block editor's store, as the modal sees it. Without one (the Classic editor), only the
+// selectors the modal reads for "View on page" are left, so the post must come from the opener.
+const mockBlockEditorStore = {
+	getEditedPostPreviewLink: () => 'http://example.org/?p=7&preview=true',
+	getPermalink: () => 'http://example.org/page/',
+	isCurrentPostPublished: () => true,
+	getCurrentPostId: () => 7,
+};
+let mockEditorStore = mockBlockEditorStore;
+
 jest.mock( '@wordpress/data', () => ( {
-	useSelect: ( mapSelect ) => mapSelect( () => ( {
-		getEditedPostPreviewLink: () => 'http://example.org/?p=7&preview=true',
-		getPermalink: () => 'http://example.org/page/',
-		isCurrentPostPublished: () => true,
-		getCurrentPostId: () => 7,
-	} ) ),
+	useSelect: ( mapSelect ) => mapSelect( () => mockEditorStore ),
 } ), { virtual: true } );
 
 jest.mock( '@wordpress/api-fetch', () => jest.fn( () => Promise.resolve( {} ) ), { virtual: true } );
@@ -55,6 +60,7 @@ const renderModal = ( props = {} ) => renderReact(
 
 describe( 'issue modal panels from other plugins', () => {
 	afterEach( () => {
+		mockEditorStore = mockBlockEditorStore;
 		removeAllFilters( PANELS_FILTER );
 		jest.clearAllMocks();
 	} );
@@ -86,6 +92,27 @@ describe( 'issue modal panels from other plugins', () => {
 		expect( context.onClose ).toBe( onClose );
 		act( () => context.requestRescan() );
 		expect( setPendingRescan ).toHaveBeenCalledWith( true );
+		unmount();
+	} );
+
+	test( 'outside the block editor, an added panel gets the post the modal was opened with', () => {
+		// The Classic editor has no editor store to read the post from.
+		const { getCurrentPostId, ...classic } = mockBlockEditorStore;
+		mockEditorStore = classic;
+		const render = jest.fn( () => null );
+		addFilter( PANELS_FILTER, 'test/my-panel', ( panels ) => [ ...panels, { name: 'my-panel', render } ] );
+
+		const { unmount } = renderModal( { postId: 12 } );
+		expect( render.mock.calls[ 0 ][ 0 ].postId ).toBe( 12 );
+		unmount();
+	} );
+
+	test( 'the post the modal was opened with comes before the block editor\'s', () => {
+		const render = jest.fn( () => null );
+		addFilter( PANELS_FILTER, 'test/my-panel', ( panels ) => [ ...panels, { name: 'my-panel', render } ] );
+
+		const { unmount } = renderModal( { postId: 12 } );
+		expect( render.mock.calls[ 0 ][ 0 ].postId ).toBe( 12 );
 		unmount();
 	} );
 

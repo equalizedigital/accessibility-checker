@@ -68,8 +68,10 @@ const ExtensionPanel = ( { render, context } ) => render( context );
  * @param {string|null} props.focusSection - Section to focus on open (matches data-section attribute).
  * @param {string|null} props.autoAction   - Auto action to perform (e.g., 'restore').
  * @param {Function}    props.onIgnore     - Callback when issue is ignored.
+ * @param {number}      props.postId       - The post the issue is on, for panels from other plugins. Read from
+ *                                         the block editor when not given.
  */
-export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection, autoAction, onIgnore } ) => {
+export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection, autoAction, onIgnore, postId: givenPostId = 0 } ) => {
 	const modalRef = useRef( null );
 	const initializedIssueId = useRef( null );
 	const [ isDismissPanelOpen, setIsDismissPanelOpen ] = useState( false );
@@ -195,7 +197,10 @@ export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection,
 		const { getEditedPostPreviewLink, getPermalink, isCurrentPostPublished } = select( editorStore );
 		return isCurrentPostPublished() ? getPermalink() : getEditedPostPreviewLink();
 	}, [] );
-	const postId = useSelect( ( select ) => select( editorStore )?.getCurrentPostId?.() || 0, [] );
+	// The post for panels from other plugins: the one the modal was opened with (outside the block
+	// editor, the opener knows it), else the block editor's. There is no editor store elsewhere.
+	const editorPostId = useSelect( ( select ) => select( 'core/editor' )?.getCurrentPostId?.() || 0, [] );
+	const postId = Number( givenPostId ) || editorPostId;
 
 	// Don't render if modal is not open or no issue data
 	if ( ! isOpen || ! issue || ! rule ) {
