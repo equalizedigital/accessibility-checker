@@ -9,7 +9,9 @@ import { saveFixSettings } from '../common/saveFixSettingsRest';
 import { fillFixesModal, fixSettingsModalInit, openFixesModal } from './fixesModal';
 import { getLandmarkType as getLandmarkTypeUtil } from './getLandmarkType';
 import { setupElementorSaveListener } from './setupElementorSaveListener';
+import { compareElementOrder, getElementForSavedSelector } from '../pageScanner/helpers/getElementForSelector';
 import { buildDescriptionTitle } from './descriptionTitle';
+import { applyDismissToIssues, buildDismissMarkup, DISMISS_COMMENT_ID, isIssueGloballyDismissed, requestDismiss } from './dismissIssue';
 
 class AccessibilityCheckerHighlight {
 	/**
@@ -275,7 +277,7 @@ class AccessibilityCheckerHighlight {
 		// Try selector first (most stable - IDs/classes don't change with DOM structure)
 		if ( value.selector ) {
 			try {
-				const element = document.querySelector( value.selector );
+				const element = getElementForSavedSelector( value.selector );
 				if ( element ) {
 					const tooltip = this.addTooltip( element, value, index, this.issues.length );
 					this.issues[ index ].tooltip = tooltip.tooltip;
@@ -290,7 +292,7 @@ class AccessibilityCheckerHighlight {
 		// Try ancestry selector (more specific than selector but less stable)
 		if ( value.ancestry ) {
 			try {
-				const element = document.querySelector( value.ancestry );
+				const element = getElementForSavedSelector( value.ancestry );
 				if ( element ) {
 					const tooltip = this.addTooltip( element, value, index, this.issues.length );
 					this.issues[ index ].tooltip = tooltip.tooltip;
@@ -627,6 +629,7 @@ class AccessibilityCheckerHighlight {
                                                         <div class="edac-highlight-panel-description-content"></div>
                                                         <div id="edac-highlight-panel-description-code" class="edac-highlight-panel-description-code"><code></code></div>
                                                         <div id="edac-highlight-panel-description-fix" class="edac-highlight-panel-description-fix"></div>
+                                                        <div id="edac-highlight-panel-description-dismiss-container" class="edac-highlight-panel-description-dismiss-container"></div>
                                                 </div>
                                         </div>
                                         <div class="edac-highlight-panel-controls-footer">
@@ -823,10 +826,13 @@ class AccessibilityCheckerHighlight {
 
 		this.currentButtonIndex = this.issues.findIndex( ( i ) => String( i.id ) === String( id ) );
 
-		// Keep the URL in sync so the current issue is bookmarkable / shareable.
+		// Keep the URL in sync so the current issue is bookmarkable / shareable. The cached
+		// parameter follows it: it is what keeps a dismissed issue in the list when the issues are
+		// loaded again, so an issue dismissed while selected does not vanish with its reopen control.
 		const url = new URL( window.location.href );
 		url.searchParams.set( 'edac', id );
 		history.replaceState( null, '', url.toString() );
+		this.urlParameter = String( id );
 
 		const pagination = document.getElementById( 'edac-highlight-pagination' );
 		if ( pagination ) {
@@ -946,11 +952,15 @@ class AccessibilityCheckerHighlight {
 	 * not the panel is currently open.
 	 *
 	 * @param {number} [id] Issue id to select once the issues are loaded.
+	 * @return {Promise} Resolves once the panel has been updated.
 	 */
 	refreshIssues( id ) {
 		// Get the issues for this page.
-		this.highlightAjax().then(
+		return this.highlightAjax().then(
 			( json ) => {
+				// Unstyle while the elements are still held: one inside shadow DOM cannot be found
+				// again once its issue is gone. The selected issue is shown again below.
+				this.removeSelectedClasses();
 
 				this.issues = json.issues;
 				this.fixes = json.fixes;
@@ -962,39 +972,16 @@ class AccessibilityCheckerHighlight {
 					}
 				}.bind( this ) );
 
-				// Sort issues by DOM order using native compareDocumentPosition
+				// Sort issues by page order, including inside shadow DOM. Unfound ones go last.
 				this.issues.sort( ( a, b ) => {
-					// If elements weren't found, push to end
-					if ( ! a.element && b.element ) {
-						return 1;
-					}
-					if ( a.element && ! b.element ) {
-						return -1;
-					}
-					if ( ! a.element && ! b.element ) {
-						return 0;
+					const order = compareElementOrder( a.element ?? null, b.element ?? null );
+
+					if ( order !== 0 || ! a.element ) {
+						return order;
 					}
 
-					// Use DOM compareDocumentPosition for accurate ordering
-					const position = a.element.compareDocumentPosition( b.element );
-
-					// DOCUMENT_POSITION_FOLLOWING (4) means b comes after a in DOM
-					// eslint-disable-next-line no-bitwise
-					if ( position & Node.DOCUMENT_POSITION_FOLLOWING ) {
-						return -1;
-					}
-					// DOCUMENT_POSITION_PRECEDING (2) means b comes before a in DOM
-					// eslint-disable-next-line no-bitwise
-					if ( position & Node.DOCUMENT_POSITION_PRECEDING ) {
-						return 1;
-					}
-
-					// Elements are the same (or in different documents)
-					// When elements are the same, sort by issue ID for consistent ordering
-					// This ensures multiple issues on the same element appear in predictable order
-					const idA = parseInt( a.id, 10 );
-					const idB = parseInt( b.id, 10 );
-					return idA - idB;
+					// Several issues on one element: sort by issue ID so the order is predictable.
+					return parseInt( a.id, 10 ) - parseInt( b.id, 10 );
 				} );
 
 				// Update tooltip aria-labels to reflect sorted order
@@ -1154,7 +1141,13 @@ class AccessibilityCheckerHighlight {
 			selectedButton.classList.remove( 'edac-highlight-btn-selected' );
 		} );
 		//remove selected class from previously selected elements
-		const selectedElements = document.querySelectorAll( '.edac-highlight-element-selected' );
+		// document queries do not look inside shadow DOM, so add the elements found for issues.
+		const selectedElements = new Set( document.querySelectorAll( '.edac-highlight-element-selected' ) );
+		( this.issues ?? [] ).forEach( ( { element } ) => {
+			if ( element?.classList.contains( 'edac-highlight-element-selected' ) ) {
+				selectedElements.add( element );
+			}
+		} );
 		selectedElements.forEach( ( selectedElement ) => {
 			selectedElement.classList.remove(
 				'edac-highlight-element-selected',
@@ -1343,6 +1336,8 @@ class AccessibilityCheckerHighlight {
 				} );
 			}
 
+			this.renderDismiss( matchingObj );
+
 			// set explanation toggle listener
 			const explanationToggle = document.querySelector( '.edac-highlight-panel-description-explanation-toggle' );
 			if ( explanationToggle ) {
@@ -1373,6 +1368,171 @@ class AccessibilityCheckerHighlight {
 				issueContent.style.display = 'block';
 			}
 		}
+	}
+
+	/**
+	 * Render the dismiss/reopen controls for an issue and bind their listeners.
+	 *
+	 * @param {Object} issue The issue being shown.
+	 */
+	renderDismiss( issue ) {
+		const container = document.getElementById( 'edac-highlight-panel-description-dismiss-container' );
+		if ( ! container ) {
+			return;
+		}
+
+		const app = window.edacFrontendHighlighterApp || {};
+		container.innerHTML = buildDismissMarkup( {
+			issue,
+			reasons: app.dismissReasons,
+			canDismiss: Boolean( app.canDismiss ),
+			canDismissGlobal: Boolean( app.canDismissGlobal ),
+		} );
+
+		const toggle = container.querySelector( '.edac-highlight-panel-description-dismiss-toggle' );
+		const form = container.querySelector( '.edac-highlight-dismiss-form' );
+		if ( toggle && form ) {
+			toggle.addEventListener( 'click', () => {
+				const expanded = toggle.getAttribute( 'aria-expanded' ) !== 'true';
+				toggle.setAttribute( 'aria-expanded', String( expanded ) );
+				form.hidden = ! expanded;
+				if ( expanded ) {
+					form.querySelector( 'input[type="radio"]:checked, input[type="radio"]' )?.focus();
+				}
+			} );
+
+			// Submitting the form (Enter on a radio, or the submit button) uses the single action
+			// when the user has it; a global-only user's only action is the global one, and its
+			// button is the submit button.
+			form.addEventListener( 'submit', ( event ) => {
+				event.preventDefault();
+				this.handleDismiss( issue, true, ! app.canDismiss, container );
+			} );
+
+			if ( app.canDismiss ) {
+				form.querySelector( '[data-scope="global"]' )?.addEventListener( 'click', () => {
+					this.handleDismiss( issue, true, true, container );
+				} );
+			}
+		}
+
+		container.querySelector( '.edac-highlight-dismiss-reopen' )?.addEventListener( 'click', () => {
+			this.handleDismiss( issue, false, isIssueGloballyDismissed( issue ), container );
+		} );
+	}
+
+	/**
+	 * Dismiss or reopen an issue, then update the panel and highlights in place.
+	 *
+	 * @param {Object}      issue     The issue to act on.
+	 * @param {boolean}     dismiss   True to dismiss, false to reopen.
+	 * @param {boolean}     global    Apply to every matching instance on every page.
+	 * @param {HTMLElement} container The dismiss controls container.
+	 */
+	async handleDismiss( issue, dismiss, global, container ) {
+		const app = window.edacFrontendHighlighterApp || {};
+		const buttons = container.querySelectorAll( 'button' );
+		const errorSlot = container.querySelector( '.edac-highlight-dismiss-error' );
+		const reason = container.querySelector( 'input[name="edac-highlight-dismiss-reason"]:checked' )?.value || '';
+		const comment = container.querySelector( '#' + DISMISS_COMMENT_ID )?.value.trim() || '';
+
+		buttons.forEach( ( button ) => {
+			button.disabled = true;
+		} );
+		if ( errorSlot ) {
+			errorSlot.textContent = '';
+		}
+		this.announce( dismiss
+			? __( 'Dismissing...', 'accessibility-checker' )
+			: __( 'Reopening...', 'accessibility-checker' )
+		);
+
+		let response;
+		try {
+			response = await requestDismiss( {
+				restUrl: app.restUrl,
+				restNonce: app.restNonce,
+				issueId: issue.id,
+				dismiss,
+				reason,
+				comment,
+				global,
+			} );
+		} catch ( err ) {
+			buttons.forEach( ( button ) => {
+				button.disabled = false;
+			} );
+			if ( errorSlot?.isConnected ) {
+				errorSlot.textContent = err.message;
+			} else {
+				// The user moved to another issue while the request was pending, which replaced the
+				// controls that started it and their error slot. Say so in the panel's status line, naming
+				// the issue, instead of in another issue's controls, and announce it.
+				const failure = sprintf(
+					dismiss
+						// translators: 1: issue title, 2: the reason it failed.
+						? __( 'Could not dismiss "%1$s": %2$s', 'accessibility-checker' )
+						// translators: 1: issue title, 2: the reason it failed.
+						: __( 'Could not reopen "%1$s": %2$s', 'accessibility-checker' ),
+					issue.rule_title || __( 'Untitled issue', 'accessibility-checker' ),
+					err.message
+				);
+				const summary = document.querySelector( '.edac-highlight-panel-controls-summary' );
+				if ( summary ) {
+					summary.textContent = failure;
+					summary.classList.add( 'edac-error' );
+				}
+				this.announce( failure );
+			}
+			return;
+		}
+
+		const updated = applyDismissToIssues( this.issues, issue, { dismiss, global, reason, comment, response } );
+		updated.forEach( ( { issue: updatedIssue, previousRuleType } ) => {
+			updatedIssue.tooltip?.classList.replace(
+				'edac-highlight-btn-' + previousRuleType,
+				'edac-highlight-btn-' + updatedIssue.rule_type
+			);
+		} );
+
+		// Next and Previous stay active while the request is in flight, so the user may be looking
+		// at a different issue now. The data and counts are updated either way, but the panel is only
+		// re-rendered, and focus only moved, while the issue acted on is still the one on screen.
+		const selectedNow = this.issues[ this.currentButtonIndex ]?.id;
+		const stillSelected = undefined === selectedNow || String( selectedNow ) === String( issue.id );
+
+		if ( ! dismiss && global ) {
+			// The list leaves out dismissed issues when it loads, so instances that share this snippet
+			// and were just reopened can be missing from the markers and counts. Load the list again.
+			this.removeHighlightButtons();
+			await this.refreshIssues( stillSelected ? issue.id : selectedNow );
+		} else {
+			this.showIssueCount();
+			if ( stillSelected ) {
+				this.descriptionOpen( issue.id );
+			}
+		}
+
+		const warning = 'string' === typeof response?.warning ? response.warning : '';
+
+		if ( stillSelected ) {
+			// The controls were re-rendered, so move focus to the new primary control.
+			const nextFocus = document.querySelector( '#edac-highlight-panel-description-dismiss-container' )
+				?.querySelector( '.edac-highlight-dismiss-reopen, .edac-highlight-panel-description-dismiss-toggle' );
+			( nextFocus || this.closePanel )?.focus();
+
+			// The change worked, but an add-on can attach a warning to the response (Pro does when it
+			// could not save a global dismissal). Show it instead of reporting plain success.
+			const warningSlot = container.querySelector( '.edac-highlight-dismiss-warning' );
+			if ( warning && warningSlot ) {
+				warningSlot.textContent = warning;
+			}
+		}
+
+		this.announce( warning || ( dismiss
+			? __( 'Issue dismissed successfully.', 'accessibility-checker' )
+			: __( 'Issue reopened successfully.', 'accessibility-checker' )
+		) );
 	}
 
 	/**
@@ -1612,6 +1772,9 @@ class AccessibilityCheckerHighlight {
 		const div = document.querySelector( '.edac-highlight-panel-controls-summary' );
 		const total = errorCount + warningCount;
 
+		// A failure message shown in this line is replaced by the counts, so it must not keep its error styling.
+		div.classList.remove( 'edac-error' );
+
 		if ( total === 0 && ignoredCount === 0 ) {
 			div.innerHTML = `<span class="edac-highlight-summary-total" role="heading" aria-level="3">${ __( 'No issues detected.', 'accessibility-checker' ) }</span>`;
 			return;
@@ -1792,6 +1955,9 @@ class AccessibilityCheckerHighlight {
 	 * Kick off the accessibility scan.
 	 */
 	kickoffScan() {
+		// The scan saves each element's markup and selectors, so it must not see our selection styling.
+		this.removeSelectedClasses();
+
 		const getPageDensity = () => {
 			const elementCount = document.body.getElementsByTagName( '*' ).length;
 			const contentLength = document.body.innerText.length;
@@ -2021,6 +2187,7 @@ class AccessibilityCheckerHighlight {
 		const url = new URL( window.location.href );
 		url.searchParams.delete( 'edac' );
 		history.replaceState( null, '', url.toString() );
+		this.urlParameter = null;
 
 		this.descriptionClose();
 	}

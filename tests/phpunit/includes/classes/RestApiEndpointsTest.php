@@ -159,6 +159,330 @@ class RestApiEndpointsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A failed or timed-out scan must not purge the post's stored issues.
+	 *
+	 * Seeds two rows (one dismissed with a reason and a comment), posts the payload a
+	 * failed scan produces (an empty violation list flagged `isFailure`) and checks
+	 * the rows and the dismissal survive. A successful empty scan must still clear them.
+	 *
+	 * @return void
+	 */
+	public function test_rest_post_scan_results_failed_scan_keeps_issues_and_dismissals() {
+		global $wpdb;
+
+		$table_name = $wpdb->prefix . 'accessibility_checker';
+		$post_id    = self::factory()->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_author' => self::$admin_id,
+				'post_title'  => 'EDAC failed scan post',
+			]
+		);
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( [ 0, 1 ] as $dismissed ) {
+			$wpdb->insert(
+				$table_name,
+				[
+					'postid'        => $post_id,
+					'siteid'        => get_current_blog_id(),
+					'type'          => 'post',
+					'rule'          => 'image_alt_missing',
+					'ruletype'      => 'error',
+					'object'        => '<img src="/x.png">',
+					'recordcheck'   => 1,
+					'user'          => self::$admin_id,
+					'ignre'         => $dismissed,
+					'ignre_reason'  => $dismissed ? 'false_positive' : null,
+					'ignre_comment' => $dismissed ? 'Checked by hand: decorative.' : null,
+				]
+			);
+		}
+		$count_rows = static function () use ( $wpdb, $table_name, $post_id ) {
+			return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table_name} WHERE postid = %d", $post_id ) );
+		};
+		$this->assertSame( 2, $count_rows(), 'Two rows should be seeded.' );
+
+		wp_set_current_user( self::$admin_id );
+
+		$request = new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . $post_id );
+		$request->set_param( 'id', $post_id );
+		$request->set_param( 'violations', [] );
+		$request->set_param( 'isFailure', true );
+		$response = $this->server->dispatch( $request );
+
+		$this->assertSame( 422, $response->get_status(), 'A failed scan must be refused.' );
+		$this->assertFalse( $response->get_data()['success'] );
+		$this->assertSame( 2, $count_rows(), 'A failed scan must not delete any issue rows.' );
+		$this->assertSame(
+			'Checked by hand: decorative.',
+			$wpdb->get_var( $wpdb->prepare( "SELECT ignre_comment FROM {$table_name} WHERE postid = %d AND ignre = 1", $post_id ) ),
+			'The dismissed issue and its comment must survive a failed scan.'
+		);
+
+		// The good path is unaffected: a successful scan that found nothing still clears the rows.
+		$ok = new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . $post_id );
+		$ok->set_param( 'id', $post_id );
+		$ok->set_param( 'violations', [] );
+		$ok->set_param( 'isFailure', false );
+		$ok_response = $this->server->dispatch( $ok );
+		$this->assertSame( 200, $ok_response->get_status() );
+		$this->assertTrue( $ok_response->get_data()['success'] );
+		$this->assertSame( 0, $count_rows(), 'A successful empty scan should clear the seeded issues.' );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * A violation that arrives without its markup must not cost the page its other results.
+	 *
+	 * The scanner looks each flagged element up again to read its markup. When the
+	 * element is gone by then, the violation has no `html`. That used to reach a
+	 * string-typed parameter as null and end the request with a fatal error.
+	 *
+	 * @return void
+	 */
+	public function test_rest_post_scan_results_skips_a_violation_without_markup() {
+		global $wpdb;
+
+		$table_name = $wpdb->prefix . 'accessibility_checker';
+		$post_id    = self::factory()->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_author' => self::$admin_id,
+				'post_title'  => 'EDAC scan with a missing element',
+			]
+		);
+
+		wp_set_current_user( self::$admin_id );
+
+		$found = [
+			'ruleId'   => 'img_alt_missing',
+			'impact'   => 'error',
+			'html'     => '<img src="/found.png">',
+			'selector' => [ '#found' ],
+		];
+		$gone  = [
+			'ruleId'   => 'img_alt_missing',
+			'impact'   => 'error',
+			'selector' => [ '#gone' ],
+		];
+
+		$request = new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . $post_id );
+		$request->set_param( 'id', $post_id );
+		// Markup that is missing, null, or not text at all: none of them may stop the one after it being saved.
+		$request->set_param( 'violations', [ $gone, array_merge( $gone, [ 'html' => null ] ), array_merge( $gone, [ 'html' => [ '<img>' ] ] ), $found ] );
+		$response = $this->server->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status(), 'The results must be saved, not refused.' );
+		$this->assertTrue( $response->get_data()['success'] );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$selectors = $wpdb->get_col( $wpdb->prepare( "SELECT selector FROM {$table_name} WHERE postid = %d", $post_id ) );
+		$this->assertSame( [ '#found' ], $selectors, 'The violation with markup is stored; the ones without are left out.' );
+	}
+
+	/**
+	 * An issue that is found again without its markup is still there: its stored row and dismissal are kept.
+	 *
+	 * A save marks the post's stored issues as unchecked, checks off the ones it
+	 * stores again and deletes the rest as corrected. An issue skipped for want
+	 * of markup must be checked off too, or it is deleted with its dismissal.
+	 *
+	 * @return void
+	 */
+	public function test_rest_post_scan_results_keeps_a_stored_issue_reported_without_markup() {
+		global $wpdb;
+
+		$table_name = $wpdb->prefix . 'accessibility_checker';
+		$post_id    = self::factory()->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_author' => self::$admin_id,
+				'post_title'  => 'EDAC scan with a dismissed issue whose element is gone',
+			]
+		);
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( [ '#gone', '#fixed' ] as $selector ) {
+			$wpdb->insert(
+				$table_name,
+				[
+					'postid'        => $post_id,
+					'siteid'        => get_current_blog_id(),
+					'type'          => 'post',
+					'rule'          => 'img_alt_missing',
+					'ruletype'      => 'error',
+					'object'        => '<img src="/stored.png">',
+					'selector'      => $selector,
+					'recordcheck'   => 1,
+					'user'          => self::$admin_id,
+					'ignre'         => 1,
+					'ignre_reason'  => 'false_positive',
+					'ignre_comment' => 'Checked by hand: decorative.',
+				]
+			);
+		}
+
+		wp_set_current_user( self::$admin_id );
+
+		$request = new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . $post_id );
+		$request->set_param( 'id', $post_id );
+		$request->set_param(
+			'violations',
+			[
+				[
+					'ruleId'   => 'img_alt_missing',
+					'impact'   => 'error',
+					'selector' => [ '#gone' ],
+				],
+			]
+		);
+		$response = $this->server->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT selector, object, ignre, ignre_comment FROM {$table_name} WHERE postid = %d", $post_id ), ARRAY_A );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		$this->assertCount( 1, $rows, 'The issue reported again is kept; the one not reported is removed as corrected.' );
+		$this->assertSame( '#gone', $rows[0]['selector'] );
+		$this->assertSame( '<img src="/stored.png">', $rows[0]['object'], 'Its stored markup is left as it was.' );
+		$this->assertSame( '1', (string) $rows[0]['ignre'], 'It stays dismissed.' );
+		$this->assertSame( 'Checked by hand: decorative.', $rows[0]['ignre_comment'] );
+	}
+
+	/**
+	 * A selector that sanitize_text_field() would change still finds its stored issue on later scans.
+	 *
+	 * The selector is stored as reported. Altering it ("%20" is stripped) once meant the
+	 * lookup missed the row and the issue lost its dismissal.
+	 *
+	 * @return void
+	 */
+	public function test_rest_post_scan_results_matches_a_selector_that_sanitizing_changes() {
+		global $wpdb;
+
+		$table_name = $wpdb->prefix . 'accessibility_checker';
+		$selector   = 'a[href="/my%20file.pdf"] > img';
+		$post_id    = self::factory()->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_author' => self::$admin_id,
+				'post_title'  => 'EDAC scan with a selector that sanitizing changes',
+			]
+		);
+
+		wp_set_current_user( self::$admin_id );
+
+		$scan = function ( array $violation ) use ( $post_id ) {
+			$request = new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . $post_id );
+			$request->set_param( 'id', $post_id );
+			$request->set_param( 'violations', [ $violation ] );
+			return $this->server->dispatch( $request );
+		};
+
+		$with_markup    = [
+			'ruleId'   => 'img_alt_missing',
+			'impact'   => 'error',
+			'html'     => '<img src="/a.png">',
+			'selector' => [ $selector ],
+		];
+		$without_markup = [
+			'ruleId'   => 'img_alt_missing',
+			'impact'   => 'error',
+			'selector' => [ $selector ],
+		];
+
+		// The first scan stores the issue through the normal insert path.
+		$this->assertSame( 200, $scan( $with_markup )->get_status() );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, selector FROM {$table_name} WHERE postid = %d", $post_id ), ARRAY_A );
+		$this->assertCount( 1, $rows );
+		$this->assertSame( $selector, $rows[0]['selector'], 'The selector is stored as reported.' );
+		$issue_id = $rows[0]['id'];
+
+		$wpdb->update(
+			$table_name,
+			[
+				'ignre'         => 1,
+				'ignre_comment' => 'Checked by hand: decorative.',
+			],
+			[ 'id' => $issue_id ]
+		);
+
+		// Found again with its markup, then found again without it.
+		foreach ( [ $with_markup, $without_markup ] as $violation ) {
+			$this->assertSame( 200, $scan( $violation )->get_status() );
+
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, ignre, ignre_comment FROM {$table_name} WHERE postid = %d", $post_id ), ARRAY_A );
+
+			$this->assertCount( 1, $rows );
+			$this->assertSame( (string) $issue_id, (string) $rows[0]['id'], 'It is the same stored issue, not a new one.' );
+			$this->assertSame( '1', (string) $rows[0]['ignre'], 'It stays dismissed.' );
+			$this->assertSame( 'Checked by hand: decorative.', $rows[0]['ignre_comment'] );
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * A selector reported as a list (an element inside a shadow root) does not stop the save.
+	 *
+	 * @return void
+	 */
+	public function test_rest_post_scan_results_stores_a_violation_with_a_nested_selector() {
+		global $wpdb;
+
+		$table_name = $wpdb->prefix . 'accessibility_checker';
+		$post_id    = self::factory()->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_author' => self::$admin_id,
+				'post_title'  => 'EDAC scan with a shadow DOM violation',
+			]
+		);
+
+		wp_set_current_user( self::$admin_id );
+
+		// Scanned twice: the second save meets the rows the first one stored.
+		for ( $scan = 1; $scan <= 2; $scan++ ) {
+			$request = new WP_REST_Request( 'POST', '/accessibility-checker/v1/post-scan-results/' . $post_id );
+			$request->set_param( 'id', $post_id );
+			$request->set_param(
+				'violations',
+				[
+					[
+						'ruleId'   => 'img_alt_missing',
+						'impact'   => 'error',
+						'html'     => '<img src="/in-shadow-root.png">',
+						'selector' => [ [ '#host', 'img' ] ],
+					],
+					[
+						'ruleId'   => 'img_alt_missing',
+						'impact'   => 'error',
+						'html'     => '<img src="/ordinary.png">',
+						'selector' => [ '#ordinary' ],
+					],
+				]
+			);
+			$response = $this->server->dispatch( $request );
+
+			$this->assertSame( 200, $response->get_status() );
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$selectors = $wpdb->get_col( $wpdb->prepare( "SELECT selector FROM {$table_name} WHERE postid = %d ORDER BY selector", $post_id ) );
+
+			$this->assertCount( 2, $selectors, 'Both violations are stored, once each.' );
+			$this->assertContains( '#ordinary', $selectors );
+		}
+	}
+
+	/**
 	 * Verify permissions for clearing issues for a post.
 	 *
 	 * @return void
@@ -956,6 +1280,141 @@ class RestApiEndpointsTest extends WP_UnitTestCase {
 		foreach ( $updated_issues as $issue ) {
 			$this->assertSame( '1', $issue['ignre'], 'All issues in batch should have ignre = 1.' );
 		}
+	}
+
+	/**
+	 * Inserts an issue on a draft post owned by the limited user and returns its id.
+	 *
+	 * @param string $rule   Rule slug.
+	 * @param string $markup Stored (escaped) object markup.
+	 * @return int
+	 */
+	private function insert_limited_user_issue( string $rule, string $markup ): int {
+		global $wpdb;
+
+		$post_id = self::factory()->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'draft',
+				'post_author' => self::$limited_id,
+			]
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$wpdb->insert(
+			$wpdb->prefix . 'accessibility_checker',
+			[
+				'postid'       => $post_id,
+				'siteid'       => get_current_blog_id(),
+				'type'         => 'error',
+				'rule'         => $rule,
+				'ruletype'     => 'error',
+				'object'       => $markup,
+				'recordcheck'  => 1,
+				'user'         => self::$limited_id,
+				'ignre'        => 0,
+				'ignre_global' => 0,
+			],
+			[ '%d', '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d' ]
+		);
+
+		return (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * Dispatches a dismiss request and returns the edac_after_ignore_change payloads it fired.
+	 *
+	 * @param int    $issue_id Issue id.
+	 * @param string $action   Request action.
+	 * @param bool   $batch    Whether to send largeBatch.
+	 * @return array[]
+	 */
+	private function dismiss_and_capture_hook( int $issue_id, string $action, bool $batch ): array {
+		$payloads = [];
+		$capture  = static function ( $data ) use ( &$payloads ) {
+			$payloads[] = $data;
+		};
+		add_action( 'edac_after_ignore_change', $capture );
+
+		$request = new \WP_REST_Request( 'POST', '/accessibility-checker/v1/dismiss-issue/' . $issue_id );
+		$request->set_param( 'action', $action );
+		if ( $batch ) {
+			$request->set_param( 'largeBatch', true );
+		}
+		$response = $this->server->dispatch( $request );
+
+		remove_action( 'edac_after_ignore_change', $capture );
+		$this->assertSame( 200, $response->get_status() );
+
+		return $payloads;
+	}
+
+	/**
+	 * Test: The change action carries the rule and stored object for a single dismiss,
+	 * alongside every key it carried before.
+	 *
+	 * @return void
+	 */
+	public function test_ignore_change_action_includes_rule_and_object_for_single_dismiss() {
+		( new WP_User( self::$limited_id ) )->add_cap( 'edac_dismiss_own_issues' );
+		wp_set_current_user( self::$limited_id );
+
+		$object   = esc_attr( '<a href="#">hook payload</a>' );
+		$issue_id = $this->insert_limited_user_issue( 'hook-payload-single', $object );
+
+		$payloads = $this->dismiss_and_capture_hook( $issue_id, 'dismiss', false );
+
+		$this->assertCount( 1, $payloads );
+		$this->assertSame( 'hook-payload-single', $payloads[0]['rule'] );
+		$this->assertSame( $object, $payloads[0]['object'], 'The object is the stored (escaped) value, as in the database.' );
+		foreach ( [ 'issue_id', 'action', 'ignre', 'ignre_global', 'ignre_user', 'ignre_reason', 'ignre_comment', 'large_batch', 'site_id' ] as $key ) {
+			$this->assertArrayHasKey( $key, $payloads[0], "The pre-existing '$key' key must still be present." );
+		}
+		$this->assertSame( $issue_id, $payloads[0]['issue_id'] );
+	}
+
+	/**
+	 * Test: The change action carries the rule and stored object for a global dismiss and reopen.
+	 *
+	 * @return void
+	 */
+	public function test_ignore_change_action_includes_rule_and_object_for_large_batch() {
+		( new WP_User( self::$limited_id ) )->add_cap( 'edac_dismiss_issues_globally' );
+		wp_set_current_user( self::$limited_id );
+
+		$object   = esc_attr( '<img src="hook.jpg" alt="">' );
+		$issue_id = $this->insert_limited_user_issue( 'hook-payload-batch', $object );
+
+		$dismiss = $this->dismiss_and_capture_hook( $issue_id, 'dismiss', true );
+		$reopen  = $this->dismiss_and_capture_hook( $issue_id, 'undismiss', true );
+
+		foreach ( [ $dismiss, $reopen ] as $payloads ) {
+			$this->assertCount( 1, $payloads );
+			$this->assertTrue( $payloads[0]['large_batch'] );
+			$this->assertSame( 'hook-payload-batch', $payloads[0]['rule'] );
+			$this->assertSame( $object, $payloads[0]['object'] );
+		}
+		$this->assertSame( 1, $dismiss[0]['ignre_global'] );
+		$this->assertSame( 0, $reopen[0]['ignre_global'] );
+	}
+
+	/**
+	 * Test: A single dismiss of an issue id that does not exist still succeeds and passes empty
+	 * strings, as it did before the payload carried the rule and object.
+	 *
+	 * @return void
+	 */
+	public function test_ignore_change_action_passes_empty_rule_and_object_for_unknown_issue() {
+		( new WP_User( self::$limited_id ) )->add_cap( 'edac_dismiss_issues' );
+		wp_set_current_user( self::$limited_id );
+
+		$payloads = $this->dismiss_and_capture_hook( 99999999, 'dismiss', false );
+
+		( new WP_User( self::$limited_id ) )->remove_cap( 'edac_dismiss_issues' );
+
+		$this->assertCount( 1, $payloads );
+		$this->assertSame( '', $payloads[0]['rule'] );
+		$this->assertSame( '', $payloads[0]['object'] );
 	}
 
 	/**

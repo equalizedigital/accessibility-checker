@@ -1,5 +1,6 @@
 export default {
 	id: 'color_contrast_failure',
+	impact: 'serious',
 	matches: 'color-contrast-matches',
 	excludeHidden: false,
 	tags: [

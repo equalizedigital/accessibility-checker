@@ -134,7 +134,7 @@ function edac_capability_metadata(): array {
 	$legacy = apply_filters_deprecated(
 		'edac_capability_bundle',
 		[ [] ],
-		'1.xx.x',
+		'1.48.0',
 		'edac_capabilities'
 	);
 	foreach ( (array) $legacy as $slug ) {
@@ -728,14 +728,14 @@ function edac_add_options_page() {
  * Render the welcome page for plugin
  */
 function edac_display_welcome_page() {
-	include_once plugin_dir_path( __DIR__ ) . 'partials/welcome-page.php';
+	include_once EDAC_PLUGIN_DIR . 'partials/welcome-page.php';
 }
 
 /**
  * Render the options page for plugin
  */
 function edac_display_options_page() {
-	include_once plugin_dir_path( __DIR__ ) . 'partials/settings-page.php';
+	include_once EDAC_PLUGIN_DIR . 'partials/settings-page.php';
 }
 
 /**

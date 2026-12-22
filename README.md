@@ -4,12 +4,6 @@
 [![Security](https://github.com/equalizedigital/accessibility-checker/actions/workflows/security.yml/badge.svg)](https://github.com/equalizedigital/accessibility-checker/actions/workflows/security.yml)
 [![Test](https://github.com/equalizedigital/accessibility-checker/actions/workflows/phpunit.yml/badge.svg)](https://github.com/equalizedigital/accessibility-checker/actions/workflows/phpunit.yml)
 [![Coverage Status](https://coveralls.io/repos/github/equalizedigital/accessibility-checker/badge.svg?branch=develop)](https://coveralls.io/github/equalizedigital/accessibility-checker?branch=develop)
-[![WordPress Plugin Version](https://img.shields.io/wordpress/plugin/v/accessibility-checker.svg)](https://wordpress.org/plugins/accessibility-checker/)
-![WordPress Plugin: Tested WP Version](https://img.shields.io/wordpress/plugin/tested/accessibility-checker.svg)
-[![WordPress Plugin Active Installs](https://img.shields.io/wordpress/plugin/installs/accessibility-checker.svg)](https://wordpress.org/plugins/accessibility-checker/advanced/)
-[![WordPress Plugin Downloads](https://img.shields.io/wordpress/plugin/dt/accessibility-checker.svg)](https://wordpress.org/plugins/accessibility-checker/advanced/)
-[![WordPress Plugin Rating](https://img.shields.io/wordpress/plugin/stars/accessibility-checker.svg)](https://wordpress.org/support/plugin/accessibility-checker/reviews/)
-[![GitHub](https://img.shields.io/github/license/equalizedigital/accessibility-checker.svg)](https://github.com/equalizedigital/accessibility-checker/blob/develop/LICENSE.txt)
 
 [![WordPress Plugin Version](https://img.shields.io/wordpress/plugin/v/accessibility-checker.svg)](https://wordpress.org/plugins/accessibility-checker/)
 ![WordPress Plugin: Tested WP Version](https://img.shields.io/wordpress/plugin/tested/accessibility-checker.svg)
@@ -27,6 +21,7 @@ Audit and check your website for accessibility before you hit publish. In-post a
 * [Documentation](https://equalizedigital.com/accessibility-checker/documentation/)
 * [Compare Free to Pro](https://equalizedigital.com/accessibility-checker/features/#comparison)
 * [Get Pro](https://equalizedigital.com/accessibility-checker/pricing/)
+* [Plugin Accessibility Statement](ACCESSIBILITY.md)
 * [WP Accessibility Meetup](https://equalizedigital.com/wordpress-accessibility-meetup/)
 * [WP Accessibility Facebook Group](https://www.facebook.com/groups/wordpress.accessibility)
 

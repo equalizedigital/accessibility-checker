@@ -205,8 +205,9 @@ class UpdateDatabaseMigrationsTest extends WP_UnitTestCase {
 			'older than both migrations'  => [ '1.0.4', true, true ],
 			'selector migration applied'  => [ '1.0.5', false, true ],
 			'still short of the license'  => [ '1.0.6', false, true ],
-			'current version, no migrate' => [ '1.0.7', false, false ],
-			'downgraded from a newer db'  => [ '1.0.8', false, false ],
+			'license migration applied'   => [ '1.0.7', false, false ],
+			'current version, no migrate' => [ '1.0.8', false, false ],
+			'downgraded from a newer db'  => [ '1.0.9', false, false ],
 		];
 	}
 

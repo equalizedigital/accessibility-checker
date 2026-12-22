@@ -8,6 +8,7 @@ import imgAnimated from './rules/img-animated';
 import { preScanAnimatedImages } from './checks/img-animated-check';
 import { getPageDensity } from './helpers/density';
 import { hideOverlaysDuringScan } from './helpers/hideOverlaysDuringScan';
+import { compareElementOrder, getDocumentTreeElement, getElementForSelector, getViolationMarkup } from './helpers/getElementForSelector';
 
 const SCAN_TIMEOUT_IN_SECONDS = 30;
 
@@ -32,11 +33,13 @@ const CONDITIONAL_LANDMARK_TAGS = Array.isArray( window?.scanOptions?.conditiona
 const CONDITIONAL_LANDMARK_ROLES = Array.isArray( window?.scanOptions?.conditionalLandmarkRoles ) ? window.scanOptions.conditionalLandmarkRoles : [ 'region', 'article', 'form' ];
 
 function getLandmarkForSelector( selector ) {
-	const el = document.querySelector( selector );
+	const el = getElementForSelector( selector );
 	if ( ! el ) {
 		return { type: null, selector: null };
 	}
-	let current = el;
+	// A landmark inside shadow DOM has no selector the highlighter could use later, so look for
+	// one from the shadow host outwards.
+	let current = getDocumentTreeElement( el );
 	while ( current && current !== document.body ) {
 		// Check unconditional landmark tags
 		if ( LANDMARK_TAGS.includes( current.tagName ) ) {
@@ -267,21 +270,8 @@ const scan = async (
 			} );
 
 			//Sort the violations by order they appear in the document
-			violations.sort( function( a, b ) {
-				a = document.querySelector( a.selector );
-				b = document.querySelector( b.selector );
-
-				if ( a === b ) {
-					return 0;
-				}
-
-				/* eslint-disable no-bitwise */
-				if ( a.compareDocumentPosition( b ) & 2 ) {
-					// b comes before a
-					return 1;
-				}
-				return -1;
-			} );
+			const elements = new Map( violations.map( ( v ) => [ v, getElementForSelector( v.selector ) ] ) );
+			violations.sort( ( a, b ) => compareElementOrder( elements.get( a ), elements.get( b ) ) );
 
 			return { rules, rulesMin, violations };
 		} ).catch( ( err ) => {
@@ -292,11 +282,12 @@ const scan = async (
 /**
  * Dispatch the done event to the parent window.
  *
- * @param {Array}  violations The violations found during the scan.
- * @param {Array}  errorMsgs  Any error messages that occurred during the scan.
- * @param {string} error      The error message if an error occurred during scan cleanup.
+ * @param {Array}   violations The violations found during the scan.
+ * @param {Array}   errorMsgs  Any error messages that occurred during the scan.
+ * @param {string}  error      The error message if an error occurred during scan cleanup.
+ * @param {boolean} failed     True when the scan did not complete, so `violations` is not a real result.
  */
-function dispatchDoneEvent( violations, errorMsgs, error ) {
+function dispatchDoneEvent( violations, errorMsgs, error, failed = false ) {
 	const [ elementCount, contentLength ] = getPageDensity( body );
 
 	const customEvent = new CustomEvent( eventName, {
@@ -306,6 +297,7 @@ function dispatchDoneEvent( violations, errorMsgs, error ) {
 			violations,
 			errorMsgs,
 			error,
+			failed,
 			densityMetrics: {
 				elementCount,
 				contentLength,
@@ -318,7 +310,7 @@ function dispatchDoneEvent( violations, errorMsgs, error ) {
 }
 
 // eslint-disable-next-line no-unused-vars
-const onDone = ( violations = [], errorMsgs = [], error = false ) => {
+const onDone = ( violations = [], errorMsgs = [], error = false, failed = false ) => {
 	// cleanup the timeout.
 	clearTimeout( tooLongTimeout );
 
@@ -328,19 +320,19 @@ const onDone = ( violations = [], errorMsgs = [], error = false ) => {
 			function() {
 				axe.teardown();
 				axe = null;
-				dispatchDoneEvent( violations, errorMsgs, '' );
+				dispatchDoneEvent( violations, errorMsgs, '', failed );
 			},
 			function() {
 				axe.teardown();
 				axe = null;
 				errorMsgs.push( '***** axe.cleanup() failed.' );
-				dispatchDoneEvent( violations, errorMsgs, 'cleanup-failed' );
+				dispatchDoneEvent( violations, errorMsgs, 'cleanup-failed', failed );
 			}
 		);
 	} else {
 		errorMsgs.push( '***** axe.cleanup() does not exist.' );
 		axe = null;
-		dispatchDoneEvent( violations, errorMsgs, 'cleanup-not-exists' );
+		dispatchDoneEvent( violations, errorMsgs, 'cleanup-not-exists', failed );
 	}
 };
 
@@ -372,12 +364,12 @@ if ( isIframeContext() ) {
 	const iframeOptions = getIframeOptions();
 
 	tooLongTimeout = setTimeout( () => {
-		dispatchDoneEvent( [], [ 'Scan timed out' ], 'timeout' );
+		dispatchDoneEvent( [], [ 'Scan timed out' ], 'timeout', true );
 	}, SCAN_TIMEOUT_IN_SECONDS * 1000 );
 
 	scan( iframeOptions )
 		.then( ( result ) => onDone( result.violations, [], null ) )
-		.catch( ( err ) => onDone( [], [ err.message || 'Unknown error' ], err.message ) );
+		.catch( ( err ) => onDone( [], [ err.message || 'Unknown error' ], err.message, true ) );
 }
 
 // Helper to process a violation and return the formatted object
@@ -387,13 +379,14 @@ function processViolation( violation, item ) {
 	const landmark = getLandmarkForSelector( selector );
 	const ancestry = violation.node.ancestry || [];
 	const xpath = violation.node.xpath || [];
-	const html = document.querySelector( selector )?.outerHTML;
+	const { html, htmlIsFallback } = getViolationMarkup( selector, violation.node.source );
 
 	const result = {
 		selector,
 		ancestry,
 		xpath,
 		html,
+		htmlIsFallback,
 		ruleId: item.id,
 		impact: item.impact,
 		tags: item.tags,

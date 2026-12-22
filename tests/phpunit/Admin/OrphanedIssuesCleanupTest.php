@@ -15,6 +15,8 @@ use EqualizeDigital\AccessibilityChecker\Tests\TestHelpers\DatabaseHelpers;
  * @covers \EDAC\Admin\Orphaned_Issues_Cleanup::schedule_event
  * @covers \EDAC\Admin\Orphaned_Issues_Cleanup::get_orphaned_post_ids
  * @covers \EDAC\Admin\Orphaned_Issues_Cleanup::run_cleanup
+ * @covers \EDAC\Admin\Orphaned_Issues_Cleanup::get_trashed_post_ids_with_meta
+ * @covers \EDAC\Admin\Orphaned_Issues_Cleanup::run_trashed_posts_cleanup
  */
 class OrphanedIssuesCleanupTest extends WP_UnitTestCase {
 
@@ -230,5 +232,104 @@ class OrphanedIssuesCleanupTest extends WP_UnitTestCase {
 		$this->insert_issue( $post->ID );
 
 		$this->assertSame( [ $post->ID ], array_map( 'intval', $this->cleanup->get_orphaned_post_ids() ) );
+	}
+
+	/**
+	 * Plugin meta left on trashed posts is removed by the scheduled cleanup.
+	 */
+	public function test_run_cleanup_removes_plugin_meta_from_trashed_posts(): void {
+		update_option( 'edac_post_types', [ 'post' ] );
+		$trashed = self::factory()->post->create_and_get( [ 'post_status' => 'trash' ] );
+		$live    = self::factory()->post->create_and_get( [ 'post_status' => 'publish' ] );
+		foreach ( [ $trashed->ID, $live->ID ] as $post_id ) {
+			update_post_meta( $post_id, '_edac_summary', [ 'passed_tests' => 1 ] );
+			update_post_meta( $post_id, '_edac_issue_density', 2 );
+			update_post_meta( $post_id, 'unrelated_meta', 'keep' );
+		}
+
+		$this->cleanup->run_cleanup();
+
+		$this->assertSame( '', get_post_meta( $trashed->ID, '_edac_summary', true ) );
+		$this->assertSame( '', get_post_meta( $trashed->ID, '_edac_issue_density', true ) );
+		$this->assertSame( 'keep', get_post_meta( $trashed->ID, 'unrelated_meta', true ) );
+		$this->assertSame( 2, (int) get_post_meta( $live->ID, '_edac_issue_density', true ) );
+	}
+
+	/**
+	 * Only trashed posts that still have plugin meta are picked up, within the batch size.
+	 */
+	public function test_get_trashed_post_ids_with_meta_only_returns_trashed_posts_with_plugin_meta(): void {
+		$with_meta    = self::factory()->post->create( [ 'post_status' => 'trash' ] );
+		$second       = self::factory()->post->create( [ 'post_status' => 'trash' ] );
+		$without_meta = self::factory()->post->create( [ 'post_status' => 'trash' ] );
+		$published    = self::factory()->post->create( [ 'post_status' => 'publish' ] );
+		update_post_meta( $with_meta, '_edac_summary', 'x' );
+		update_post_meta( $second, '_edacp_something', 'x' );
+		update_post_meta( $without_meta, 'other_meta', 'x' );
+		update_post_meta( $published, '_edac_summary', 'x' );
+
+		$this->assertEqualsCanonicalizing( [ $with_meta, $second ], $this->cleanup->get_trashed_post_ids_with_meta() );
+
+		$this->cleanup->set_batch_size( 1 );
+		$this->assertCount( 1, $this->cleanup->get_trashed_post_ids_with_meta() );
+	}
+
+	/**
+	 * Issue rows stored for a trashed post are removed along with its meta.
+	 */
+	public function test_run_trashed_posts_cleanup_also_removes_issue_rows(): void {
+		$trashed = self::factory()->post->create( [ 'post_status' => 'trash' ] );
+		update_post_meta( $trashed, '_edac_summary', 'x' );
+		$this->insert_issue( $trashed );
+
+		$this->assertSame( [ $trashed ], $this->cleanup->run_trashed_posts_cleanup() );
+		$this->assertSame( 0, $this->count_issues_for( $trashed ) );
+		$this->assertSame( [], $this->cleanup->get_trashed_post_ids_with_meta() );
+	}
+
+	/**
+	 * A post restored after the batch was selected is skipped and keeps its data.
+	 */
+	public function test_run_trashed_posts_cleanup_skips_posts_restored_after_selection(): void {
+		$still_trashed = self::factory()->post->create( [ 'post_status' => 'trash' ] );
+		$restored      = self::factory()->post->create( [ 'post_status' => 'publish' ] );
+		foreach ( [ $still_trashed, $restored ] as $post_id ) {
+			update_post_meta( $post_id, '_edac_summary', 'x' );
+			$this->insert_issue( $post_id );
+		}
+
+		// Simulate the batch having been selected while both posts were still in the trash.
+		$cleanup = new class( [ $still_trashed, $restored ] ) extends Orphaned_Issues_Cleanup {
+			/**
+			 * The stale batch of post IDs.
+			 *
+			 * @var int[]
+			 */
+			private $batch;
+
+			/**
+			 * Store the stale batch.
+			 *
+			 * @param int[] $batch Post IDs selected before one was restored.
+			 */
+			public function __construct( array $batch ) {
+				$this->batch = $batch;
+			}
+
+			/**
+			 * Return the stale batch instead of querying.
+			 *
+			 * @return int[]
+			 */
+			public function get_trashed_post_ids_with_meta(): array {
+				return $this->batch;
+			}
+		};
+
+		$this->assertSame( [ $still_trashed ], $cleanup->run_trashed_posts_cleanup() );
+		$this->assertSame( '', get_post_meta( $still_trashed, '_edac_summary', true ) );
+		$this->assertSame( 0, $this->count_issues_for( $still_trashed ) );
+		$this->assertSame( 'x', get_post_meta( $restored, '_edac_summary', true ) );
+		$this->assertSame( 1, $this->count_issues_for( $restored ) );
 	}
 }

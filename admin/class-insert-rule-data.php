@@ -61,9 +61,9 @@ class Insert_Rule_Data {
 			'type'              => $post->post_type,
 			'landmark'          => $landmark,
 			'landmark_selector' => $landmark_selector,
-			'selector'          => $selectors['selector'][0] ?? null,
-			'ancestry'          => $selectors['ancestry'][0] ?? null,
-			'xpath'             => $selectors['xpath'][0] ?? null,
+			'selector'          => self::sanitize_selector( $selectors['selector'][0] ?? null ),
+			'ancestry'          => self::sanitize_selector( $selectors['ancestry'][0] ?? null ),
+			'xpath'             => self::sanitize_selector( $selectors['xpath'][0] ?? null ),
 			'rule'              => $rule,
 			'ruletype'          => $ruletype,
 			'object'            => esc_attr( $rule_obj ),
@@ -88,7 +88,7 @@ class Insert_Rule_Data {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Using direct query for adding data to database, caching not required for one time operation.
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT postid, ignre FROM %i where type = %s and postid = %d and rule = %s and selector = %s and siteid = %d',
+				'SELECT postid, ignre FROM %i where type = %s and postid = %d and rule = %s and BINARY selector = %s and siteid = %d',
 				$table_name,
 				$rule_data['type'],
 				$rule_data['postid'],
@@ -110,28 +110,26 @@ class Insert_Rule_Data {
 
 				// update existing record.
 				// Use selector for WHERE clause instead of object to match on unique identifier.
-				// Using wpdb->update() (not raw prepare/query) so that null extra_data is emitted
-				// as SQL NULL rather than '' — wpdb->prepare('%s', null) coerces null to ''.
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct update; caching not required for a write operation.
-				$wpdb->update(
-					$table_name,
-					[
-						'recordcheck'       => 1,
-						'landmark'          => $rule_data['landmark'],
-						'landmark_selector' => $rule_data['landmark_selector'],
-						'object'            => $rule_data['object'],
-						'ancestry'          => $rule_data['ancestry'],
-						'xpath'             => $rule_data['xpath'],
-						'ignre'             => $rule_data['ignre'],
-						'extra_data'        => self::encode_extra_data( is_array( $rule_data['extra_data'] ) ? $rule_data['extra_data'] : null ),
-					],
-					[
-						'siteid'   => $rule_data['siteid'],
-						'postid'   => $rule_data['postid'],
-						'rule'     => $rule_data['rule'],
-						'selector' => $rule_data['selector'],
-						'type'     => $rule_data['type'],
-					]
+				// NULLIF() because prepare() turns a null into '', and an issue without extra data should hold NULL.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Using direct query for adding data to database, caching not required for one time operation.
+				$wpdb->query(
+					$wpdb->prepare(
+						"UPDATE %i SET recordcheck = %d, landmark = %s, landmark_selector = %s, object = %s, ancestry = %s, xpath = %s, ignre = %d, extra_data = NULLIF( %s, '' ) WHERE siteid = %d and postid = %d and rule = %s and BINARY selector = %s and type = %s",
+						$table_name,
+						1,
+						$rule_data['landmark'],
+						$rule_data['landmark_selector'],
+						$rule_data['object'],
+						$rule_data['ancestry'],
+						$rule_data['xpath'],
+						$rule_data['ignre'],
+						(string) self::encode_extra_data( $rule_data['extra_data'] ),
+						$rule_data['siteid'],
+						$rule_data['postid'],
+						$rule_data['rule'],
+						$rule_data['selector'],
+						$rule_data['type']
+					)
 				);
 
 			}
@@ -167,9 +165,9 @@ class Insert_Rule_Data {
 				'type'              => sanitize_text_field( $rule_data['type'] ),
 				'landmark'          => isset( $rule_data['landmark'] ) ? sanitize_text_field( $rule_data['landmark'] ) : null,
 				'landmark_selector' => isset( $rule_data['landmark_selector'] ) ? sanitize_text_field( $rule_data['landmark_selector'] ) : null,
-				'selector'          => sanitize_text_field( $rule_data['selector'] ?? '' ),
-				'ancestry'          => sanitize_text_field( $rule_data['ancestry'] ?? '' ),
-				'xpath'             => sanitize_text_field( $rule_data['xpath'] ?? '' ),
+				'selector'          => self::sanitize_selector( $rule_data['selector'] ?? '' ),
+				'ancestry'          => self::sanitize_selector( $rule_data['ancestry'] ?? '' ),
+				'xpath'             => self::sanitize_selector( $rule_data['xpath'] ?? '' ),
 				'rule'              => sanitize_text_field( $rule_data['rule'] ),
 				'ruletype'          => sanitize_text_field( $rule_data['ruletype'] ),
 				'object'            => esc_attr( $rule_data['object'] ),
@@ -205,6 +203,35 @@ class Insert_Rule_Data {
 			// Return insert id or error.
 			return $wpdb->insert_id;
 		}
+	}
+
+	/**
+	 * Clean a selector, ancestry or XPath without changing what it points at.
+	 *
+	 * These strings are what a rescan uses to find the same issue again, and what the front-end
+	 * highlighter uses to find the element, so sanitize_text_field() is not suitable: it removes
+	 * percent-encoded characters, collapses whitespace and encodes "<". The value is only ever
+	 * written through prepared statements and must be escaped by whatever outputs it.
+	 *
+	 * @since 1.54.0
+	 *
+	 * @param mixed $selector The value reported by the scanner.
+	 *
+	 * @return string
+	 */
+	public static function sanitize_selector( $selector ): string {
+		// Elements inside shadow DOM are reported as a list: each host, then the element itself.
+		if ( is_array( $selector ) ) {
+			return implode( ' >>> ', array_filter( array_map( [ self::class, 'sanitize_selector' ], $selector ) ) );
+		}
+
+		if ( ! is_string( $selector ) ) {
+			return '';
+		}
+
+		$selector = wp_check_invalid_utf8( $selector );
+
+		return trim( (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $selector ) );
 	}
 
 	/**
