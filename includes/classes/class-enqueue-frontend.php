@@ -234,11 +234,10 @@ class Enqueue_Frontend {
 			wp_enqueue_style( 'edac-frontend-highlighter-app', EDAC_PLUGIN_URL . 'build/css/frontendHighlighterApp.css', false, EDAC_VERSION, 'all' );
 			wp_enqueue_script( 'edac-frontend-highlighter-app', EDAC_PLUGIN_URL . 'build/frontendHighlighterApp.bundle.js', false, EDAC_VERSION, false );
 
-			// Mirrors the dismiss-issue REST permission check: "any post" dismissers can always
-			// dismiss, "own issues" dismissers only where they can edit this post.
+			// Use the same per-post eligibility check as the dismiss-issue REST route.
 			$can_dismiss = is_user_logged_in() && (
 				edac_user_can_dismiss_issues() ||
-				( edac_user_can_dismiss_own_issues() && current_user_can( 'edit_post', $post_id ) )
+				( edac_user_can_dismiss_own_issues() && edac_post_allows_own_issue_dismissal( $post_id ) )
 			);
 
 			// Global dismissal is its own capability and doesn't imply per-post dismissal,

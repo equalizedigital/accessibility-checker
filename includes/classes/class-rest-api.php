@@ -350,9 +350,8 @@ class REST_Api {
 								return edac_user_can_dismiss_issues_globally();
 							}
 
-							// Single-issue dismiss. "Dismiss issues (any post)" allows it on
-							// any post; "Dismiss own issues" allows it only where the user can
-							// edit_post the issue's post (authors -> own, editors -> any).
+							// "Dismiss issues (any post)" bypasses the per-post check.
+							// "Dismiss own issues" defaults to posts the user can edit.
 							// Administrators pass via the manage_options bypass.
 							if ( edac_user_can_dismiss_issues() ) {
 								return true;
@@ -372,7 +371,7 @@ class REST_Api {
 								$wpdb->prepare( 'SELECT postid FROM %i WHERE id = %d', $table_name, $issue_id )
 							);
 
-							return (bool) ( $post_id > 0 && current_user_can( 'edit_post', $post_id ) );
+							return edac_post_allows_own_issue_dismissal( $post_id );
 						},
 					]
 				);

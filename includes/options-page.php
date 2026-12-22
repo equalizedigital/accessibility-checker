@@ -533,6 +533,26 @@ function edac_user_can_dismiss_own_issues() {
 }
 
 /**
+ * Check the target post after the user has passed the Dismiss own issues capability check.
+ *
+ * @param int $post_id Post associated with the issue.
+ * @return bool
+ */
+function edac_post_allows_own_issue_dismissal( int $post_id ): bool {
+	if ( $post_id <= 0 ) {
+		return false;
+	}
+
+	/**
+	 * Filter whether Dismiss own issues applies to this post for the current user.
+	 *
+	 * @param bool $allowed Whether the user can edit the post.
+	 * @param int  $post_id Post associated with the issue.
+	 */
+	return true === apply_filters( 'edac_post_allows_own_issue_dismissal', current_user_can( 'edit_post', $post_id ), $post_id );
+}
+
+/**
  * Check if user can dismiss issues on ANY post (regardless of ownership), or can
  * manage options. A superset of edac_user_can_dismiss_own_issues().
  *
