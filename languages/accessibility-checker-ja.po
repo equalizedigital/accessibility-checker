@@ -7,9 +7,9 @@ msgstr ""
 "Language-Team: Japanese\n"
 "Last-Translator: PTC (Private Translation Cloud)\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-04 16:48+0000\n"
-"POT-Creation-Date: 2026-12-04 16:48+0000\n"
-"Project-Id-Version: Accessibility Checker 1.52.1\n"
+"PO-Revision-Date: 2026-12-17 21:42+0000\n"
+"POT-Creation-Date: 2026-12-17 21:42+0000\n"
+"Project-Id-Version: Accessibility Checker 1.53.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/accessibility-checker\n"
 "X-Domain: accessibility-checker\n"
 "X-Generator: PTC (Private Translation Cloud)\n"
@@ -291,7 +291,7 @@ msgid "Low"
 msgstr "低"
 
 #: admin/AdminPage/AccessibilityReportsPage.php:554
-#: includes/classes/class-rest-api.php:1053
+#: includes/classes/class-rest-api.php:1079
 msgid "Unknown"
 msgstr "不明"
 
@@ -806,7 +806,7 @@ msgid "No summary to return"
 msgstr "返す要約がありません"
 
 #: admin/class-ajax.php:241
-#: includes/classes/class-rest-api.php:961
+#: includes/classes/class-rest-api.php:987
 msgid "Invalid table name"
 msgstr "無効なテーブル名"
 
@@ -1024,7 +1024,7 @@ msgid "The id value was not set"
 msgstr "ID値が設定されていません"
 
 #: admin/class-frontend-highlight.php:100
-#: includes/classes/class-rest-api.php:1099
+#: includes/classes/class-rest-api.php:1125
 msgid "Post not found"
 msgstr "投稿が見つかりません"
 
@@ -1341,6 +1341,10 @@ msgstr "ブログ"
 msgid "Documentation (opens in a new window)"
 msgstr "ドキュメント（新しいウィンドウで開きます）"
 
+#: admin/IssueMatcher.php:175
+msgid "The saved issues could not be updated, so the scan results were not saved."
+msgstr "保存済みの問題を更新できなかったため、スキャン結果は保存されませんでした。"
+
 #: admin/opt-in/class-email-opt-in.php:119
 msgid "Accessibility Events &amp; News in Your Inbox"
 msgstr "アクセシビリティのイベントとニュースをインボックスに"
@@ -1643,20 +1647,20 @@ msgstr "管理バーメニュー"
 msgid "Quick links to Accessibility Checker settings and fixes in the top admin bar. Choose \"Icon only\" if your admin bar is crowded. Hiding the menu also hides any shortcuts added to it in the future."
 msgstr "上部管理バーにあるAccessibility Checkerの設定と修正へのクイックリンクです。管理バーが混雑している場合は「アイコンのみ」を選択してください。メニューを非表示にすると、将来追加されるショートカットも非表示になります。"
 
-#: includes/classes/class-rest-api.php:1259
+#: includes/classes/class-rest-api.php:1285
 msgid "Sorry, you are not allowed to dismiss issues."
 msgstr "申し訳ありませんが、問題を無視する権限がありません。"
 
-#: includes/classes/class-rest-api.php:1278
+#: includes/classes/class-rest-api.php:1304
 msgid "Sorry, you are not allowed to dismiss issues globally."
 msgstr "申し訳ありませんが、問題をグローバルに無視する権限がありません。"
 
-#: includes/classes/class-rest-api.php:1322
-#: includes/classes/class-rest-api.php:1344
+#: includes/classes/class-rest-api.php:1348
+#: includes/classes/class-rest-api.php:1370
 msgid "Issue not found."
 msgstr "問題が見つかりません。"
 
-#: includes/classes/class-rest-api.php:1401
+#: includes/classes/class-rest-api.php:1427
 msgid "Failed to update the issue."
 msgstr "問題の更新に失敗しました。"
 

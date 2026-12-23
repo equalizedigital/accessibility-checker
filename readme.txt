@@ -3,7 +3,7 @@ Contributors: equalizedigital, alh0319, stevejonesdev
 Tags: accessibility, EAA, WCAG, ADA, WP accessibility
 Requires at least: 6.9
 Tested up to: 7.2
-Stable tag: 1.53.0
+Stable tag: 1.54.0
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -279,6 +279,17 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 11. Enable weekly email reports so you can get updates in your inbox about accessibility status without logging into your website.
 
 == Changelog ==
+
+2026-12-17 - version 1.54.0
+* Update - the scheduled cleanup now also removes leftover Accessibility Checker data from posts that have been trashed.
+* Update - issue impact levels in the scanner now match each rule's severity.
+* Fix - dismissed issues now stay dismissed after a rescan when the element moves on the page or its selector changes.
+* Fix - identical elements in different places now keep their own issues and dismissals, and adding or removing a copy no longer moves a dismissal to the wrong element.
+* Fix - dismissals are no longer reopened by changes that only affect lazy loading.
+* Fix - a page's saved results are kept when a flagged element can no longer be found.
+* Fix - issues inside shadow DOM now report the element itself and appear in the correct order in the frontend highlighter.
+* Fix - the frontend highlighter's selection styling is no longer scanned and is cleared when results refresh.
+* Fix - issue counts now work on SQLite databases.
 
 2026-12-04 - version 1.53.0
 * New - each user can now choose to show the Accessibility Checker admin bar menu with icon and text, icon only, or hidden.

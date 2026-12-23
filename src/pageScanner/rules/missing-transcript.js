@@ -8,6 +8,7 @@
 
 export default {
 	id: 'missing_transcript',
+	impact: 'serious',
 	selector: 'audio, video, iframe, a[href]',
 	excludeHidden: false,
 	tags: [
@@ -18,7 +19,6 @@ export default {
 	metadata: {
 		description: 'Media content should be accompanied by a text transcript',
 		help: 'Ensure audio or video content includes a nearby transcript or transcript link',
-		impact: 'serious',
 	},
 	all: [],
 	any: [ 'has_transcript' ],
