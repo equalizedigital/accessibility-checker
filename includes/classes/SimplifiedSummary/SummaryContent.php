@@ -129,7 +129,7 @@ class SummaryContent {
 	 */
 	public static function to_plain_text( string $summary ): string {
 		if ( self::is_formatted( $summary ) ) {
-			$summary = (string) preg_replace( '@\s*<br\s*/?>\s*|\s*</li>\s*@i', "\n", $summary );
+			$summary = (string) preg_replace( '@\s*<br(?:\s[^<>]*)?/?>\s*|\s*</li>\s*@i', "\n", $summary );
 			$summary = (string) preg_replace( '@\s*</?(?:' . self::BLOCK_TAGS . ')(?:\s[^<>]*)?/?>\s*@i', "\n\n", $summary );
 			$summary = wp_strip_all_tags( $summary );
 			$summary = (string) preg_replace( "@\n{3,}@", "\n\n", $summary );

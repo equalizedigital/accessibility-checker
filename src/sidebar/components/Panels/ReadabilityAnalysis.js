@@ -6,7 +6,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { PanelRow, Button, Notice, Spinner } from '@wordpress/components';
 import { useAccessibilityCheckerData } from '../../hooks/useAccessibilityCheckerData';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { useState, useEffect } from '@wordpress/element';
+import { useState, useEffect, useRef } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 import SidebarPanelBody from '../SidebarPanelBody';
 import { STORE_NAME } from '../../store/accessibility-checker-store';
@@ -26,7 +26,9 @@ const ReadabilityAnalysis = () => {
 	const postId = useSelect( ( select ) => select( 'core/editor' ).getCurrentPostId(), [] );
 	const { settingsUrl, readabilityHelpUrl } = window?.edac_sidebar_app || {};
 	const [ isSaving, setIsSaving ] = useState( false );
-	const [ summaryText, setSummaryText ] = useState( '' );
+	// The changed summary, with the saved one it was changed from.
+	const [ edited, setEdited ] = useState( null );
+	const hasSummaryEditor = useRef( false );
 	const [ summaryGrade, setSummaryGrade ] = useState( 0 );
 	const [ summaryGradeFailed, setSummaryGradeFailed ] = useState( false );
 	const [ notice, setNotice ] = useState( null );
@@ -52,6 +54,15 @@ const ReadabilityAnalysis = () => {
 
 	// Initialize summary text from readability data
 	const initialSummary = readabilityData?.simplified_summary || '';
+	const initialSummaryText = readabilityData?.simplified_summary_text ?? initialSummary;
+	const isSummaryFormatted = Boolean( readabilityData?.simplified_summary_is_formatted );
+	// Changes to a summary that has since been replaced don't count.
+	const draft = edited?.from === initialSummary ? edited.text : null;
+	const summaryText = draft ?? initialSummary;
+	const handleSummaryChange = ( text ) => setEdited( { from: initialSummary, text } );
+	const handleSummaryEditorChange = ( hasEditor ) => {
+		hasSummaryEditor.current = hasEditor;
+	};
 	const initialSummaryGrade = readabilityData?.simplified_summary_grade || 0;
 	const initialSummaryGradeFailed = Boolean( readabilityData?.simplified_summary_grade_failed );
 	const rawPostGradeFailed = readabilityData?.post_grade_failed;
@@ -65,22 +76,24 @@ const ReadabilityAnalysis = () => {
 	// Show summary input when setting is "always", otherwise use grade-based requirement.
 	const requiresSummary = alwaysPromptSummary || isPostGradeFailed;
 
-	// Update textarea when initial summary changes
+	// Update the grade when the saved summary changes
 	useEffect( () => {
-		setSummaryText( initialSummary );
 		setSummaryGrade( initialSummaryGrade );
 		setSummaryGradeFailed( initialSummaryGradeFailed );
 	}, [ initialSummary, initialSummaryGrade, initialSummaryGradeFailed ] );
 
 	// Handle summary save
 	const handleSaveSummary = async () => {
+		// Save what the field shows, which is only the words of a formatted summary when there is no editor for it.
+		const isPlainField = isSummaryFormatted && ! hasSummaryEditor.current;
+		const summary = draft ?? ( isPlainField ? initialSummaryText : initialSummary );
 		setIsSaving( true );
 		try {
 			const response = await apiFetch( {
 				path: `/accessibility-checker/v1/simplified-summary/${ postId }`,
 				method: 'POST',
 				data: {
-					summary: summaryText,
+					summary,
 				},
 			} );
 
@@ -88,6 +101,9 @@ const ReadabilityAnalysis = () => {
 			if ( response.success ) {
 				setSummaryGrade( response.simplified_summary_grade || 0 );
 				setSummaryGradeFailed( response.simplified_summary_grade_failed || false );
+
+				// Keep what was typed while saving
+				setEdited( ( current ) => ( current?.text === summary ? null : current ) );
 
 				// Update the data store with the complete readability data
 				updateReadabilityData( {
@@ -114,7 +130,7 @@ const ReadabilityAnalysis = () => {
 				const event = new CustomEvent( 'edac-simplified-summary-saved', {
 					detail: {
 						postId,
-						summary: summaryText,
+						summary,
 						readabilityData: response,
 					},
 				} );
@@ -367,10 +383,12 @@ const ReadabilityAnalysis = () => {
 									</h5>
 									<SummaryField
 										summary={ initialSummary }
-										plainText={ readabilityData?.simplified_summary_text ?? initialSummary }
-										isFormatted={ Boolean( readabilityData?.simplified_summary_is_formatted ) }
+										plainText={ initialSummaryText }
+										isFormatted={ isSummaryFormatted }
 										postId={ postId }
-										onChange={ setSummaryText }
+										draft={ draft }
+										onChange={ handleSummaryChange }
+										onEditorChange={ handleSummaryEditorChange }
 									/>
 									<Button
 										variant="primary"
@@ -408,10 +426,12 @@ const ReadabilityAnalysis = () => {
 							</h5>
 							<SummaryField
 								summary={ initialSummary }
-								plainText={ readabilityData?.simplified_summary_text ?? initialSummary }
-								isFormatted={ Boolean( readabilityData?.simplified_summary_is_formatted ) }
+								plainText={ initialSummaryText }
+								isFormatted={ isSummaryFormatted }
 								postId={ postId }
-								onChange={ setSummaryText }
+								draft={ draft }
+								onChange={ handleSummaryChange }
+								onEditorChange={ handleSummaryEditorChange }
 							/>
 							<Button
 								variant="primary"

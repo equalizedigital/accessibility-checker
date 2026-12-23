@@ -13,7 +13,9 @@ const formatted = {
 	summary: '<p>One <strong>word</strong></p>',
 	plainText: 'One word',
 	isFormatted: true,
+	draft: null,
 	postId: 7,
+	onEditorChange: () => {},
 };
 
 const type = ( textarea, value ) => act( () => {
@@ -29,20 +31,23 @@ describe( 'SummaryField', () => {
 
 	it( 'shows the words of a formatted summary, and warns, when there is no editor', () => {
 		const onChange = jest.fn();
-		const { container, unmount } = renderReact( <SummaryField { ...formatted } onChange={ onChange } /> );
+		const onEditorChange = jest.fn();
+		const { container, render, unmount } = renderReact( <SummaryField { ...formatted } onChange={ onChange } onEditorChange={ onEditorChange } /> );
 
+		expect( onEditorChange ).toHaveBeenCalledWith( false );
 		expect( container.querySelector( 'textarea' ).value ).toBe( 'One word' );
 		expect( container.querySelector( '.notice' ).textContent ).toContain( 'remove the formatting' );
 		expect( onChange ).not.toHaveBeenCalled();
 
 		type( container.querySelector( 'textarea' ), 'Two words' );
 		expect( onChange ).toHaveBeenCalledWith( 'Two words' );
+		render( <SummaryField { ...formatted } draft="Two words" onChange={ onChange } /> );
 		expect( container.querySelector( 'textarea' ).value ).toBe( 'Two words' );
 		unmount();
 	} );
 
 	it( 'does not warn about a plain text summary', () => {
-		const { container, unmount } = renderReact( <SummaryField summary="One" plainText="One" isFormatted={ false } postId={ 7 } onChange={ () => {} } /> );
+		const { container, unmount } = renderReact( <SummaryField { ...formatted } summary="One" plainText="One" isFormatted={ false } onChange={ () => {} } /> );
 		expect( container.querySelector( '.notice' ) ).toBeNull();
 		unmount();
 	} );
@@ -64,6 +69,15 @@ describe( 'SummaryField', () => {
 		render( <SummaryField { ...formatted } summary="<p>Two</p>" onChange={ onChange } /> );
 		expect( remove ).toHaveBeenCalledTimes( 1 );
 		expect( mount ).toHaveBeenCalledTimes( 2 );
+		unmount();
+	} );
+
+	it( 'starts the editor from changes that are not saved yet', () => {
+		const mount = jest.fn();
+		addFilter( EDITOR_FILTER, 'test/editor', () => ( { mount } ) );
+
+		const { unmount } = renderReact( <SummaryField { ...formatted } isFormatted={ false } draft="<p>New</p>" onChange={ () => {} } /> );
+		expect( mount.mock.calls[ 0 ][ 1 ] ).toMatchObject( { summary: '<p>New</p>', isFormatted: true } );
 		unmount();
 	} );
 

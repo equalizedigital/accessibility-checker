@@ -10,38 +10,41 @@ import { mountSummaryEditor } from '../../common/simplifiedSummary/editor';
 /**
  * A plain text field, or the formatting editor another plugin added.
  *
- * @param {Object}   props             Component props.
- * @param {string}   props.summary     The saved summary.
- * @param {string}   props.plainText   The saved summary without formatting.
- * @param {boolean}  props.isFormatted Whether the saved summary has formatting.
- * @param {number}   props.postId      The post being edited.
- * @param {Function} props.onChange    Called with the changed summary.
+ * @param {Object}      props                Component props.
+ * @param {string}      props.summary        The saved summary.
+ * @param {string}      props.plainText      The saved summary without formatting.
+ * @param {boolean}     props.isFormatted    Whether the saved summary has formatting.
+ * @param {string|null} props.draft          The changed summary that isn't saved yet, or null.
+ * @param {number}      props.postId         The post being edited.
+ * @param {Function}    props.onChange       Called with the changed summary.
+ * @param {Function}    props.onEditorChange Called with whether there is a formatting editor.
  * @return {JSX.Element} The field.
  */
-const SummaryField = ( { summary, plainText, isFormatted, postId, onChange } ) => {
+const SummaryField = ( { summary, plainText, isFormatted, draft, postId, onChange, onEditorChange } ) => {
 	const containerRef = useRef( null );
-	const onChangeRef = useRef( onChange );
+	// The latest props, for the effect that must not run again when they change.
+	const latest = useRef( {} );
 	const [ hasEditor, setHasEditor ] = useState( true );
-	// What was typed in the plain text field, or null while it still has the saved words.
-	const [ draft, setDraft ] = useState( null );
 	const label = __( 'Simplified Summary', 'accessibility-checker' );
 
-	onChangeRef.current = onChange;
+	latest.current = { draft, onChange, onEditorChange };
 
-	// The editor starts from the saved summary, and starts again when that changes.
+	// The editor starts from the saved summary, or from changes made before the panel was drawn again,
+	// and starts again when the saved summary changes.
 	useEffect( () => {
+		const unsaved = latest.current.draft;
 		const unmount = mountSummaryEditor(
 			containerRef.current,
 			{ postId, location: 'sidebar' },
 			{
-				summary,
-				isFormatted,
+				summary: unsaved ?? summary,
+				isFormatted: isFormatted || null !== unsaved,
 				label,
-				onChange: ( html ) => onChangeRef.current( html ),
+				onChange: ( html ) => latest.current.onChange( html ),
 			},
 		);
 		setHasEditor( null !== unmount );
-		setDraft( null );
+		latest.current.onEditorChange( null !== unmount );
 
 		return unmount ?? undefined;
 	}, [ summary, isFormatted, postId, label ] );
@@ -67,10 +70,7 @@ const SummaryField = ( { summary, plainText, isFormatted, postId, onChange } ) =
 						aria-describedby={ isFormatted ? 'edac-summary-formatting-warning' : undefined }
 						hideLabelFromVision={ true }
 						value={ draft ?? plainText }
-						onChange={ ( text ) => {
-							setDraft( text );
-							onChange( text );
-						} }
+						onChange={ onChange }
 						placeholder={ __( 'Enter simplified summary...', 'accessibility-checker' ) }
 						rows={ 4 }
 						className="summary-textarea"

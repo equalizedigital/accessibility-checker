@@ -85,6 +85,15 @@ class SummaryContentTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Line breaks keep the words around them apart, with or without attributes.
+	 *
+	 * @return void
+	 */
+	public function test_line_breaks_separate_words(): void {
+		$this->assertSame( "First\nSecond\nThird", SummaryContent::to_plain_text( '<p>First<br>Second<br class="clear" />Third</p>' ) );
+	}
+
+	/**
 	 * Without a plugin that allows formatting, the words are saved alone, each block on its own line.
 	 *
 	 * @return void
