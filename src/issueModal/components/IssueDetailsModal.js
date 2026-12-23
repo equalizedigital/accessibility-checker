@@ -13,6 +13,8 @@ import IssueImage, { extractImageUrls } from './IssueImage';
 import CodeMirrorViewer from './CodeMirrorViewer';
 import FixPanel from './FixPanel';
 import DismissPanel from './DismissPanel';
+import { getExtensionPanels, ExtensionPanelBoundary } from '../extensions';
+import { setPendingRescan } from '../index';
 import Badge from '../../sidebar/components/Badge';
 import ExternalLinkIcon from '../../sidebar/components/ExternalLinkIcon';
 import { getSeverityLabel } from '../../sidebar/utils/severityHelpers';
@@ -45,6 +47,17 @@ const getViewOnPageUrl = ( issue, viewLink ) => {
 };
 
 /**
+ * One panel another plugin added. Rendered as a component, so an error in its render function
+ * is caught by the boundary around it.
+ *
+ * @param {Object}   props         - Component props.
+ * @param {Function} props.render  - The panel's render function.
+ * @param {Object}   props.context - What it is rendered for.
+ * @return {*} What the panel renders.
+ */
+const ExtensionPanel = ( { render, context } ) => render( context );
+
+/**
  * Issue Details Modal
  *
  * @param {Object}      props              - Component props.
@@ -57,8 +70,10 @@ const getViewOnPageUrl = ( issue, viewLink ) => {
  * @param {Function}    props.onIgnore     - Callback when issue is ignored.
  * @param {string}      props.viewLink     - The post's permalink or preview link, for "View on page". Read from
  *                                         the block editor when not given; without either, the link is left out.
+ * @param {number}      props.postId       - The post the issue is on, for panels from other plugins. Read from
+ *                                         the block editor when not given.
  */
-export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection, autoAction, onIgnore, viewLink: givenViewLink } ) => {
+export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection, autoAction, onIgnore, viewLink: givenViewLink, postId: givenPostId = 0 } ) => {
 	const modalRef = useRef( null );
 	const initializedIssueId = useRef( null );
 	const [ isDismissPanelOpen, setIsDismissPanelOpen ] = useState( false );
@@ -191,6 +206,10 @@ export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection,
 	}, [] );
 	// A rule about the page as a whole (its title, language, ...) has nothing to show on it.
 	const viewLink = false === rule?.viewable ? null : givenViewLink || editorViewLink;
+	// The post for panels from other plugins: the one the modal was opened with (outside the block
+	// editor, the opener knows it), else the block editor's. There is no editor store elsewhere.
+	const editorPostId = useSelect( ( select ) => select( 'core/editor' )?.getCurrentPostId?.() || 0, [] );
+	const postId = Number( givenPostId ) || editorPostId;
 
 	// Don't render if modal is not open or no issue data
 	if ( ! isOpen || ! issue || ! rule ) {
@@ -398,6 +417,20 @@ export const IssueDetailsModal = ( { issue, rule, onClose, isOpen, focusSection,
 					) }
 
 					<div className="edac-analysis__issue-panels" data-section="actions">
+
+						{ /* Panels other plugins add (the edac.issueModal.panels filter). */ }
+						{ ( () => {
+							const context = { issue, rule, postId, onClose, requestRescan: () => setPendingRescan( true ) };
+							return getExtensionPanels( context ).map( ( panel ) => (
+								// Keyed by the issue too: the modal stays mounted between issues, and a panel
+								// that failed for one issue must render afresh for the next.
+								<div key={ `${ panel.name }-${ issue.id }` } className="edac-analysis__issue-extension-panel" data-section={ `ext-${ panel.name }` }>
+									<ExtensionPanelBoundary name={ panel.name }>
+										<ExtensionPanel render={ panel.render } context={ context } />
+									</ExtensionPanelBoundary>
+								</div>
+							) );
+						} )() }
 
 						{ /* Fix Issue Panel - Only show if fixes are available and user has permission */ }
 						{ isOpen && rule?.fixes?.length > 0 && window.edac_sidebar_app?.canManageSettings && (

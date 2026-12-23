@@ -292,6 +292,7 @@ class Enqueue_Admin {
 				'wp-api-fetch',
 				'wp-html-entities',
 				'wp-a11y',
+				'wp-hooks',
 				'wp-data',
 				'react-jsx-runtime',
 			],

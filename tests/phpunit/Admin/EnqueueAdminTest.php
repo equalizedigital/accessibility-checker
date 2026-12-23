@@ -707,6 +707,7 @@ class EnqueueAdminTest extends WP_UnitTestCase {
 				'wp-api-fetch',
 				'wp-html-entities',
 				'wp-a11y',
+				'wp-hooks',
 				'wp-data',
 				'react-jsx-runtime',
 			],
