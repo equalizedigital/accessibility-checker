@@ -7,6 +7,8 @@
 
 namespace EDAC\Inc;
 
+use EqualizeDigital\AccessibilityChecker\SimplifiedSummary\SummaryContent;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -163,7 +165,7 @@ class Simplified_Summary {
 		);
 
 		if ( $simplified_summary ) {
-			return '<div class="edac-simplified-summary"><h2>' . wp_kses_post( $simplified_summary_heading ) . '</h2><p>' . wp_kses_post( $simplified_summary ) . '</p></div>';
+			return '<div class="edac-simplified-summary"><h2>' . wp_kses_post( $simplified_summary_heading ) . '</h2>' . wp_kses_post( SummaryContent::to_html( $simplified_summary ) ) . '</div>';
 		}
 		return '';
 	}

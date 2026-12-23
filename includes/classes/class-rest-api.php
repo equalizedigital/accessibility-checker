@@ -14,6 +14,7 @@ use EDAC\Admin\Purge_Post_Data;
 use EqualizeDigital\AccessibilityChecker\Admin\IssueMatcher;
 use EqualizeDigital\AccessibilityChecker\MyDot\ConnectionStatus;
 use EqualizeDigital\AccessibilityChecker\MyDot\Connector;
+use EqualizeDigital\AccessibilityChecker\SimplifiedSummary\SummaryContent;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -265,7 +266,6 @@ class REST_Api {
 							],
 							'summary' => [
 								'required'          => true,
-								'sanitize_callback' => 'sanitize_textarea_field',
 								'validate_callback' => function ( $param ) {
 									return is_string( $param );
 								},
@@ -1147,11 +1147,7 @@ class REST_Api {
 		// Treat Flesch-Kincaid grades above 9 (grade 10+) as readability failures.
 		$post_grade_failed = $post_grade > 9;
 
-		$simplified_summary_grade = 0;
-		if ( class_exists( 'DaveChild\TextStatistics\TextStatistics' ) ) {
-			$text_statistics          = new \DaveChild\TextStatistics\TextStatistics();
-			$simplified_summary_grade = edac_normalize_fk_grade( $text_statistics->fleschKincaidGradeLevel( $simplified_summary ) );
-		}
+		$simplified_summary_grade = SummaryContent::get_grade( $simplified_summary );
 
 		$simplified_summary_grade_failed      = $simplified_summary_grade > 9;
 		$simplified_summary_grade_readability = edac_ordinal( $simplified_summary_grade );
@@ -1162,6 +1158,8 @@ class REST_Api {
 			'post_grade_readability'               => $post_grade_readability,
 			'post_grade_failed'                    => $post_grade_failed,
 			'simplified_summary'                   => $simplified_summary,
+			'simplified_summary_text'              => SummaryContent::to_plain_text( $simplified_summary ),
+			'simplified_summary_is_formatted'      => SummaryContent::is_formatted( $simplified_summary ),
 			'simplified_summary_grade'             => $simplified_summary_grade,
 			'simplified_summary_grade_readability' => $simplified_summary_grade_readability,
 			'simplified_summary_grade_failed'      => $simplified_summary_grade_failed,
@@ -1181,13 +1179,13 @@ class REST_Api {
 	 */
 	public function save_simplified_summary( \WP_REST_Request $request ) {
 		$post_id = (int) $request['id'];
-		$summary = sanitize_textarea_field( wp_unslash( $request['summary'] ) );
+		$summary = SummaryContent::sanitize( (string) $request['summary'] );
 
 		// Update the post meta with the simplified summary (matching AJAX behavior).
 		update_post_meta(
 			$post_id,
 			'_edac_simplified_summary',
-			$summary
+			wp_slash( $summary )
 		);
 
 		// Get the complete readability data structure (same as the main readability endpoint).
@@ -1202,6 +1200,8 @@ class REST_Api {
 					'post_grade_readability'               => $readability_data['post_grade_readability'],
 					'post_grade_failed'                    => $readability_data['post_grade_failed'],
 					'simplified_summary'                   => $readability_data['simplified_summary'],
+					'simplified_summary_text'              => $readability_data['simplified_summary_text'],
+					'simplified_summary_is_formatted'      => $readability_data['simplified_summary_is_formatted'],
 					'simplified_summary_grade'             => $readability_data['simplified_summary_grade'],
 					'simplified_summary_grade_readability' => $readability_data['simplified_summary_grade_readability'],
 					'simplified_summary_grade_failed'      => $readability_data['simplified_summary_grade_failed'],

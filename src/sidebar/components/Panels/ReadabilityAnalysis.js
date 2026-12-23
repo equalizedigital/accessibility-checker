@@ -3,7 +3,7 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
-import { PanelRow, TextareaControl, Button, Notice, Spinner } from '@wordpress/components';
+import { PanelRow, Button, Notice, Spinner } from '@wordpress/components';
 import { useAccessibilityCheckerData } from '../../hooks/useAccessibilityCheckerData';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useState, useEffect } from '@wordpress/element';
@@ -12,6 +12,7 @@ import SidebarPanelBody from '../SidebarPanelBody';
 import { STORE_NAME } from '../../store/accessibility-checker-store';
 import ExternalLinkIcon from '../../components/ExternalLinkIcon';
 import Icon from '../Icon';
+import SummaryField from '../SummaryField';
 import { renderPanelTitleWithIcon } from '../../utils/panelHelpers';
 import '../../sass/components/readability-analysis.scss';
 
@@ -94,6 +95,8 @@ const ReadabilityAnalysis = () => {
 					post_grade_readability: response.post_grade_readability,
 					post_grade_failed: response.post_grade_failed,
 					simplified_summary: response.simplified_summary,
+					simplified_summary_text: response.simplified_summary_text,
+					simplified_summary_is_formatted: response.simplified_summary_is_formatted,
 					simplified_summary_grade: response.simplified_summary_grade,
 					simplified_summary_grade_readability: response.simplified_summary_grade_readability,
 					simplified_summary_grade_failed: response.simplified_summary_grade_failed,
@@ -362,14 +365,12 @@ const ReadabilityAnalysis = () => {
 									<h5 className="edac-panel-section__subheading">
 										{ __( 'Simplified Summary', 'accessibility-checker' ) }
 									</h5>
-									<TextareaControl
-										label={ __( 'Simplified Summary', 'accessibility-checker' ) }
-										hideLabelFromVision={ true }
-										value={ summaryText }
+									<SummaryField
+										summary={ initialSummary }
+										plainText={ readabilityData?.simplified_summary_text ?? initialSummary }
+										isFormatted={ Boolean( readabilityData?.simplified_summary_is_formatted ) }
+										postId={ postId }
 										onChange={ setSummaryText }
-										placeholder={ __( 'Enter simplified summary...', 'accessibility-checker' ) }
-										rows={ 4 }
-										className="summary-textarea"
 									/>
 									<Button
 										variant="primary"
@@ -405,14 +406,12 @@ const ReadabilityAnalysis = () => {
 							<h5 className="edac-panel-section__subheading">
 								{ __( 'Simplified Summary', 'accessibility-checker' ) }
 							</h5>
-							<TextareaControl
-								label={ __( 'Simplified Summary', 'accessibility-checker' ) }
-								hideLabelFromVision={ true }
-								value={ summaryText }
+							<SummaryField
+								summary={ initialSummary }
+								plainText={ readabilityData?.simplified_summary_text ?? initialSummary }
+								isFormatted={ Boolean( readabilityData?.simplified_summary_is_formatted ) }
+								postId={ postId }
 								onChange={ setSummaryText }
-								placeholder={ __( 'Enter simplified summary...', 'accessibility-checker' ) }
-								rows={ 4 }
-								className="summary-textarea"
 							/>
 							<Button
 								variant="primary"
