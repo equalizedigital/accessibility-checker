@@ -707,6 +707,7 @@ class EnqueueAdminTest extends WP_UnitTestCase {
 				'wp-api-fetch',
 				'wp-html-entities',
 				'wp-a11y',
+				'wp-data',
 				'react-jsx-runtime',
 			],
 			$wp_scripts->registered['edac-issue-modal']->deps
@@ -714,6 +715,41 @@ class EnqueueAdminTest extends WP_UnitTestCase {
 		$this->assertSame( EDAC_PLUGIN_URL . 'build/issueModal.bundle.js', $wp_scripts->registered['edac-issue-modal']->src );
 		$this->assertSame( [ 'wp-components' ], $wp_styles->registered['edac-issue-modal']->deps );
 		$this->assertSame( EDAC_PLUGIN_URL . 'build/css/issueModal.css', $wp_styles->registered['edac-issue-modal']->src );
+	}
+
+	/**
+	 * In the Classic editor there is no sidebar, so the modal is given the settings it reads
+	 * (edac_sidebar_app) itself; in the block editor it leaves them to the sidebar, which has
+	 * them too.
+	 *
+	 * @covers \EDAC\Admin\Enqueue_Admin::maybe_enqueue_issue_modal_script
+	 * @covers \EDAC\Admin\Enqueue_Admin::maybe_enqueue_sidebar_script
+	 * @covers \EDAC\Admin\Enqueue_Admin::get_issue_modal_settings
+	 */
+	public function testIssueModalHasItsSettingsInEitherEditor() {
+		global $post, $pagenow, $wp_scripts;
+		$post    = $this->factory()->post->create_and_get();
+		$pagenow = 'post.php';
+		$keys    = [ 'highlightNonce', 'canManageSettings', 'canDismiss', 'canDismissGlobally', 'dismissReasons' ];
+
+		$this->set_mock_screen( false );
+		Enqueue_Admin::maybe_enqueue_issue_modal_script();
+		$classic = (string) $wp_scripts->get_data( 'edac-issue-modal', 'data' );
+		$this->assertStringContainsString( 'var edac_sidebar_app = ', $classic );
+		foreach ( $keys as $key ) {
+			$this->assertStringContainsString( '"' . $key . '"', $classic );
+		}
+
+		wp_dequeue_script( 'edac-issue-modal' );
+		wp_deregister_script( 'edac-issue-modal' );
+		$this->set_mock_screen( true );
+		Enqueue_Admin::maybe_enqueue_issue_modal_script();
+		Enqueue_Admin::maybe_enqueue_sidebar_script();
+		$this->assertStringNotContainsString( 'edac_sidebar_app', (string) $wp_scripts->get_data( 'edac-issue-modal', 'data' ) );
+		$sidebar = (string) $wp_scripts->get_data( 'edac-sidebar', 'data' );
+		foreach ( array_merge( $keys, [ 'gutenbergEnabled', 'simplifiedSummaryPrompt' ] ) as $key ) {
+			$this->assertStringContainsString( '"' . $key . '"', $sidebar );
+		}
 	}
 
 	/**

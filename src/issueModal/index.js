@@ -51,10 +51,16 @@ const defaultState = {
 	focusSection: null,
 	autoAction: null,
 	onIgnore: null,
+	postId: 0,
+	viewLink: null,
+	refreshContext: null,
 };
 
 let modalState = { ...defaultState };
 let isClosing = false; // Guard to prevent multiple close calls
+// Counts each open and close, whoever asked: a caller that loads before opening (the metabox)
+// opens only if nothing opened or closed the modal meanwhile.
+let generation = 0;
 
 const renderModal = () => {
 	const container = ensureModalContainer();
@@ -72,10 +78,12 @@ const handleClose = () => {
 		return;
 	}
 	isClosing = true;
+	++generation;
 
 	if ( pendingRefetch && ! pendingRescan ) {
+		// The opener's context (the metabox's), so the reloaded list can put focus back.
 		const event = new CustomEvent( 'edac-ignore-updated', {
-			detail: { pending: true },
+			detail: { pending: true, refreshContext: modalState.refreshContext || null },
 		} );
 		window.dispatchEvent( event );
 		pendingRefetch = false;
@@ -99,8 +107,26 @@ const handleClose = () => {
 	}, 0 );
 };
 
-const openIssueModal = ( { issue, rule, focusSection = null, autoAction = null, onIgnore = null } ) => {
+/**
+ * Open the modal for an issue.
+ *
+ * Outside the block editor, pass postId and viewLink (the post's permalink or preview link): the
+ * modal reads them from the block editor's store only where there is one.
+ *
+ * @param {Object}        args                - Modal arguments.
+ * @param {Object}        args.issue          - The issue, as in a rule's details.
+ * @param {Object}        args.rule           - The rule it is reported under.
+ * @param {string|null}   args.focusSection   - Section to focus on open.
+ * @param {string|null}   args.autoAction     - Action to perform on open (e.g. 'restore').
+ * @param {Function|null} args.onIgnore       - Called when the issue is dismissed or restored.
+ * @param {number}        args.postId         - The post the issue is on.
+ * @param {string|null}   args.viewLink       - The post's link for "View on page".
+ * @param {Object|null}   args.refreshContext - Passed with the reload a dismiss asks for on close, so
+ *                                            the opener can put focus back (the metabox does).
+ */
+const openIssueModal = ( { issue, rule, focusSection = null, autoAction = null, onIgnore = null, postId = 0, viewLink = null, refreshContext = null } ) => {
 	isClosing = false;
+	++generation;
 	modalState = {
 		...modalState,
 		isOpen: true,
@@ -109,6 +135,9 @@ const openIssueModal = ( { issue, rule, focusSection = null, autoAction = null, 
 		focusSection,
 		autoAction,
 		onIgnore,
+		postId,
+		viewLink,
+		refreshContext,
 	};
 	renderModal();
 };
@@ -121,6 +150,8 @@ const closeIssueModal = () => {
 if ( typeof window !== 'undefined' ) {
 	window.edacIssueModal = {
 		open: openIssueModal,
+		// For callers that load before opening: compare before and after, and open only if equal.
+		generation: () => generation,
 		close: closeIssueModal,
 	};
 }
