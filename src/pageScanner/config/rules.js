@@ -71,7 +71,7 @@ import linkTextIsUrlCheck from '../checks/link-text-is-url';
 import alwaysFail from '../checks/always-fail';
 
 // Define all the custom rules to be used.
-export const rulesArray = [
+const customRulesArray = [
 	colorContrastFailure,
 	underlinedText,
 	possibleHeading,
@@ -108,6 +108,26 @@ export const rulesArray = [
 	ariaBrokenReference,
 	linkTextIsUrl,
 ];
+
+// Stock axe-core rules whose axe impact differs from the rule's PHP severity.
+// PHP severity maps to axe impact as 1 Critical -> critical, 2 High -> serious,
+// 3 Medium -> moderate, 4 Low -> minor.
+const standardRuleImpactOverrides = [
+	{ id: 'area-alt', impact: 'critical' },
+	{ id: 'blink', impact: 'critical' },
+	{ id: 'document-title', impact: 'serious' },
+	{ id: 'form-field-multiple-labels', impact: 'moderate' },
+	{ id: 'frame-title', impact: 'serious' },
+	{ id: 'heading-order', impact: 'serious' },
+	{ id: 'html-has-lang', impact: 'serious' },
+	{ id: 'html-lang-valid', impact: 'serious' },
+	{ id: 'marquee', impact: 'critical' },
+	{ id: 'meta-viewport', impact: 'critical' },
+	{ id: 'tabindex', impact: 'serious' },
+];
+
+// Everything passed to axe.configure(): custom rules plus stock-rule overrides.
+export const rulesArray = [ ...customRulesArray, ...standardRuleImpactOverrides ];
 
 // Define all the custom checks to be used.
 export const checksArray = [
@@ -169,5 +189,5 @@ export const standardRuleIdsArray = [
 	'area-alt',
 ];
 
-// Define custom rule IDs from the rules array.
-export const customRuleIdsArray = rulesArray.map( ( rule ) => rule.id );
+// Define custom rule IDs from the custom rules array.
+export const customRuleIdsArray = customRulesArray.map( ( rule ) => rule.id );

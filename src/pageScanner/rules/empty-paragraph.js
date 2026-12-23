@@ -6,7 +6,7 @@ export default {
 		'cat.text',
 		'best-practices',
 	],
-	impact: 'moderate',
+	impact: 'minor',
 	metadata: {
 		description: 'Detects empty paragraph tags',
 		help: 'Paragraphs should not be used for layout purposes and should never be empty',
