@@ -6,7 +6,8 @@ const details = `
 		<div id="edac-details-rule-records-record-12" class="edac-details-rule-records-record">
 			<div class="edac-details-rule-records-record-actions">
 				<button type="button" class="edac-details-rule-records-record-actions-details" data-issue-id="12">Details</button>
-				<button class="edac-details-rule-records-record-actions-ignore" aria-expanded="false">Dismiss</button>
+				<button class="edac-details-rule-records-record-actions-ignore" data-issue-id="12" aria-expanded="false">Dismiss</button>
+				<button class="edac-details-rule-records-record-actions-fix" data-issue-id="12">Fix</button>
 			</div>
 			<div id="edac-details-rule-records-record-ignore-12" class="edac-details-rule-records-record-ignore" style="display: none">
 				<button class="edac-details-rule-records-record-ignore-submit" data-id="12">Dismiss</button>
@@ -39,5 +40,21 @@ describe( 'restoreDismissIssueFocus after a dismiss in the issue details modal',
 		const focused = restoreDismissIssueFocus( { issueId: '12', rulePanelId: 'edac-details-rule-records-empty_link' } );
 		expect( focused ).toBe( document.querySelector( '.edac-details-rule-records-record-ignore-submit' ) );
 		expect( document.getElementById( 'edac-details-rule-records-record-ignore-12' ).style.display ).toBe( 'block' );
+	} );
+
+	test( 'after the modal was opened from Dismiss or Fix, focus goes back to that button', () => {
+		expect( restoreDismissIssueFocus( { issueId: '12', rulePanelId: 'edac-details-rule-records-empty_link', focus: 'dismiss' } ) )
+			.toBe( document.querySelector( '.edac-details-rule-records-record-actions-ignore' ) );
+		expect( document.activeElement ).toBe( document.querySelector( '.edac-details-rule-records-record-actions-ignore' ) );
+		expect( document.getElementById( 'edac-details-rule-records-empty_link' ).style.display ).toBe( 'block' );
+
+		expect( restoreDismissIssueFocus( { issueId: '12', rulePanelId: 'edac-details-rule-records-empty_link', focus: 'fix' } ) )
+			.toBe( document.querySelector( '.edac-details-rule-records-record-actions-fix' ) );
+	} );
+
+	test( 'falls back to the Details button when the one that opened the modal is gone', () => {
+		document.querySelector( '.edac-details-rule-records-record-actions-fix' ).remove();
+		expect( restoreDismissIssueFocus( { issueId: '12', rulePanelId: 'edac-details-rule-records-empty_link', focus: 'fix' } ) )
+			.toBe( document.querySelector( '.edac-details-rule-records-record-actions-details' ) );
 	} );
 } );

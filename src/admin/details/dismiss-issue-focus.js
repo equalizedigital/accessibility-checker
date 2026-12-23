@@ -2,6 +2,8 @@
  * Focus helpers for a dismissed issue in the server-rendered details panel.
  */
 
+import { ISSUE_BUTTONS } from './open-issue-details';
+
 const RULE_PANEL_SELECTOR = '.edac-details-rule-records';
 const RULE_BUTTON_SELECTOR = '.edac-details-rule-title-arrow';
 const RULE_TITLE_SELECTOR = '.edac-details-rule-title';
@@ -10,7 +12,6 @@ const ISSUE_RECORD_ID_PREFIX = 'edac-details-rule-records-record-';
 const ISSUE_RECORD_IGNORE_PREFIX = 'edac-details-rule-records-record-ignore-';
 const ISSUE_RECORD_DISMISS_BUTTON = '.edac-details-rule-records-record-ignore-submit';
 const ISSUE_RECORD_IGNORE_BUTTON = '.edac-details-rule-records-record-actions-ignore';
-const ISSUE_RECORD_DETAILS_BUTTON = '.edac-details-rule-records-record-actions-details';
 
 /**
  * Find the rule button that controls a panel.
@@ -96,16 +97,18 @@ export const restoreDismissIssueFocus = ( context, root = document ) => {
 	const rulePanel = root.getElementById( context.rulePanelId );
 	const ruleDisplayBtn = findRuleDisplayBtn( root, context.rulePanelId );
 
-	// Dismissed in the issue details modal: back to the issue's Details button, with its rule open.
-	if ( 'details' === context.focus ) {
+	// Dismissed in the issue details modal: back to the button that opened it (Details, Dismiss or
+	// Fix) for that issue, with its rule open. Details if that button is gone.
+	if ( ISSUE_BUTTONS[ context.focus ] ) {
 		expandPanel( rulePanel, ruleDisplayBtn );
 		if ( rulePanel ) {
 			ruleDisplayBtn?.closest( RULE_TITLE_SELECTOR )?.classList.add( 'active' );
 		}
-		const detailsBtn = Array.from( root.querySelectorAll( ISSUE_RECORD_DETAILS_BUTTON ) )
+		const findButton = ( kind ) => Array.from( root.querySelectorAll( ISSUE_BUTTONS[ kind ].selector ) )
 			.find( ( button ) => button.dataset.issueId === context.issueId && ! button.hidden ) || null;
-		detailsBtn?.focus();
-		return detailsBtn;
+		const button = findButton( context.focus ) || findButton( 'details' );
+		button?.focus();
+		return button;
 	}
 
 	const rulePanelIgnore = root.getElementById( ISSUE_RECORD_IGNORE_PREFIX + context.issueId );

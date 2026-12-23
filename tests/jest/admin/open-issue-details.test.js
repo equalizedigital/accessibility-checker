@@ -1,5 +1,5 @@
 import { speak } from '@wordpress/a11y';
-import { findIssue, initIssueDetailsButtons } from '../../../src/admin/details/open-issue-details';
+import { findIssue, initIssueDetailsButtons, MODAL_WAIT_MS } from '../../../src/admin/details/open-issue-details';
 
 jest.mock( '@wordpress/a11y', () => ( { speak: jest.fn() } ), { virtual: true } );
 
@@ -79,6 +79,7 @@ describe( 'initIssueDetailsButtons', () => {
 		expect( open ).toHaveBeenCalledWith( {
 			issue,
 			rule,
+			focusSection: null,
 			postId: 7,
 			viewLink: 'http://example.org/page/',
 			refreshContext: { issueId: '41', rulePanelId: '', focus: 'details' },
@@ -186,6 +187,91 @@ describe( 'initIssueDetailsButtons', () => {
 		window.fetch = jest.fn( () => Promise.resolve( { ok: true, json: () => Promise.resolve( { success: true, data: { details } } ) } ) );
 		button.click();
 		await flush();
+		expect( open ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'Dismiss and Fix open the modal at their sections, and focus comes back to the same button', async () => {
+		const container = panel( `<div id="edac-details-rule-records-img_alt_missing" class="edac-details-rule-records">
+			<div class="edac-details-rule-records-record-actions">
+				<button type="button" class="edac-details-rule-records-record-actions-details" data-issue-id="41" data-rule="img_alt_missing" hidden>Details</button>
+				<button type="button" class="edac-details-rule-records-record-actions-ignore active" data-section="dismiss" data-issue-id="41" data-rule="img_alt_missing" hidden>Dismissed</button>
+				<button type="button" class="edac-details-rule-records-record-actions-fix" data-section="fix" data-issue-id="41" data-rule="img_alt_missing" hidden>Fix</button>
+			</div>
+		</div>` );
+		initIssueDetailsButtons( container, vars );
+		const buttons = container.querySelectorAll( 'button' );
+		buttons.forEach( ( button ) => expect( button.hidden ).toBe( false ) );
+
+		container.querySelector( '.edac-details-rule-records-record-actions-ignore' ).click();
+		await flush();
+		expect( open ).toHaveBeenLastCalledWith( expect.objectContaining( {
+			issue,
+			focusSection: 'dismiss',
+			refreshContext: { issueId: '41', rulePanelId: 'edac-details-rule-records-img_alt_missing', focus: 'dismiss' },
+		} ) );
+
+		container.querySelector( '.edac-details-rule-records-record-actions-fix' ).click();
+		await flush();
+		expect( open ).toHaveBeenLastCalledWith( expect.objectContaining( {
+			issue,
+			focusSection: 'fix',
+			refreshContext: { issueId: '41', rulePanelId: 'edac-details-rule-records-img_alt_missing', focus: 'fix' },
+		} ) );
+		expect( open ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	test( 'leaves Dismiss and Fix hidden too where the modal is not loaded', () => {
+		delete window.edacIssueModal;
+		const container = panel( `<button class="edac-details-rule-records-record-actions-ignore" data-issue-id="41" hidden>Dismiss</button>
+			<button class="edac-details-rule-records-record-actions-fix" data-issue-id="41" hidden>Fix</button>` );
+		initIssueDetailsButtons( container, vars );
+		container.querySelectorAll( 'button' ).forEach( ( button ) => expect( button.hidden ).toBe( true ) );
+	} );
+
+	test( 'shows the buttons when the modal\'s script runs after the list', async () => {
+		delete window.edacIssueModal;
+		const container = panel( row() );
+		initIssueDetailsButtons( container, vars );
+		const button = container.querySelector( 'button' );
+		expect( button.hidden ).toBe( true );
+
+		window.edacIssueModal = { open };
+		window.dispatchEvent( new CustomEvent( 'edac-issue-modal-ready' ) );
+		expect( button.hidden ).toBe( false );
+
+		button.click();
+		await flush();
+		expect( open ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'says so when the modal has not loaded after a while, and stops saying so once it has', () => {
+		jest.useFakeTimers();
+		delete window.edacIssueModal;
+		const container = panel( row() );
+		initIssueDetailsButtons( container, vars );
+		// A second load of the same tab before the modal comes.
+		initIssueDetailsButtons( container, vars );
+
+		jest.advanceTimersByTime( MODAL_WAIT_MS );
+		const notes = container.querySelectorAll( '.edac-details-modal-missing' );
+		expect( notes ).toHaveLength( 1 );
+		expect( notes[ 0 ].getAttribute( 'role' ) ).toBe( 'status' );
+		expect( notes[ 0 ].textContent ).toContain( 'did not load' );
+
+		window.edacIssueModal = { open };
+		window.dispatchEvent( new CustomEvent( 'edac-issue-modal-ready' ) );
+		expect( container.querySelector( '.edac-details-modal-missing' ) ).toBeNull();
+		expect( container.querySelector( 'button' ).hidden ).toBe( false );
+		jest.useRealTimers();
+	} );
+
+	test( 'a button set up by two loads opens the modal once per press', async () => {
+		const container = panel( row() );
+		initIssueDetailsButtons( container, vars );
+		initIssueDetailsButtons( container, vars );
+		container.querySelector( 'button' ).click();
+		await flush();
+		expect( window.fetch ).toHaveBeenCalledTimes( 1 );
 		expect( open ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

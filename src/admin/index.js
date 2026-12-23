@@ -18,6 +18,7 @@ import {
 import { __ } from '@wordpress/i18n';
 import { announceDismissResult } from './details/announce-dismiss-result';
 import { initIssueDetailsButtons } from './details/open-issue-details';
+import { trackRescanFocus } from './details/rescan-focus';
 
 // eslint-disable-next-line camelcase
 const edacScriptVars = edac_script_vars;
@@ -97,8 +98,19 @@ const edacScriptVars = edac_script_vars;
 			}, 300 );
 		} );
 
+		// After a fix setting is saved in the issue details modal, its rescan reloads the list:
+		// focus then goes back to the button that opened the modal.
+		const takeRescanFocus = trackRescanFocus( document );
+
 		// Allow other js to trigger a tab refresh through an event listener. Refactor.
-		const refreshTabDetails = () => {
+		// With a focus context, the Details tab stays open and focus goes back to the issue.
+		const refreshTabDetails = ( refreshContext = null ) => {
+			if ( refreshContext ) {
+				edacDetailsAjax( refreshContext );
+				refreshSummaryAndReadability();
+				return;
+			}
+
 			// reset to first meta box tab
 			clearAllTabsAndPanelState();
 
@@ -116,7 +128,7 @@ const edacScriptVars = edac_script_vars;
 			refreshSummaryAndReadability();
 		};
 		top.addEventListener( 'edac_js_scan_save_complete', function( event ) {
-			refreshTabDetails();
+			refreshTabDetails( takeRescanFocus() );
 		} );
 
 		/**
@@ -199,7 +211,8 @@ const edacScriptVars = edac_script_vars;
 
 					jQuery( '#edac-details-panel' ).html( responseJSON );
 
-					// Details buttons open the issue details modal, as the sidebar does.
+					// The issue buttons (Details, Dismiss, Fix) open the issue details modal, as the
+					// sidebar does: dismissing and fix settings are done there.
 					initIssueDetailsButtons( document.getElementById( 'edac-details-panel' ), edacScriptVars );
 
 					// Rule on click
@@ -227,28 +240,6 @@ const edacScriptVars = edac_script_vars;
 							}
 						}
 					);
-
-					// Ignore on click
-					jQuery(
-						'.edac-details-rule-records-record-actions-ignore'
-					).click( function( e ) {
-						e.preventDefault();
-						jQuery( this )
-							.parent()
-							.next( '.edac-details-rule-records-record-ignore' )
-							.slideToggle();
-						if ( jQuery( this ).attr( 'aria-expanded' ) === 'true' ) {
-							jQuery( this ).attr( 'aria-expanded', 'false' );
-						} else {
-							jQuery( this ).attr( 'aria-expanded', 'true' );
-						}
-					} );
-
-					// Ignore submit on click
-					ignoreSubmit();
-
-					// handle fix button click events.
-					initFixButtonEventHandlers();
 
 					if ( dismissFocusContext ) {
 						const focusedElement = restoreDismissIssueFocus( dismissFocusContext );
@@ -645,9 +636,10 @@ const edacScriptVars = edac_script_vars;
 		if ( jQuery( '#edac-summary-panel' ).length ) {
 			refreshSummaryAndReadability();
 			edacDetailsAjax();
-			ignoreSubmit();
 		}
 
+		// Server-rendered dismiss panels: the metabox has none now (it dismisses in the issue
+		// details modal), but the log and issues pages of Pro 1.x still render them.
 		if ( jQuery( '.edac-details-rule-records-record-ignore' ).length ) {
 			ignoreSubmit();
 		}
@@ -741,6 +733,8 @@ window.addEventListener( 'load', function() {
 			} );
 	}
 
+	// The Thickbox fix dialog of the issues page of Pro 1.x. The metabox sets fixes in the issue
+	// details modal.
 	if ( this.document.querySelector( 'body.accessibility-checker_page_accessibility_checker_issues' ) ) {
 		initFixButtonEventHandlers();
 	}

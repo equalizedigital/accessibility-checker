@@ -9,9 +9,6 @@ namespace EDAC\Admin;
 
 use EDAC\Admin\OptIn\Email_Opt_In;
 use EDAC\Inc\Summary_Generator;
-use EqualizeDigital\AccessibilityChecker\Admin\AdminPage\FixesPage;
-use EqualizeDigital\AccessibilityChecker\Admin\IgnoreUI;
-use EqualizeDigital\AccessibilityChecker\Fixes\FixesManager;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -352,7 +349,7 @@ class Ajax {
 
 			foreach ( $rules as $rule ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Using direct query for interacting with custom database, safe variable used for table name, caching not required for one time operation.
-				$results        = $wpdb->get_results( $wpdb->prepare( 'SELECT id, postid, object, ruletype, ignre, ignre_user, ignre_date, ignre_comment, ignre_reason, ignre_global, landmark, landmark_selector FROM %i where postid = %d and rule = %s and siteid = %d', $table_name, $postid, $rule['slug'], $siteid ), ARRAY_A );
+				$results        = $wpdb->get_results( $wpdb->prepare( 'SELECT id, object, ignre, landmark, landmark_selector FROM %i where postid = %d and rule = %s and siteid = %d', $table_name, $postid, $rule['slug'], $siteid ), ARRAY_A );
 				$count_classes  = ( 'error' === $rule['rule_type'] ) ? ' edac-details-rule-count-error' : ' edac-details-rule-count-warning';
 				$count_classes .= ( 0 !== $rule['count'] ) ? ' active' : '';
 
@@ -407,69 +404,8 @@ class Ajax {
 
 					$html .= '<div id="edac-details-rule-records-' . $rule['slug'] . '" class="edac-details-rule-records">';
 
-					$fixes_for_item = [];
-					if ( isset( $rule['fixes'] ) && current_user_can( apply_filters( 'edac_filter_settings_capability', 'manage_options' ) ) ) {
-						foreach ( $rule['fixes'] as $fix_slug ) {
-							$fixes_for_item[] = FixesManager::get_instance()->get_fix( $fix_slug );
-						}
-
-						$controls_id = 'edac-fix-modal-' . $rule['slug'] . '__' . implode( '__', $rule['fixes'] );
-						ob_start();
-						// NOTE: This is markup to be cloned into a thickbox modal. It gets cloned from the inner div.
-						?>
-						<div style="display:none">
-							<div id="<?php echo esc_attr( $controls_id ); ?>" class="edac-details-fix-settings fix-settings--container">
-								<div class="setting-row fix-settings--container" data-fix="<?php echo esc_attr( $controls_id ); ?>">
-									<?php
-									printf(
-										'<p class="modal-opening-message">%s <span class="hide-in-editor">%s</span></p>',
-										esc_html__( 'These settings enable global fixes across your entire site.', 'accessibility-checker' ),
-										esc_html__( 'Pages may need to be resaved or a full site scan run to see fixes reflected in reports.', 'accessibility-checker' )
-									)
-									?>
-									<div class="edac-fix-settings">
-										<?php
-										foreach ( $fixes_for_item as $index => $fix ) :
-											?>
-											<div class="edac-fix-settings--fields">
-												<fieldset>
-													<div class="title">
-														<legend>
-															<h2 class="edac-fix-settings--title"><?php echo esc_html( $fix->get_nicename() ); ?></h2>
-														</legend>
-													</div>
-													<?php
-													foreach ( $fix->get_fields_array() as $name => $field ) {
-														$field['name']     = $name;
-														$field['location'] = 'details-panel';
-														FixesPage::{$field['type']}( $field );
-													}
-													?>
-												</fieldset>
-												<?php
-												// Output the save button only in the last group.
-												if ( count( $fixes_for_item ) === $index + 1 ) :
-													?>
-													<div class="edac-fix-settings--action-row">
-														<button role="button" class="button button-primary edac-fix-settings--button--save">
-															<?php esc_html_e( 'Save', 'accessibility-checker' ); ?>
-														</button>
-														<span class="edac-fix-settings--notice-slot" aria-live="polite" role="alert"></span>
-													</div>
-													<?php
-												endif;
-												?>
-											</div>
-										<?php endforeach; ?>
-									</div>
-								</div>
-							</div>
-						</div>
-						<?php
-						$html .= ob_get_clean();
-					}
-
-
+					// The rule's fixes are set in the issue details modal, for users who may change settings.
+					$has_fixes = ! empty( $rule['fixes'] ) && current_user_can( apply_filters( 'edac_filter_settings_capability', 'manage_options' ) );
 
 					// Shared by the visual labels row and the screen reader only cell headings so they stay in sync.
 					$column_labels = [
@@ -488,12 +424,15 @@ class Ajax {
 
 					foreach ( $results as $row ) {
 
-						$id            = (int) $row['id'];
-						$ignore        = (int) $row['ignre'];
-						$ignore_class  = $ignore ? ' active' : '';
-						$ignore_label  = $ignore ? __( 'Dismissed', 'accessibility-checker' ) : __( 'Dismiss', 'accessibility-checker' );
-						$ignore_global = (int) $row['ignre_global'];
-						$ignore_reason = isset( $row['ignre_reason'] ) ? sanitize_text_field( $row['ignre_reason'] ) : '';
+						$id                = (int) $row['id'];
+						$ignore            = (int) $row['ignre'];
+						$ignore_class      = $ignore ? ' active' : '';
+						$ignore_label      = $ignore ? __( 'Dismissed', 'accessibility-checker' ) : __( 'Dismiss', 'accessibility-checker' );
+						$ignore_aria_label = $ignore
+							/* translators: %d: issue ID number. */
+							? __( 'Issue %d is dismissed: reopen it or see why', 'accessibility-checker' )
+							/* translators: %d: issue ID number. */
+							: __( 'Dismiss issue %d', 'accessibility-checker' );
 
 						// check for images and svgs in object code.
 						$media      = edac_parse_html_for_media( $row['object'] );
@@ -566,13 +505,19 @@ class Ajax {
 							? apply_filters( 'edac_get_origin_url_for_virtual_page', get_the_permalink( $postid ), $postid )
 							: '';
 
-						// Opens the issue details modal, as the block editor sidebar does. Shown by the
-						// metabox script once the modal is there.
-						$html .= sprintf(
-							'<button type="button" class="edac-details-rule-records-record-actions-details" data-issue-id="%1$d" data-rule="%2$s" data-view-link="%3$s" aria-label="%4$s" hidden><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span class="edac-details-rule-records-record-actions-details-label">%5$s</span></button>',
+						// Each opens the issue details modal, as the block editor sidebar does: Details at
+						// the top, Dismiss and Fix at their sections. Shown by the metabox script once the
+						// modal is there.
+						$modal_attributes = sprintf(
+							'type="button" data-issue-id="%1$d" data-rule="%2$s" data-view-link="%3$s" aria-haspopup="dialog" hidden',
 							$id,
 							esc_attr( $rule['slug'] ),
-							esc_url( (string) $post_view_link ),
+							esc_url( (string) $post_view_link )
+						);
+
+						$html .= sprintf(
+							'<button class="edac-details-rule-records-record-actions-details" %1$s aria-label="%2$s"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span class="edac-details-rule-records-record-actions-details-label">%3$s</span></button>',
+							$modal_attributes,
 							/* translators: %d: issue ID number. */
 							esc_attr( sprintf( __( 'Details for issue %d', 'accessibility-checker' ), $id ) ),
 							esc_html__( 'Details', 'accessibility-checker' )
@@ -593,41 +538,28 @@ class Ajax {
 						}
 
 						if ( true === $ignore_permission ) {
-							$html .= '<button class="edac-details-rule-records-record-actions-ignore' . $ignore_class . '" aria-expanded="false" aria-controls="edac-details-rule-records-record-ignore-' . $row['id'] . '">' . EDAC_SVG_IGNORE_ICON . '<span class="edac-details-rule-records-record-actions-ignore-label">' . $ignore_label . '</span></button>';
+							$html .= sprintf(
+								'<button class="edac-details-rule-records-record-actions-ignore%1$s" data-section="dismiss" %2$s aria-label="%3$s">%4$s<span class="edac-details-rule-records-record-actions-ignore-label">%5$s</span></button>',
+								$ignore_class,
+								$modal_attributes,
+								esc_attr( sprintf( $ignore_aria_label, $id ) ),
+								EDAC_SVG_IGNORE_ICON,
+								esc_html( $ignore_label )
+							);
 						}
 
-						if ( ! empty( $fixes_for_item ) ) {
+						if ( $has_fixes ) {
 							$html .= sprintf(
-								'<button class="edac-details-rule-records-record-actions-fix"
-									aria-haspopup="true"
-									aria-controls="%1$s"
-									aria-label="%2$s"
-									type="button"
-								>
-									<span class="dashicons dashicons-admin-tools"></span>
-									<span class="edac-details-rule-records-record-actions-fix-label">%3$s</span>
-								</button>',
-								esc_attr( $controls_id ),
-								esc_attr( __( 'Fix: ', 'accessibility-checker' ) . $fixes_for_item[0]->get_nicename() ),
+								'<button class="edac-details-rule-records-record-actions-fix" data-section="fix" %1$s aria-label="%2$s"><span class="dashicons dashicons-admin-tools" aria-hidden="true"></span><span class="edac-details-rule-records-record-actions-fix-label">%3$s</span></button>',
+								$modal_attributes,
+								/* translators: %d: issue ID number. */
+								esc_attr( sprintf( __( 'Fix settings for issue %d', 'accessibility-checker' ), $id ) ),
 								esc_html__( 'Fix', 'accessibility-checker' )
 							);
 						}
 
 						$html .= '</div>';
 
-						$html .= IgnoreUI::render_ignore_panel(
-							[
-								'issue_id'          => $id,
-								'is_ignored'        => (bool) $ignore,
-								'ignore_user'       => (int) $row['ignre_user'],
-								'ignore_date'       => $row['ignre_date'] ?? '',
-								'ignore_comment'    => $row['ignre_comment'] ?? '',
-								'ignore_reason'     => $ignore_reason,
-								'ignore_global'     => $ignore_global,
-								'ignore_type'       => $rule['rule_type'],
-								'ignore_permission' => $ignore_permission,
-							]
-						);
 
 						$html .= '</div>';
 
