@@ -187,6 +187,19 @@ describe( 'New Window Warning Tooltip', () => {
 				expect( document.querySelector( 'a' ).hasAttribute( 'aria-label' ) ).toBe( false );
 			} );
 
+			test.each( [
+				'Agenda (new window)',
+				'Agenda (new tab)',
+				'Agenda (will open in a new tab)',
+				'Agenda (opens in a new browser window)',
+			] )( 'preserves the existing aria-label "%s" and adds one icon', ( label ) => {
+				document.body.innerHTML = `<a href="/" target="_blank" aria-label="${ label }">Agenda</a>`;
+				NewWindowWarning();
+				const link = document.querySelector( 'a' );
+				expect( link.getAttribute( 'aria-label' ) ).toBe( label );
+				expect( link.querySelectorAll( '.edac-nww-external-link-icon' ) ).toHaveLength( 1 );
+			} );
+
 			test( 'distinguishes CSS-hidden warnings from screen-reader text and referenced labels', () => {
 				document.head.innerHTML = '<style>.hidden { display: none; } .sr { position: absolute; clip-path: inset(50%); }</style>';
 				document.body.innerHTML = `

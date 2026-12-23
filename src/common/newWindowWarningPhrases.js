@@ -24,11 +24,15 @@ export const getNewWindowPhrases = () => [
 const normalizeWarning = ( text ) => text.normalize( 'NFC' ).toLowerCase()
 	.replace( /[\s.,:;!?()\[\]{}"'“”‘’…–\u2014\-，。！？（）「」]+/g, ' ' ).trim();
 
-// Themes can still output English on a translated site. Require the full
-// behavioral phrase so titles such as "New Window Installation" don't match.
+// Themes can still output English on a translated site.
 export const hasNewWindowWarning = ( name ) => {
+	// Check shorthand before normalization removes the brackets. A title like
+	// "New Window Installation Guide" still needs a warning.
+	if ( /\(\s*new\s+(?:window|tab)\s*\)|\[\s*new\s+(?:window|tab)\s*\]/i.test( name ) ) {
+		return true;
+	}
 	const text = ' ' + normalizeWarning( name ) + ' ';
-	if ( / opens (?:in )?(?:a )?new (?:window|tab) /.test( text ) ) {
+	if ( / (?:opens|will open) (?:in )?(?:a )?new (?:browser )?(?:window|tab) /.test( text ) ) {
 		return true;
 	}
 	return getNewWindowPhrases().some( ( value ) => {
