@@ -72,12 +72,14 @@ class SummaryContentTest extends WP_UnitTestCase {
 	 */
 	public function test_other_allowed_formatting_is_saved(): void {
 		$allow = static function () {
-			return [ 'u' => [] ];
+			return [
+				'ruby' => [],
+			];
 		};
 		add_filter( 'edac_filter_simplified_summary_allowed_html', $allow );
-		[ $post_id ] = $this->save( '<u>Important</u> <s>words</s>' );
+		[ $post_id ] = $this->save( '<ruby>Important</ruby> <s>words</s>' );
 		$saved       = get_post_meta( $post_id, '_edac_simplified_summary', true );
-		$this->assertSame( '<u>Important</u> words', $saved );
+		$this->assertSame( '<ruby>Important</ruby> words', $saved );
 
 		remove_filter( 'edac_filter_simplified_summary_allowed_html', $allow );
 		$this->assertTrue( SummaryContent::is_formatted( $saved ) );

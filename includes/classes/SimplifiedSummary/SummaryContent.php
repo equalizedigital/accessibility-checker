@@ -28,16 +28,6 @@ class SummaryContent {
 	const BLOCK_TAGS = 'address|article|aside|blockquote|details|div|dl|fieldset|figure|footer|form|h[1-6]|header|hr|main|nav|ol|p|pre|section|table|ul';
 
 	/**
-	 * Tags a formatted summary can have inside a line of text.
-	 *
-	 * A fixed list, not the tags allowed now, so that formatting is still recognized
-	 * after the plugin that allowed it is gone.
-	 *
-	 * @var string
-	 */
-	const INLINE_TAGS = 'a|abbr|b|bdi|bdo|big|br|cite|code|data|dd|del|dfn|dt|em|font|i|img|ins|kbd|li|mark|q|s|samp|small|span|strike|strong|sub|summary|sup|time|tt|u|var|wbr';
-
-	/**
 	 * The HTML a summary may be saved with, in the format wp_kses() takes.
 	 *
 	 * @since 1.55.0
@@ -90,13 +80,16 @@ class SummaryContent {
 	/**
 	 * Whether a summary has formatting.
 	 *
+	 * Any tag counts, not only those allowed now, so that formatting is still recognized
+	 * after the plugin that allowed it is gone. Plain text summaries are saved without tags.
+	 *
 	 * @since 1.55.0
 	 *
 	 * @param string $summary The summary.
 	 * @return bool
 	 */
 	public static function is_formatted( string $summary ): bool {
-		return 1 === preg_match( '@</?(?:' . self::BLOCK_TAGS . '|' . self::INLINE_TAGS . ')(?:\s[^<>]*)?/?>@i', $summary );
+		return 1 === preg_match( '@</?[a-z][a-z0-9-]*(?:\s[^<>]*)?/?>@i', $summary );
 	}
 
 	/**
