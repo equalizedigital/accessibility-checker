@@ -40,8 +40,8 @@ describe( 'SummaryField', () => {
 		expect( onChange ).not.toHaveBeenCalled();
 
 		type( container.querySelector( 'textarea' ), 'Two words' );
-		expect( onChange ).toHaveBeenCalledWith( 'Two words' );
-		render( <SummaryField { ...formatted } draft="Two words" onChange={ onChange } /> );
+		expect( onChange ).toHaveBeenCalledWith( { text: 'Two words', isFormatted: false } );
+		render( <SummaryField { ...formatted } draft={ { text: 'Two words', isFormatted: false } } onChange={ onChange } /> );
 		expect( container.querySelector( 'textarea' ).value ).toBe( 'Two words' );
 		unmount();
 	} );
@@ -64,7 +64,7 @@ describe( 'SummaryField', () => {
 		expect( mount.mock.calls[ 0 ][ 1 ] ).toMatchObject( { summary: formatted.summary, isFormatted: true } );
 
 		mount.mock.calls[ 0 ][ 1 ].onChange( '<p>Two</p>' );
-		expect( onChange ).toHaveBeenCalledWith( '<p>Two</p>' );
+		expect( onChange ).toHaveBeenCalledWith( { text: '<p>Two</p>', isFormatted: true } );
 
 		render( <SummaryField { ...formatted } summary="<p>Two</p>" onChange={ onChange } /> );
 		expect( remove ).toHaveBeenCalledTimes( 1 );
@@ -72,12 +72,15 @@ describe( 'SummaryField', () => {
 		unmount();
 	} );
 
-	it( 'starts the editor from changes that are not saved yet', () => {
+	it.each( [
+		[ 'the editor', { text: '<p>New</p>', isFormatted: true }, false ],
+		[ 'the plain text field', { text: 'New\nline', isFormatted: false }, true ],
+	] )( 'starts the editor from unsaved changes made in %s', ( name, draft, isFormatted ) => {
 		const mount = jest.fn();
 		addFilter( EDITOR_FILTER, 'test/editor', () => ( { mount } ) );
 
-		const { unmount } = renderReact( <SummaryField { ...formatted } isFormatted={ false } draft="<p>New</p>" onChange={ () => {} } /> );
-		expect( mount.mock.calls[ 0 ][ 1 ] ).toMatchObject( { summary: '<p>New</p>', isFormatted: true } );
+		const { unmount } = renderReact( <SummaryField { ...formatted } isFormatted={ isFormatted } draft={ draft } onChange={ () => {} } /> );
+		expect( mount.mock.calls[ 0 ][ 1 ] ).toMatchObject( { summary: draft.text, isFormatted: draft.isFormatted } );
 		unmount();
 	} );
 

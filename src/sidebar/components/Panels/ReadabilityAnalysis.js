@@ -57,9 +57,9 @@ const ReadabilityAnalysis = () => {
 	const initialSummaryText = readabilityData?.simplified_summary_text ?? initialSummary;
 	const isSummaryFormatted = Boolean( readabilityData?.simplified_summary_is_formatted );
 	// Changes to a summary that has since been replaced don't count.
-	const draft = edited?.from === initialSummary ? edited.text : null;
-	const summaryText = draft ?? initialSummary;
-	const handleSummaryChange = ( text ) => setEdited( { from: initialSummary, text } );
+	const draft = edited?.from === initialSummary ? edited : null;
+	const summaryText = draft?.text ?? initialSummary;
+	const handleSummaryChange = ( changed ) => setEdited( { ...changed, from: initialSummary } );
 	const handleSummaryEditorChange = ( hasEditor ) => {
 		hasSummaryEditor.current = hasEditor;
 	};
@@ -86,7 +86,7 @@ const ReadabilityAnalysis = () => {
 	const handleSaveSummary = async () => {
 		// Save what the field shows, which is only the words of a formatted summary when there is no editor for it.
 		const isPlainField = isSummaryFormatted && ! hasSummaryEditor.current;
-		const summary = draft ?? ( isPlainField ? initialSummaryText : initialSummary );
+		const summary = draft?.text ?? ( isPlainField ? initialSummaryText : initialSummary );
 		setIsSaving( true );
 		try {
 			const response = await apiFetch( {

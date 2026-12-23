@@ -14,9 +14,10 @@ import { mountSummaryEditor } from '../../common/simplifiedSummary/editor';
  * @param {string}      props.summary        The saved summary.
  * @param {string}      props.plainText      The saved summary without formatting.
  * @param {boolean}     props.isFormatted    Whether the saved summary has formatting.
- * @param {string|null} props.draft          The changed summary that isn't saved yet, or null.
+ * @param {Object|null} props.draft          The changed summary that isn't saved yet, or null: its `text`, and
+ *                                           `isFormatted`, which is false for what was typed in the plain text field.
  * @param {number}      props.postId         The post being edited.
- * @param {Function}    props.onChange       Called with the changed summary.
+ * @param {Function}    props.onChange       Called with the changed summary, which becomes the draft.
  * @param {Function}    props.onEditorChange Called with whether there is a formatting editor.
  * @return {JSX.Element} The field.
  */
@@ -37,10 +38,10 @@ const SummaryField = ( { summary, plainText, isFormatted, draft, postId, onChang
 			containerRef.current,
 			{ postId, location: 'sidebar' },
 			{
-				summary: unsaved ?? summary,
-				isFormatted: isFormatted || null !== unsaved,
+				summary: unsaved?.text ?? summary,
+				isFormatted: unsaved?.isFormatted ?? isFormatted,
 				label,
-				onChange: ( html ) => latest.current.onChange( html ),
+				onChange: ( html ) => latest.current.onChange( { text: html, isFormatted: true } ),
 			},
 		);
 		setHasEditor( null !== unmount );
@@ -69,8 +70,8 @@ const SummaryField = ( { summary, plainText, isFormatted, draft, postId, onChang
 						label={ label }
 						aria-describedby={ isFormatted ? 'edac-summary-formatting-warning' : undefined }
 						hideLabelFromVision={ true }
-						value={ draft ?? plainText }
-						onChange={ onChange }
+						value={ draft?.text ?? plainText }
+						onChange={ ( text ) => onChange( { text, isFormatted: false } ) }
 						placeholder={ __( 'Enter simplified summary...', 'accessibility-checker' ) }
 						rows={ 4 }
 						className="summary-textarea"
