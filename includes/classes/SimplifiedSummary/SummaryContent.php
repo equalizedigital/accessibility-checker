@@ -30,9 +30,12 @@ class SummaryContent {
 	/**
 	 * Tags a formatted summary can have inside a line of text.
 	 *
+	 * A fixed list, not the tags allowed now, so that formatting is still recognized
+	 * after the plugin that allowed it is gone.
+	 *
 	 * @var string
 	 */
-	const INLINE_TAGS = 'a|b|br|code|em|i|li|strong';
+	const INLINE_TAGS = 'a|abbr|b|bdi|bdo|big|br|cite|code|data|dd|del|dfn|dt|em|font|i|img|ins|kbd|li|mark|q|s|samp|small|span|strike|strong|sub|summary|sup|time|tt|u|var|wbr';
 
 	/**
 	 * The HTML a summary may be saved with, in the format wp_kses() takes.

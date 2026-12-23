@@ -66,6 +66,25 @@ class SummaryContentTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A tag outside the usual formatting is kept when a plugin allows it, and recognized when that plugin is gone.
+	 *
+	 * @return void
+	 */
+	public function test_other_allowed_formatting_is_saved(): void {
+		$allow = static function () {
+			return [ 'u' => [] ];
+		};
+		add_filter( 'edac_filter_simplified_summary_allowed_html', $allow );
+		[ $post_id ] = $this->save( '<u>Important</u> <s>words</s>' );
+		$saved       = get_post_meta( $post_id, '_edac_simplified_summary', true );
+		$this->assertSame( '<u>Important</u> words', $saved );
+
+		remove_filter( 'edac_filter_simplified_summary_allowed_html', $allow );
+		$this->assertTrue( SummaryContent::is_formatted( $saved ) );
+		$this->assertSame( 'Important words', SummaryContent::to_plain_text( $saved ) );
+	}
+
+	/**
 	 * Without a plugin that allows formatting, the words are saved alone, each block on its own line.
 	 *
 	 * @return void
