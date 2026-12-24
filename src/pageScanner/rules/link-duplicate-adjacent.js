@@ -8,8 +8,6 @@ export default {
 	excludeHidden: false,
 	tags: [
 		'cat.text',
-		'wcag2a',
-		'wcag244',
 		'best-practice',
 	],
 	metadata: {

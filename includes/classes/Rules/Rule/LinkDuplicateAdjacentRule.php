@@ -45,7 +45,7 @@ class LinkDuplicateAdjacentRule implements RuleInterface {
 				],
 			],
 			'ruleset'               => 'js',
-			'wcag'                  => '2.4.4',
+			'wcag'                  => '0.1',
 			'severity'              => 3, // Medium.
 			'affected_disabilities' => [
 				AffectedDisabilities::BLIND,
