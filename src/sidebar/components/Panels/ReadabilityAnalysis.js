@@ -3,15 +3,16 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
-import { PanelRow, TextareaControl, Button, Notice, Spinner } from '@wordpress/components';
+import { PanelRow, Button, Notice, Spinner } from '@wordpress/components';
 import { useAccessibilityCheckerData } from '../../hooks/useAccessibilityCheckerData';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { useState, useEffect } from '@wordpress/element';
+import { useState, useEffect, useRef } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 import SidebarPanelBody from '../SidebarPanelBody';
 import { STORE_NAME } from '../../store/accessibility-checker-store';
 import ExternalLinkIcon from '../../components/ExternalLinkIcon';
 import Icon from '../Icon';
+import SummaryField from '../SummaryField';
 import { renderPanelTitleWithIcon } from '../../utils/panelHelpers';
 import '../../sass/components/readability-analysis.scss';
 
@@ -25,7 +26,9 @@ const ReadabilityAnalysis = () => {
 	const postId = useSelect( ( select ) => select( 'core/editor' ).getCurrentPostId(), [] );
 	const { settingsUrl, readabilityHelpUrl } = window?.edac_sidebar_app || {};
 	const [ isSaving, setIsSaving ] = useState( false );
-	const [ summaryText, setSummaryText ] = useState( '' );
+	// The changed summary, with the saved one it was changed from.
+	const [ edited, setEdited ] = useState( null );
+	const hasSummaryEditor = useRef( false );
 	const [ summaryGrade, setSummaryGrade ] = useState( 0 );
 	const [ summaryGradeFailed, setSummaryGradeFailed ] = useState( false );
 	const [ notice, setNotice ] = useState( null );
@@ -51,6 +54,18 @@ const ReadabilityAnalysis = () => {
 
 	// Initialize summary text from readability data
 	const initialSummary = readabilityData?.simplified_summary || '';
+	const initialSummaryText = readabilityData?.simplified_summary_text ?? initialSummary;
+	const isSummaryFormatted = Boolean( readabilityData?.simplified_summary_is_formatted );
+	// The latest saved summary, for a save that ends after it was replaced.
+	const shownSummary = useRef( initialSummary );
+	shownSummary.current = initialSummary;
+	// Changes to a summary that has since been replaced don't count.
+	const draft = edited?.from === initialSummary ? edited : null;
+	const summaryText = draft?.text ?? initialSummary;
+	const handleSummaryChange = ( changed ) => setEdited( { ...changed, from: initialSummary } );
+	const handleSummaryEditorChange = ( hasEditor ) => {
+		hasSummaryEditor.current = hasEditor;
+	};
 	const initialSummaryGrade = readabilityData?.simplified_summary_grade || 0;
 	const initialSummaryGradeFailed = Boolean( readabilityData?.simplified_summary_grade_failed );
 	const rawPostGradeFailed = readabilityData?.post_grade_failed;
@@ -64,22 +79,24 @@ const ReadabilityAnalysis = () => {
 	// Show summary input when setting is "always", otherwise use grade-based requirement.
 	const requiresSummary = alwaysPromptSummary || isPostGradeFailed;
 
-	// Update textarea when initial summary changes
+	// Update the grade when the saved summary changes
 	useEffect( () => {
-		setSummaryText( initialSummary );
 		setSummaryGrade( initialSummaryGrade );
 		setSummaryGradeFailed( initialSummaryGradeFailed );
 	}, [ initialSummary, initialSummaryGrade, initialSummaryGradeFailed ] );
 
 	// Handle summary save
 	const handleSaveSummary = async () => {
+		// Save what the field shows, which is only the words of a formatted summary when there is no editor for it.
+		const isPlainField = isSummaryFormatted && ! hasSummaryEditor.current;
+		const summary = draft?.text ?? ( isPlainField ? initialSummaryText : initialSummary );
 		setIsSaving( true );
 		try {
 			const response = await apiFetch( {
 				path: `/accessibility-checker/v1/simplified-summary/${ postId }`,
 				method: 'POST',
 				data: {
-					summary: summaryText,
+					summary,
 				},
 			} );
 
@@ -88,12 +105,20 @@ const ReadabilityAnalysis = () => {
 				setSummaryGrade( response.simplified_summary_grade || 0 );
 				setSummaryGradeFailed( response.simplified_summary_grade_failed || false );
 
+				// Keep what was typed while saving, as a change to the summary that is saved now
+				const shown = shownSummary.current;
+				setEdited( ( current ) => (
+					current?.from !== shown || current.text === summary ? null : { ...current, from: response.simplified_summary || '' }
+				) );
+
 				// Update the data store with the complete readability data
 				updateReadabilityData( {
 					post_grade: response.post_grade,
 					post_grade_readability: response.post_grade_readability,
 					post_grade_failed: response.post_grade_failed,
 					simplified_summary: response.simplified_summary,
+					simplified_summary_text: response.simplified_summary_text,
+					simplified_summary_is_formatted: response.simplified_summary_is_formatted,
 					simplified_summary_grade: response.simplified_summary_grade,
 					simplified_summary_grade_readability: response.simplified_summary_grade_readability,
 					simplified_summary_grade_failed: response.simplified_summary_grade_failed,
@@ -111,7 +136,7 @@ const ReadabilityAnalysis = () => {
 				const event = new CustomEvent( 'edac-simplified-summary-saved', {
 					detail: {
 						postId,
-						summary: summaryText,
+						summary,
 						readabilityData: response,
 					},
 				} );
@@ -362,14 +387,14 @@ const ReadabilityAnalysis = () => {
 									<h5 className="edac-panel-section__subheading">
 										{ __( 'Simplified Summary', 'accessibility-checker' ) }
 									</h5>
-									<TextareaControl
-										label={ __( 'Simplified Summary', 'accessibility-checker' ) }
-										hideLabelFromVision={ true }
-										value={ summaryText }
-										onChange={ setSummaryText }
-										placeholder={ __( 'Enter simplified summary...', 'accessibility-checker' ) }
-										rows={ 4 }
-										className="summary-textarea"
+									<SummaryField
+										summary={ initialSummary }
+										plainText={ initialSummaryText }
+										isFormatted={ isSummaryFormatted }
+										postId={ postId }
+										draft={ draft }
+										onChange={ handleSummaryChange }
+										onEditorChange={ handleSummaryEditorChange }
 									/>
 									<Button
 										variant="primary"
@@ -405,14 +430,14 @@ const ReadabilityAnalysis = () => {
 							<h5 className="edac-panel-section__subheading">
 								{ __( 'Simplified Summary', 'accessibility-checker' ) }
 							</h5>
-							<TextareaControl
-								label={ __( 'Simplified Summary', 'accessibility-checker' ) }
-								hideLabelFromVision={ true }
-								value={ summaryText }
-								onChange={ setSummaryText }
-								placeholder={ __( 'Enter simplified summary...', 'accessibility-checker' ) }
-								rows={ 4 }
-								className="summary-textarea"
+							<SummaryField
+								summary={ initialSummary }
+								plainText={ initialSummaryText }
+								isFormatted={ isSummaryFormatted }
+								postId={ postId }
+								draft={ draft }
+								onChange={ handleSummaryChange }
+								onEditorChange={ handleSummaryEditorChange }
 							/>
 							<Button
 								variant="primary"

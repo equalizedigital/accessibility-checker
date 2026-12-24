@@ -9,6 +9,7 @@ namespace EDAC\Admin;
 
 use EDAC\Admin\OptIn\Email_Opt_In;
 use EDAC\Inc\Summary_Generator;
+use EqualizeDigital\AccessibilityChecker\SimplifiedSummary\SummaryContent;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -73,11 +74,7 @@ class Ajax {
 		$simplified_summary_prompt = get_option( 'edac_simplified_summary_prompt' );
 		$simplified_summary        = get_post_meta( $post_id, '_edac_simplified_summary', true ) ? get_post_meta( $post_id, '_edac_simplified_summary', true ) : '';
 
-		$simplified_summary_grade = 0;
-		if ( class_exists( 'DaveChild\TextStatistics\TextStatistics' ) ) {
-			$text_statistics          = new \DaveChild\TextStatistics\TextStatistics();
-			$simplified_summary_grade = edac_normalize_fk_grade( $text_statistics->fleschKincaidGradeLevel( $simplified_summary ) );
-		}
+		$simplified_summary_grade        = SummaryContent::get_grade( $simplified_summary );
 		$simplified_summary_grade_failed = ( $simplified_summary_grade > 9 ) ? true : false;
 
 		$simplified_summary_text = esc_html__( 'A Simplified summary has not been included for this content.', 'accessibility-checker' );
@@ -630,11 +627,7 @@ class Ajax {
 		$post_grade             = (int) filter_var( $post_grade_readability, FILTER_SANITIZE_NUMBER_INT );
 		$post_grade_failed      = $post_grade > 9;
 
-		$simplified_summary_grade = 0;
-		if ( class_exists( 'DaveChild\TextStatistics\TextStatistics' ) ) {
-			$text_statistics          = new \DaveChild\TextStatistics\TextStatistics();
-			$simplified_summary_grade = edac_normalize_fk_grade( $text_statistics->fleschKincaidGradeLevel( $simplified_summary ) );
-		}
+		$simplified_summary_grade = SummaryContent::get_grade( $simplified_summary );
 
 		$simplified_summary_grade_failed = ( $simplified_summary_grade > 9 ) ? true : false;
 		$simplified_summary_prompt       = get_option( 'edac_simplified_summary_prompt' );
@@ -740,11 +733,19 @@ class Ajax {
 		$html .= '</ul>';
 
 		if ( ( $post_grade_failed || 'always' === $simplified_summary_prompt ) && ( 'none' !== $simplified_summary_prompt ) ) {
+			$is_formatted = SummaryContent::is_formatted( $simplified_summary );
+			// esc_attr() leaves entities as they are, and code in a summary would come out as tags.
 			$html .=
 				'</form>
-			<form action="/" class="edac-readability-simplified-summary">
+			<form action="/" class="edac-readability-simplified-summary" data-summary="' . esc_textarea( $simplified_summary ) . '" data-formatted="' . ( $is_formatted ? '1' : '0' ) . '">
 				<label for="edac-readability-text">' . esc_html__( 'Simplified Summary', 'accessibility-checker' ) . '</label>
-				<textarea name="" id="edac-readability-text" cols="30" rows="10">' . $simplified_summary . '</textarea>
+				<div class="edac-readability-plain-text">' .
+				( $is_formatted
+					? '<p id="edac-readability-formatting-warning" class="edac-readability-formatting-warning">' . edac_icon( 'warning' ) . ' ' . esc_html__( 'This summary has formatting that can\'t be edited here. Saving it will remove the formatting.', 'accessibility-checker' ) . '</p>'
+					: ''
+				) . '
+				<textarea name="" id="edac-readability-text" cols="30" rows="10"' . ( $is_formatted ? ' aria-describedby="edac-readability-formatting-warning"' : '' ) . '>' . esc_textarea( SummaryContent::to_plain_text( $simplified_summary ) ) . '</textarea>
+				</div>
 				<p><input type="submit" class="button button-primary" value="' . esc_attr__( 'Save Summary', 'accessibility-checker' ) . '"></p>
 			</form>';
 		}

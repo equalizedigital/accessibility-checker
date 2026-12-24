@@ -83,7 +83,7 @@ class Enqueue_Admin {
 			// let extensions supply the correct ID (e.g. a Pro virtual-page ID).
 			$post_id = apply_filters( 'edac_filter_admin_post_id', $post_id );
 
-			wp_enqueue_script( 'edac', EDAC_PLUGIN_URL . 'build/admin.bundle.js', [ 'jquery', 'wp-a11y' ], EDAC_VERSION, false );
+			wp_enqueue_script( 'edac', EDAC_PLUGIN_URL . 'build/admin.bundle.js', [ 'jquery', 'wp-a11y', 'wp-hooks' ], EDAC_VERSION, false );
 			wp_set_script_translations( 'edac', 'accessibility-checker', EDAC_PLUGIN_DIR . 'languages' );
 			wp_localize_script(
 				'edac',
@@ -205,6 +205,7 @@ class Enqueue_Admin {
 				'wp-components',
 				'react-jsx-runtime',
 				'wp-a11y',
+				'wp-hooks',
 			],
 			EDAC_VERSION,
 			false
