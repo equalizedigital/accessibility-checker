@@ -392,6 +392,12 @@ class EnqueueFrontendTest extends WP_UnitTestCase {
 		$this->assertTrue( (bool) $this->getHighlighterAppData( $own_post )['canDismiss'] );
 		$this->assertFalse( (bool) $this->getHighlighterAppData( $other_post )['canDismiss'] );
 
+		add_filter( 'edac_post_allows_own_issue_dismissal', '__return_true' );
+		$data = $this->getHighlighterAppData( $other_post );
+		remove_filter( 'edac_post_allows_own_issue_dismissal', '__return_true' );
+		$this->assertTrue( (bool) $data['canDismiss'] );
+		$this->assertFalse( (bool) $data['userCanEdit'] );
+
 		edac_ignore_capability()->sync_matrix( [] );
 	}
 

@@ -44,7 +44,8 @@ describe( 'highlighter auto-scan', () => {
 			postID: 123,
 			restNonce: 'test-nonce',
 			restUrl: 'https://example.com/wp-json/accessibility-checker/v1',
-			userCanEdit: true,
+			userCanEdit: false,
+			userCanRescan: true,
 			loggedIn: true,
 		};
 
@@ -60,6 +61,11 @@ describe( 'highlighter auto-scan', () => {
 		delete window.fetch;
 		document.body.innerHTML = '';
 		document.head.querySelector( '#edac-accessibility-checker-scanner-script' )?.remove();
+	} );
+
+	test( 'a delegated rescan does not grant permission to clear issues', () => {
+		expect( document.getElementById( 'edac-highlight-rescan' ) ).not.toBeNull();
+		expect( document.getElementById( 'edac-highlight-clear-issues' ) ).toBeNull();
 	} );
 
 	test( 'a failed auto-scan is not left as an unhandled rejection', async () => {

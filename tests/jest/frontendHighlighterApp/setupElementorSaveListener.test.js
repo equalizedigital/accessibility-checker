@@ -22,7 +22,7 @@ function mockWindowParent( parent ) {
 }
 
 describe( 'setupElementorSaveListener', () => {
-	const originalParent = window.parent;
+	const originalParent = Object.getOwnPropertyDescriptor( window, 'parent' );
 
 	beforeEach( () => {
 		jest.useFakeTimers();
@@ -30,10 +30,7 @@ describe( 'setupElementorSaveListener', () => {
 
 	afterEach( () => {
 		jest.useRealTimers();
-		Object.defineProperty( window, 'parent', {
-			configurable: true,
-			value: originalParent,
-		} );
+		Object.defineProperty( window, 'parent', originalParent );
 	} );
 
 	test( 'does nothing when not inside an iframe', () => {
