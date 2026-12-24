@@ -67,6 +67,16 @@ Elementor specifically needs `E2E_EDITOR_TIMEOUT` (default 240s) just to render 
 
 ## What each spec covers
 
+`COVERAGE.md` is the index for the expanded suite: per-file counts, runtime tier,
+what each file proves, what is deliberately out of scope, and the selector
+provenance check. Read it before adding a test — it exists so new coverage lands
+instead of duplicating.
+
+The original drafts are below; the suites added alongside them follow the same
+harness and use two shared modules: `e2e-fixtures.js` (posts, seeded scan data,
+options/meta with restore-in-`finally`, highlighter) and `e2e-admin.js` (settings
+screen, save, read-back).
+
 | Spec | Covers | Notes |
 |------|--------|-------|
 | `site-editor.spec.js` | Finds the enabled “Always show screen reader text” item in the Site Editor | Opens Options > Panels on WordPress 7.2 and later, or Options on earlier versions. Leaves the preference unchanged. |
