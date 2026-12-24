@@ -597,6 +597,7 @@ class REST_Api {
 							'selector'          => $selectors['selector'][0] ?? null,
 							'ancestry'          => $selectors['ancestry'][0] ?? null,
 							'xpath'             => $selectors['xpath'][0] ?? null,
+							'extra_data'        => is_array( $violation['extraData'] ?? null ) ? $violation['extraData'] : null,
 						];
 					}
 				}
@@ -627,7 +628,7 @@ class REST_Api {
 				 */
 				do_action( 'edac_before_rule', $post_id, $finding['rule'], 'js' );
 
-				( new Insert_Rule_Data() )->insert( $post, $finding['rule'], $finding['ruletype'], $finding['object'], $finding['landmark'], $finding['landmark_selector'], $finding['selectors'] );
+				( new Insert_Rule_Data() )->insert( $post, $finding['rule'], $finding['ruletype'], $finding['object'], $finding['landmark'], $finding['landmark_selector'], $finding['selectors'], $finding['extra_data'] );
 
 				/**
 				 * Fires after a rule is run against the content.
