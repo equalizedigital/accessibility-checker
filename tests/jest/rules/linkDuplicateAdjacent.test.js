@@ -53,6 +53,16 @@ describe( 'Link Duplicate Adjacent Rule', () => {
 			html: '<a href="/post-1" tabindex="-1"><img src="thumb.jpg" alt="" /></a><a href="/post-1">Read more</a>',
 			shouldPass: false,
 		},
+		{
+			name: 'Fails when a link is hidden only with opacity, because it can still be reached',
+			html: '<a href="/post-1" style="opacity: 0">Photo</a><a href="/post-1">Read more</a>',
+			shouldPass: false,
+		},
+		{
+			name: 'Fails when links are made visible inside a visibility: hidden parent',
+			html: '<div style="visibility: hidden"><a href="/post-1" style="visibility: visible">Photo</a><a href="/post-1" style="visibility: visible">Read more</a></div>',
+			shouldPass: false,
+		},
 
 		// ✅ Passing cases
 		{
@@ -113,6 +123,36 @@ describe( 'Link Duplicate Adjacent Rule', () => {
 		{
 			name: 'Passes when one of the adjacent elements is not a link',
 			html: '<a href="/post-1">Photo</a><button>Read more</button>',
+			shouldPass: true,
+		},
+		{
+			name: 'Passes when the mobile logo link next to the desktop one is display: none',
+			html: '<style>.mobile-logo { display: none; }</style><a class="desktop-logo" href="/">Logo</a><a class="mobile-logo" href="/">Logo</a>',
+			shouldPass: true,
+		},
+		{
+			name: 'Passes when the desktop logo link before the mobile one is display: none',
+			html: '<style>.desktop-logo { display: none; }</style><a class="desktop-logo" href="/">Logo</a><a class="mobile-logo" href="/">Logo</a>',
+			shouldPass: true,
+		},
+		{
+			name: 'Passes when one link has the hidden attribute',
+			html: '<a href="/post-1" hidden>Photo</a><a href="/post-1">Read more</a>',
+			shouldPass: true,
+		},
+		{
+			name: 'Passes when one link is visibility: hidden',
+			html: '<a href="/post-1" style="visibility: hidden">Photo</a><a href="/post-1">Read more</a>',
+			shouldPass: true,
+		},
+		{
+			name: 'Passes when both links are inside a closed display: none menu',
+			html: '<nav style="display: none"><div><a href="/post-1">Photo</a><a href="/post-1">Read more</a></div></nav>',
+			shouldPass: true,
+		},
+		{
+			name: 'Passes when both links are inside a visibility: hidden parent',
+			html: '<div style="visibility: hidden"><a href="/post-1">Photo</a><a href="/post-1">Read more</a></div>',
 			shouldPass: true,
 		},
 	] )( '$name', async ( { html, shouldPass } ) => {

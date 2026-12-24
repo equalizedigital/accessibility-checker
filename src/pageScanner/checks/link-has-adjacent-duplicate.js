@@ -55,12 +55,37 @@ const hasUsableHref = ( element ) => {
 const isPresentationalLink = ( element ) =>
 	element.closest( '[aria-hidden="true"]' ) !== null && element.getAttribute( 'tabindex' ) === '-1';
 
+/**
+ * Whether the link is hidden from everyone with `display: none` (on itself or an ancestor)
+ * or `visibility: hidden`, so it is not a stop for screen reader or keyboard users.
+ * Links hidden only with `opacity: 0` can still be reached, so they are not treated as hidden.
+ *
+ * @param {HTMLElement} element The link to check.
+ * @return {boolean} True if the link is not rendered or not visible.
+ */
+const isHiddenLink = ( element ) => {
+	// Visibility is inherited, and a descendant can override it, so only the link's own value matters.
+	if ( window.getComputedStyle( element ).visibility !== 'visible' ) {
+		return true;
+	}
+
+	// Display is not inherited, so each ancestor has to be checked.
+	for ( let current = element; current; current = current.parentElement ) {
+		if ( window.getComputedStyle( current ).display === 'none' ) {
+			return true;
+		}
+	}
+
+	return false;
+};
+
 const isMatchingLink = ( candidate, node ) => {
 	if ( ! candidate || candidate.tagName?.toLowerCase() !== 'a' || ! hasUsableHref( candidate ) || isPresentationalLink( candidate ) ) {
 		return false;
 	}
 
-	return candidate.href === node.href;
+	// Compare destinations first, because reading computed styles is the slower check.
+	return candidate.href === node.href && ! isHiddenLink( candidate );
 };
 
 export default {
@@ -73,6 +98,6 @@ export default {
 		const nextLink = getAdjacentLinkElement( node, 'next' );
 		const previousLink = getAdjacentLinkElement( node, 'previous' );
 
-		return isMatchingLink( nextLink, node ) || isMatchingLink( previousLink, node );
+		return ( isMatchingLink( nextLink, node ) || isMatchingLink( previousLink, node ) ) && ! isHiddenLink( node );
 	},
 };
