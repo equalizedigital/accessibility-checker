@@ -6,6 +6,7 @@
  */
 
 use EqualizeDigital\AccessibilityChecker\Admin\AdminPage\ConnectedServicesPage;
+use EqualizeDigital\AccessibilityChecker\MyDot\Connector;
 
 /**
  * Test cases for connected services fallback-aware license handling.
@@ -592,6 +593,59 @@ class ConnectedServicesPageTest extends WP_UnitTestCase {
 	 */
 	public function test_admin_notices_is_silent_without_a_stored_error() {
 		$this->assertSame( '', $this->render_admin_notices() );
+	}
+
+	/**
+	 * Each stored licence error code is reported with the message that explains
+	 * it, so a validation failure is never announced as a different failure.
+	 *
+	 * @param string $error_code       The licence error code stored on the site.
+	 * @param string $expected_message A fragment that identifies the message.
+	 *
+	 * @dataProvider provider_licence_error_messages
+	 * @covers \EqualizeDigital\AccessibilityChecker\Admin\AdminPage\ConnectedServicesPage::get_error_message
+	 * @throws ReflectionException If reflection fails.
+	 */
+	public function test_get_error_message_maps_each_licence_error_code( string $error_code, string $expected_message ) {
+		$message = $this->invoke_private_method( 'get_error_message', [ $error_code, 'https://example.com/license' ] );
+
+		$this->assertStringContainsString( $expected_message, $message );
+		$this->assertStringContainsString( Connector::PRODUCT_NAME, $message );
+	}
+
+	/**
+	 * Stored licence error codes and a fragment of the message each one produces.
+	 * The final row is a code the plugin does not know, which has to fall through
+	 * to the generic validation failure message.
+	 *
+	 * @return array[]
+	 */
+	public function provider_licence_error_messages() {
+		return [
+			'expired'             => [ 'expired', 'license has expired' ],
+			'disabled'            => [ 'disabled', 'license key has been disabled' ],
+			'revoked'             => [ 'revoked', 'license key has been disabled' ],
+			'missing'             => [ 'missing', 'appears to be invalid' ],
+			'invalid'             => [ 'invalid', 'is not active for this site' ],
+			'site inactive'       => [ 'site_inactive', 'is not active for this site' ],
+			'item name mismatch'  => [ 'item_name_mismatch', 'does not appear to be valid for' ],
+			'no activations left' => [ 'no_activations_left', 'reached its site activation limit' ],
+			'unrecognised code'   => [ 'unknown_error_code', 'There was an issue validating' ],
+		];
+	}
+
+	/**
+	 * An expired licence message links to the renewal page, so the admin can act
+	 * on the error without hunting for the account dashboard.
+	 *
+	 * @covers \EqualizeDigital\AccessibilityChecker\Admin\AdminPage\ConnectedServicesPage::get_error_message
+	 * @throws ReflectionException If reflection fails.
+	 */
+	public function test_get_error_message_expired_licence_links_to_the_renewal_page() {
+		$message = $this->invoke_private_method( 'get_error_message', [ 'expired', 'https://example.com/license' ] );
+
+		$this->assertStringContainsString( 'my.equalizedigital.com', $message );
+		$this->assertStringContainsString( 'Please renew your license', $message );
 	}
 
 	/**
