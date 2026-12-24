@@ -56,6 +56,9 @@ const ReadabilityAnalysis = () => {
 	const initialSummary = readabilityData?.simplified_summary || '';
 	const initialSummaryText = readabilityData?.simplified_summary_text ?? initialSummary;
 	const isSummaryFormatted = Boolean( readabilityData?.simplified_summary_is_formatted );
+	// The latest saved summary, for a save that ends after it was replaced.
+	const shownSummary = useRef( initialSummary );
+	shownSummary.current = initialSummary;
 	// Changes to a summary that has since been replaced don't count.
 	const draft = edited?.from === initialSummary ? edited : null;
 	const summaryText = draft?.text ?? initialSummary;
@@ -103,8 +106,9 @@ const ReadabilityAnalysis = () => {
 				setSummaryGradeFailed( response.simplified_summary_grade_failed || false );
 
 				// Keep what was typed while saving, as a change to the summary that is saved now
+				const shown = shownSummary.current;
 				setEdited( ( current ) => (
-					current?.from !== initialSummary || current.text === summary ? null : { ...current, from: response.simplified_summary || '' }
+					current?.from !== shown || current.text === summary ? null : { ...current, from: response.simplified_summary || '' }
 				) );
 
 				// Update the data store with the complete readability data

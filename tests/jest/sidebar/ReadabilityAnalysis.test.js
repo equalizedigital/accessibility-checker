@@ -91,7 +91,10 @@ describe( 'ReadabilityAnalysis summary', () => {
 		unmount();
 	} );
 
-	it( 'keeps what is typed while saving', async () => {
+	it.each( [
+		[ 'over the summary being saved', false ],
+		[ 'over one that replaced it meanwhile', true ],
+	] )( 'keeps what is typed while saving, %s', async ( name, isReplaced ) => {
 		withReadability( formatted );
 		const { container, render, unmount } = renderReact( <ReadabilityAnalysis /> );
 		type( container.querySelector( 'textarea' ), 'Two' );
@@ -101,6 +104,10 @@ describe( 'ReadabilityAnalysis summary', () => {
 			respond = resolve;
 		} ) );
 		expect( await save( container ) ).toBe( 'Two' );
+		if ( isReplaced ) {
+			withReadability( { ...formatted, simplified_summary: 'Three', simplified_summary_text: 'Three', simplified_summary_is_formatted: false } );
+			render( <ReadabilityAnalysis /> );
+		}
 		type( container.querySelector( 'textarea' ), 'Two and more' );
 
 		const saved = { simplified_summary: 'Two', simplified_summary_text: 'Two', simplified_summary_is_formatted: false };
