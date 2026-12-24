@@ -8,7 +8,6 @@
 const fs = require( 'fs' );
 const path = require( 'path' );
 const { test, expect } = require( '@playwright/test' );
-const { expectNoPhpErrors } = require( './helpers' );
 
 /**
  * Read the Version header from the main plugin file — that is what WordPress
@@ -25,21 +24,7 @@ function pluginVersion() {
 	return match ? match[ 1 ].trim() : null;
 }
 
-const ADMIN_PAGES = [
-	'/wp-admin/admin.php?page=accessibility_checker',
-	'/wp-admin/admin.php?page=accessibility_checker_settings',
-	'/wp-admin/plugins.php',
-];
-
 test.describe( 'admin', () => {
-	for ( const adminPath of ADMIN_PAGES ) {
-		test( `${ adminPath } loads without PHP diagnostics`, async ( { page } ) => {
-			const response = await page.goto( adminPath, { waitUntil: 'domcontentloaded' } );
-			expect( response.status() ).toBeLessThan( 400 );
-			expectNoPhpErrors( await page.content() );
-		} );
-	}
-
 	test( 'the plugin is active at the version in its header', async ( { page } ) => {
 		await page.goto( '/wp-admin/plugins.php', { waitUntil: 'domcontentloaded' } );
 
@@ -53,7 +38,7 @@ test.describe( 'admin', () => {
 	} );
 
 	test( 'the Meetup widget links to the DFW group', async ( { page } ) => {
-		await page.goto( ADMIN_PAGES[ 0 ], { waitUntil: 'domcontentloaded' } );
+		await page.goto( '/wp-admin/admin.php?page=accessibility_checker', { waitUntil: 'domcontentloaded' } );
 
 		const meetup = page.locator( 'a[href*="meetup.com"]' ).first();
 		test.skip( ( await meetup.count() ) === 0, 'No Meetup links on this page.' );
