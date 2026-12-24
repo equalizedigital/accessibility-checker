@@ -135,12 +135,16 @@ class Enqueue_Admin {
 						$post_id
 					);
 
-					$scan_url = add_query_arg(
-						[
-							'edac_pageScanner' => 1,
-						],
-						$post_view_link
-					);
+					// Post types that are not publicly queryable have no preview link. Adding the argument to an
+					// empty link gives a relative URL, which would load an admin page in the scan iframe.
+					$scan_url = $post_view_link
+						? add_query_arg(
+							[
+								'edac_pageScanner' => 1,
+							],
+							$post_view_link
+						)
+						: '';
 				}
 
 				wp_localize_script(
