@@ -91,6 +91,27 @@ describe( 'ReadabilityAnalysis summary', () => {
 		unmount();
 	} );
 
+	it( 'keeps what is typed while saving', async () => {
+		withReadability( formatted );
+		const { container, render, unmount } = renderReact( <ReadabilityAnalysis /> );
+		type( container.querySelector( 'textarea' ), 'Two' );
+
+		let respond;
+		apiFetch.mockReturnValueOnce( new Promise( ( resolve ) => {
+			respond = resolve;
+		} ) );
+		expect( await save( container ) ).toBe( 'Two' );
+		type( container.querySelector( 'textarea' ), 'Two and more' );
+
+		const saved = { simplified_summary: 'Two', simplified_summary_text: 'Two', simplified_summary_is_formatted: false };
+		withReadability( { ...formatted, ...saved } );
+		await act( async () => respond( { success: true, ...saved } ) );
+		render( <ReadabilityAnalysis /> );
+		expect( container.querySelector( 'textarea' ).value ).toBe( 'Two and more' );
+		expect( await save( container ) ).toBe( 'Two and more' );
+		unmount();
+	} );
+
 	it( 'shows the saved summary when another one replaces it', () => {
 		withReadability( formatted );
 		const { container, render, unmount } = renderReact( <ReadabilityAnalysis /> );

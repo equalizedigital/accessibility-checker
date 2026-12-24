@@ -102,8 +102,10 @@ const ReadabilityAnalysis = () => {
 				setSummaryGrade( response.simplified_summary_grade || 0 );
 				setSummaryGradeFailed( response.simplified_summary_grade_failed || false );
 
-				// Keep what was typed while saving
-				setEdited( ( current ) => ( current?.text === summary ? null : current ) );
+				// Keep what was typed while saving, as a change to the summary that is saved now
+				setEdited( ( current ) => (
+					! current || current.text === summary ? null : { ...current, from: response.simplified_summary || '' }
+				) );
 
 				// Update the data store with the complete readability data
 				updateReadabilityData( {
