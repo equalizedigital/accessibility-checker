@@ -52,7 +52,8 @@ class Enqueue_Frontend {
 	 *
 	 * The object is `edacScanContext`: `postId` is the post shown (0 when it is not a single post), `is404` whether
 	 * WordPress answered with its not-found page, and `virtualItemId` the ID that stands in for pages with no post of
-	 * their own (set by Pro through `edac_filter_frontend_highlight_post_id`), 0 when there is none.
+	 * their own (set by Pro through `edac_filter_frontend_highlight_post_id`), 0 when there is none and on WooCommerce's
+	 * Shop page.
 	 *
 	 * @since x.x.x
 	 *
@@ -80,12 +81,16 @@ class Enqueue_Frontend {
 		// homepage and on archives there is no post of their own to name.
 		$shows_a_page = is_singular() || ( is_home() && ! is_front_page() );
 
+		// WooCommerce's Shop page is also the product archive, and a full site scan queues it as both. The request looks
+		// the same for each, so name neither and leave the scanner to compare addresses.
+		$is_shop = function_exists( 'is_shop' ) && is_shop();
+
 		$context = [
 			'version'       => 1,
 			'postId'        => $shows_a_page ? (int) get_queried_object_id() : 0,
 			'is404'         => is_404(),
 			// Only when the filter swapped something in: the ID otherwise is just the first post of a list.
-			'virtualItemId' => ( ! $shows_a_page && null !== $swapped && $swapped !== $default_post_id ) ? (int) $swapped : 0,
+			'virtualItemId' => ( ! $shows_a_page && ! $is_shop && null !== $swapped && $swapped !== $default_post_id ) ? (int) $swapped : 0,
 		];
 
 		$handle = 'edac-scan-context';
