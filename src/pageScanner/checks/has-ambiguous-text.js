@@ -1,4 +1,6 @@
 import { __ } from '@wordpress/i18n';
+import { getNewWindowPhrases } from '../../common/newWindowWarningPhrases';
+import { getProcessedLinkName } from '../../common/linkName';
 
 const ambiguousPhrases = [
 	__( 'click', 'accessibility-checker' ),
@@ -32,34 +34,9 @@ const normalizePhrase = ( text ) => text
 
 const normalizedPhrases = ambiguousPhrases.map( normalizePhrase );
 
-// Phrases that describe how a link opens rather than where it goes.
-// Appended to accessible names by the "Add Label To Links That Open A
-// New Tab/Window" fix and by similar theme/plugin features. They add no
-// information about the link's purpose, so they are ignored when
-// deciding whether a name is ambiguous.
-const behavioralPhrases = [
-	__( 'opens a new window', 'accessibility-checker' ),
-	__( 'opens in a new window', 'accessibility-checker' ),
-	__( 'opens a new tab', 'accessibility-checker' ),
-	__( 'opens in a new tab', 'accessibility-checker' ),
-	__( 'opens new window', 'accessibility-checker' ),
-	__( 'opens new tab', 'accessibility-checker' ),
-	__( 'opens in new window', 'accessibility-checker' ),
-	__( 'opens in new tab', 'accessibility-checker' ),
-];
-
-// The exact string the plugin's own new-window fix appends is injected
-// into the page it runs on; read it from the same source the fix reads
-// so the rule always matches what was actually appended — including
-// translations and strings customized via edac_filter_frontend_fixes_data.
-const getInjectedPhrases = () => [
-	window.edac_frontend_fixes?.new_window_warning?.localizedString,
-	window.anww_localized?.localizedString,
-].filter( ( phrase ) => typeof phrase === 'string' );
-
 // Strips behavioral phrases from either end of an already-normalized name.
 const stripBehavioralPhrases = ( text ) => {
-	const phrases = [ ...behavioralPhrases, ...getInjectedPhrases() ]
+	const phrases = getNewWindowPhrases()
 		.map( normalizePhrase )
 		.filter( Boolean );
 	let stripped = text;
@@ -95,6 +72,12 @@ const checkAmbiguousPhrase = ( text ) => {
 export default {
 	id: 'has_ambiguous_text',
 	evaluate: ( node ) => {
+		// The fix can preserve an existing warning in mixed image and text content.
+		const name = getProcessedLinkName( node );
+		if ( name !== null ) {
+			return checkAmbiguousPhrase( name );
+		}
+
 		if ( node.hasAttribute( 'aria-label' ) ) {
 			const ariaLabel = node.getAttribute( 'aria-label' );
 			return checkAmbiguousPhrase( ariaLabel );

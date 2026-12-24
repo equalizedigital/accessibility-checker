@@ -75,8 +75,8 @@ if ( edacFrontendFixes?.prevent_links_opening_new_windows?.enabled ) {
 }
 
 if ( edacFrontendFixes?.new_window_warning?.enabled ) {
-	// lazy import the module
-	import( /* webpackChunkName: "new-window-warning" */ './Fixes/newWindowWarning' ).then( ( newWindowWarning ) => {
+	// Keep the shared phrases in the bundle WordPress loads translations for.
+	import( /* webpackMode: "eager" */ './Fixes/newWindowWarning' ).then( ( newWindowWarning ) => {
 		newWindowWarning.default();
 	} );
 }
