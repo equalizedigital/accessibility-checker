@@ -104,7 +104,7 @@ const ReadabilityAnalysis = () => {
 
 				// Keep what was typed while saving, as a change to the summary that is saved now
 				setEdited( ( current ) => (
-					! current || current.text === summary ? null : { ...current, from: response.simplified_summary || '' }
+					current?.from !== initialSummary || current.text === summary ? null : { ...current, from: response.simplified_summary || '' }
 				) );
 
 				// Update the data store with the complete readability data

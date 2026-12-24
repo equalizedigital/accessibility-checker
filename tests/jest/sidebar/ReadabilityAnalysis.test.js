@@ -112,13 +112,17 @@ describe( 'ReadabilityAnalysis summary', () => {
 		unmount();
 	} );
 
-	it( 'shows the saved summary when another one replaces it', () => {
+	it( 'shows the saved summary when another one replaces it', async () => {
 		withReadability( formatted );
 		const { container, render, unmount } = renderReact( <ReadabilityAnalysis /> );
 		type( container.querySelector( 'textarea' ), 'New' );
 
 		withReadability( { ...formatted, simplified_summary: 'Two', simplified_summary_text: 'Two', simplified_summary_is_formatted: false } );
 		render( <ReadabilityAnalysis /> );
+		expect( container.querySelector( 'textarea' ).value ).toBe( 'Two' );
+
+		apiFetch.mockResolvedValue( { success: true, simplified_summary: 'Two' } );
+		expect( await save( container ) ).toBe( 'Two' );
 		expect( container.querySelector( 'textarea' ).value ).toBe( 'Two' );
 		unmount();
 	} );
