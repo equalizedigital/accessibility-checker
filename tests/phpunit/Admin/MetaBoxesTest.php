@@ -87,12 +87,16 @@ class MetaBoxesTest extends WP_UnitTestCase {
 	 */
 	public function test_render(): void {
 		$meta_boxes = new Meta_Boxes();
+		ob_start();
 		$meta_boxes->render();
+		$output = ob_get_clean();
 
-		$this->expectOutputRegex( '/^<div id="edac-tabs"/' );
-		$this->expectOutputRegex( '/role="tablist"/' );
-		$this->expectOutputRegex( '/role="tab"/' );
-		$this->expectOutputRegex( '/role="tabpanel"/' );
+		$this->assertStringStartsWith( '<div id="edac-tabs"', $output );
+		$this->assertStringContainsString( 'role="tablist"', $output );
+		$this->assertStringContainsString( 'role="tab"', $output );
+		$this->assertStringContainsString( 'role="tabpanel"', $output );
+		// List items inside the tablist must not keep list item semantics.
+		$this->assertSame( 3, substr_count( $output, '<li class="edac-tab" role="none"' ) );
 	}
 
 

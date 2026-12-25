@@ -596,6 +596,26 @@ function edac_user_can_dismiss_own_issues() {
 }
 
 /**
+ * Check the target post after the user has passed the Dismiss own issues capability check.
+ *
+ * @param int $post_id Post associated with the issue.
+ * @return bool
+ */
+function edac_post_allows_own_issue_dismissal( int $post_id ): bool {
+	if ( $post_id <= 0 ) {
+		return false;
+	}
+
+	/**
+	 * Filter whether Dismiss own issues applies to this post for the current user.
+	 *
+	 * @param bool $allowed Whether the user can edit the post.
+	 * @param int  $post_id Post associated with the issue.
+	 */
+	return true === apply_filters( 'edac_post_allows_own_issue_dismissal', current_user_can( 'edit_post', $post_id ), $post_id );
+}
+
+/**
  * Check if user can dismiss issues on ANY post (regardless of ownership), or can
  * manage options. A superset of edac_user_can_dismiss_own_issues().
  *
@@ -676,6 +696,24 @@ function edac_user_can_export_data() {
  */
 function edac_user_can_run_full_site_scan() {
 	return CapabilityChecker::user_can( EDAC_CAPABILITY_FULL_SITE_SCAN );
+}
+
+/**
+ * Whether the current user may save scan results for a specific post.
+ *
+ * @param int                  $post_id Target post ID.
+ * @param WP_REST_Request|null $request Save request, or null when displaying the rescan control.
+ * @return bool
+ */
+function edac_user_can_save_scan_results( int $post_id, ?WP_REST_Request $request = null ): bool {
+	/**
+	 * Filter permission to save scan results independently of editing the underlying post.
+	 *
+	 * @param bool                 $allowed Whether the user can edit this post.
+	 * @param int                  $post_id Target post ID.
+	 * @param WP_REST_Request|null $request Save request, or null for the frontend highlighter.
+	 */
+	return true === apply_filters( 'edac_user_can_save_scan_results', current_user_can( 'edit_post', $post_id ), $post_id, $request );
 }
 
 /**

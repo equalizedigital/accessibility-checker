@@ -2,6 +2,8 @@
  * Focus helpers for a dismissed issue in the server-rendered details panel.
  */
 
+import { ISSUE_BUTTONS } from './open-issue-details';
+
 const RULE_PANEL_SELECTOR = '.edac-details-rule-records';
 const RULE_BUTTON_SELECTOR = '.edac-details-rule-title-arrow';
 const RULE_TITLE_SELECTOR = '.edac-details-rule-title';
@@ -94,6 +96,21 @@ export const restoreDismissIssueFocus = ( context, root = document ) => {
 
 	const rulePanel = root.getElementById( context.rulePanelId );
 	const ruleDisplayBtn = findRuleDisplayBtn( root, context.rulePanelId );
+
+	// Dismissed in the issue details modal: back to the button that opened it (Details, Dismiss or
+	// Fix) for that issue, with its rule open. Details if that button is gone.
+	if ( ISSUE_BUTTONS[ context.focus ] ) {
+		expandPanel( rulePanel, ruleDisplayBtn );
+		if ( rulePanel ) {
+			ruleDisplayBtn?.closest( RULE_TITLE_SELECTOR )?.classList.add( 'active' );
+		}
+		const findButton = ( kind ) => Array.from( root.querySelectorAll( ISSUE_BUTTONS[ kind ].selector ) )
+			.find( ( button ) => button.dataset.issueId === context.issueId && ! button.hidden ) || null;
+		const button = findButton( context.focus ) || findButton( 'details' );
+		button?.focus();
+		return button;
+	}
+
 	const rulePanelIgnore = root.getElementById( ISSUE_RECORD_IGNORE_PREFIX + context.issueId );
 	const issueIgnoreBtn = rulePanelIgnore?.closest( ISSUE_RECORD_SELECTOR )?.querySelector( ISSUE_RECORD_IGNORE_BUTTON );
 

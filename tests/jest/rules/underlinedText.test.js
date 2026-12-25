@@ -83,8 +83,46 @@ describe( 'Underlined Text Validation', () => {
 			html: '<span style="border-bottom: 1px solid black;">Text with border</span>',
 			shouldPass: true,
 		},
+		{
+			name: 'should pass for a summary whose underline is transparent at rest',
+			html: `
+				<style>.wp-block-details > summary { text-decoration-line: underline; text-decoration-color: transparent; }</style>
+				<details class="wp-block-details"><summary>Library hours</summary>Open daily</details>
+			`,
+			shouldPass: true,
+		},
+		{
+			name: 'should pass for an underline with zero alpha and nonzero RGB channels',
+			html: '<button style="text-decoration: underline; text-decoration-color: rgba(20, 40, 80, 0);">Search</button>',
+			shouldPass: true,
+		},
+		{
+			name: 'should pass for a fully transparent Display P3 underline',
+			html: '<span style="text-decoration-line: underline; text-decoration-color: color(display-p3 1 0 0 / 0);">Transparent</span>',
+			shouldPass: true,
+		},
+		{
+			name: 'should pass for a Display P3 underline with explicit none alpha',
+			html: '<span style="text-decoration-line: underline; text-decoration-color: color(display-p3 1 0 0 / none);">Transparent</span>',
+			shouldPass: true,
+		},
 
 		// FAILING CASES - These should trigger violations
+		{
+			name: 'should not mistake a zero blue channel for zero alpha',
+			html: '<span style="text-decoration-line: underline; text-decoration-color: rgb(255, 0, 0);">Red</span>',
+			shouldPass: false,
+		},
+		{
+			name: 'should fail for an underline with a small nonzero alpha',
+			html: '<span style="text-decoration-line: underline; text-decoration-color: rgba(20, 40, 80, 0.01);">Faint</span>',
+			shouldPass: false,
+		},
+		{
+			name: 'should still flag a u tag with a transparent underline outside a link',
+			html: '<u style="text-decoration-line: underline; text-decoration-color: transparent;">Annotated</u>',
+			shouldPass: false,
+		},
 		{
 			name: 'should fail for div with underline text decoration',
 			html: '<div style="text-decoration: underline;">This should fail</div>',
@@ -170,6 +208,7 @@ describe( 'Underlined Text Validation', () => {
 			if ( testCase.shouldPass ) {
 				// Should pass - no violations
 				expect( results.violations.length ).toBe( 0 );
+				expect( results.incomplete ).toHaveLength( 0 );
 			} else {
 				// Should fail - should have violations
 				expect( results.violations.length ).toBeGreaterThan( 0 );
