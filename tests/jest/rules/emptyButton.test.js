@@ -416,5 +416,24 @@ describe( 'Empty Button Validation', () => {
 
 			expect( document.body.innerHTML ).toBe( html );
 		} );
+
+		test( 'should read the button as hidden again before transitions are restored', async () => {
+			document.body.innerHTML = '<div style="visibility: hidden;"><button class="has-transition"><span>Go</span></button></div>';
+			const button = document.querySelector( 'button' );
+			const getStyle = window.getComputedStyle.getMockImplementation();
+			let hiddenReads = 0;
+			window.getComputedStyle.mockImplementation( ( el, pseudo ) => {
+				if ( el === button && el.style.visibility === 'hidden' && el.style.transition === 'none' ) {
+					hiddenReads++;
+				}
+				return getStyle( el, pseudo );
+			} );
+
+			await axe.run( document.body, {
+				runOnly: [ 'empty_button' ],
+			} );
+
+			expect( hiddenReads ).toBeGreaterThan( 0 );
+		} );
 	} );
 } );
