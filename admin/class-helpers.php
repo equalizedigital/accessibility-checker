@@ -185,7 +185,7 @@ class Helpers {
 		 *
 		 * @param string $capability The capability required to view the dashboard widget.
 		 */
-		return current_user_can( apply_filters( 'edac_filter_dashboard_widget_capability', 'edit_posts' ) );
+		return edac_user_can_view_results() && current_user_can( apply_filters( 'edac_filter_dashboard_widget_capability', 'edit_posts' ) );
 	}
 
 	/**

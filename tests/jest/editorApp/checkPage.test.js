@@ -211,3 +211,33 @@ describe( 'edac_scan_complete listener', () => {
 		expect( JSON.parse( window.fetch.mock.calls[ 0 ][ 1 ].body ).violations ).toHaveLength( 1 );
 	} );
 } );
+
+describe( 'hidden results', () => {
+	afterEach( () => {
+		top.edacScanCompleteListenerAdded = false;
+		delete top.edacPostSaveStateSubscribed;
+		delete window.edac_editor_app;
+		delete window.wp;
+		document.body.innerHTML = '';
+		showNotice.mockClear();
+	} );
+
+	test.each( [
+		[ '1', 0 ],
+		[ '', 1 ],
+	] )( 'with hideNotices "%s" a failed scan shows %i notice(s)', ( hideNotices, calls ) => {
+		const addListenerSpy = jest.spyOn( top, 'addEventListener' );
+		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		window.edac_editor_app = { postStatus: 'auto-draft', hideNotices };
+		window.wp = { i18n: { __: ( text ) => text } };
+
+		init();
+		top.dispatchEvent( new CustomEvent( 'edac_scan_complete', { detail: { failed: true } } ) );
+
+		expect( showNotice ).toHaveBeenCalledTimes( calls );
+
+		addListenerSpy.mock.calls.forEach( ( [ type, listener ] ) => top.removeEventListener( type, listener ) );
+		addListenerSpy.mockRestore();
+		console.error.mockRestore(); // eslint-disable-line no-console
+	} );
+} );

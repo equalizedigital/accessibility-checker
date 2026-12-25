@@ -96,7 +96,7 @@ class Enqueue_Admin {
 					'restNonce'                => wp_create_nonce( 'wp_rest' ),
 					'proUrl'                   => esc_url_raw( edac_generate_link_type( [ 'utm_content' => '__name__' ] ) ),
 					'hasDismissEndpoint'       => method_exists( \EDAC\Inc\REST_Api::class, 'dismiss_issue' ),
-					'showMetaboxInBlockEditor' => ! Helpers::is_block_editor() || (bool) get_option( 'edac_show_metabox_in_block_editor', 1 ),
+					'showMetaboxInBlockEditor' => edac_user_can_view_results() && ( ! Helpers::is_block_editor() || (bool) get_option( 'edac_show_metabox_in_block_editor', 1 ) ),
 					'pro'                      => defined( 'EDACP_VERSION' ) && EDAC_KEY_VALID,
 				]
 			);
@@ -160,6 +160,8 @@ class Enqueue_Admin {
 						'version'       => EDAC_VERSION,
 						'postStatus'    => get_post_status( $post_id ),
 						'restNonce'     => wp_create_nonce( 'wp_rest' ),
+						// The scan still runs for these users, without telling them.
+						'hideNotices'   => ! edac_user_can_view_results(),
 					]
 				);
 
@@ -174,6 +176,10 @@ class Enqueue_Admin {
 	 */
 	public static function maybe_enqueue_sidebar_script() {
 		global $pagenow;
+
+		if ( ! edac_user_can_view_results() ) {
+			return;
+		}
 
 		// Only load on post edit screens.
 		if ( 'post.php' !== $pagenow && 'post-new.php' !== $pagenow ) {
@@ -269,6 +275,10 @@ class Enqueue_Admin {
 	 */
 	public static function maybe_enqueue_issue_modal_script() {
 		global $pagenow;
+
+		if ( ! edac_user_can_view_results() ) {
+			return;
+		}
 
 		// Only load on post edit screens, in the block or the Classic editor.
 		if ( 'post.php' !== $pagenow && 'post-new.php' !== $pagenow ) {

@@ -80,7 +80,7 @@ class OptionsPageRegistrationTest extends WP_UnitTestCase {
 	 * @param string $capability The bundled capability held by the fixture user.
 	 */
 	public function test_the_menu_is_registered_for_a_bundled_capability_without_edit_posts( string $capability ): void {
-		$this->become_user_with( [ 'read', $capability ] );
+		$this->become_user_with( [ 'read', 'edac_view_results', $capability ] );
 
 		$this->assertFalse( current_user_can( 'edit_posts' ), 'Precondition: the fixture user lacks edit_posts.' );
 		$this->assertContains( $capability, edac_capability_bundle(), 'Precondition: the capability is part of the Accessibility Checker bundle.' );
@@ -90,9 +90,25 @@ class OptionsPageRegistrationTest extends WP_UnitTestCase {
 		$this->assertNotNull( $this->find_menu_entry(), sprintf( 'Holding %s without edit_posts must open the parent menu.', $capability ) );
 	}
 
+	/**
+	 * Dismiss and highlighter grants are about results, so they do not open the menu when results are hidden.
+	 *
+	 * @dataProvider provider_admin_menu_capabilities
+	 * @param string $capability The results-only capability held by the fixture user.
+	 */
+	public function test_the_menu_is_withheld_for_a_results_only_capability_without_view_results( string $capability ): void {
+		$this->become_user_with( [ 'read', $capability ] );
+		// Deny on the user, so a role grant left by another test cannot apply.
+		wp_get_current_user()->add_cap( 'edac_view_results', false );
+
+		edac_add_options_page();
+
+		$this->assertNull( $this->find_menu_entry(), sprintf( '%s alone must not open the menu.', $capability ) );
+	}
+
 	/** The top-level menu lands on the Welcome page and is registered with the read capability, so any logged-in user who passes the guard can reach it. */
 	public function test_the_menu_is_registered_for_a_user_with_edit_posts(): void {
-		$this->become_user_with( [ 'read', 'edit_posts' ] );
+		$this->become_user_with( [ 'read', 'edit_posts', 'edac_view_results' ] );
 
 		edac_add_options_page();
 
@@ -110,7 +126,7 @@ class OptionsPageRegistrationTest extends WP_UnitTestCase {
 	 * The settings capability is filtered to one the fixture user holds, isolating the plugin's own guard from add_submenu_page()'s current_user_can() bail-out.
 	 */
 	public function test_the_settings_submenu_is_withheld_from_a_user_who_can_dismiss_nothing(): void {
-		$this->become_user_with( [ 'read', 'edit_posts' ] );
+		$this->become_user_with( [ 'read', 'edit_posts', 'edac_view_results' ] );
 		$this->filter_settings_capability_to_edit_posts();
 
 		edac_add_options_page();
@@ -126,7 +142,7 @@ class OptionsPageRegistrationTest extends WP_UnitTestCase {
 	 * @param string $capability The dismiss capability the fixture user holds.
 	 */
 	public function test_the_settings_submenu_follows_either_dismiss_capability( string $capability ): void {
-		$this->become_user_with( [ 'read', 'edit_posts', $capability ] );
+		$this->become_user_with( [ 'read', 'edit_posts', 'edac_view_results', $capability ] );
 		$this->filter_settings_capability_to_edit_posts();
 
 		edac_add_options_page();
@@ -171,7 +187,7 @@ class OptionsPageRegistrationTest extends WP_UnitTestCase {
 	 * @param string      $expected The capability the submenu row must carry.
 	 */
 	public function test_the_settings_capability_is_filterable_and_defaults_to_manage_options( ?string $filtered, string $expected ): void {
-		$this->become_user_with( [ 'read', 'edit_posts', 'edac_dismiss_issues', 'manage_options' ] );
+		$this->become_user_with( [ 'read', 'edit_posts', 'edac_view_results', 'edac_dismiss_issues', 'manage_options' ] );
 
 		if ( null !== $filtered ) {
 			add_filter(
@@ -191,7 +207,7 @@ class OptionsPageRegistrationTest extends WP_UnitTestCase {
 
 	/** The Fixes and Permissions pages are wired in by the same call, each contributing a settings tab and a tab-content renderer. */
 	public function test_the_fixes_and_permissions_tabs_are_wired_in(): void {
-		$this->become_user_with( [ 'read', 'edit_posts', 'edac_dismiss_issues' ] );
+		$this->become_user_with( [ 'read', 'edit_posts', 'edac_view_results', 'edac_dismiss_issues' ] );
 		$this->filter_settings_capability_to_edit_posts();
 
 		$tabs_before    = $this->count_callbacks( 'edac_filter_settings_tab_items' );
@@ -209,7 +225,7 @@ class OptionsPageRegistrationTest extends WP_UnitTestCase {
 
 	/** The deregistration of pro's admin_init setting is deferred to admin_init rather than run inline, so it still fires when pro registers later than the menu. */
 	public function test_the_pro_setting_deregistration_is_deferred_to_admin_init(): void {
-		$this->become_user_with( [ 'read', 'edit_posts', 'edac_dismiss_issues' ] );
+		$this->become_user_with( [ 'read', 'edit_posts', 'edac_view_results', 'edac_dismiss_issues' ] );
 		$this->filter_settings_capability_to_edit_posts();
 
 		// Stand in for pro's registration, which is what the deferred callback removes.
