@@ -266,6 +266,7 @@ class Enqueue_Frontend {
 					'scannerBundleUrl' => esc_url_raw( add_query_arg( 'ver', EDAC_VERSION, EDAC_PLUGIN_URL . 'build/pageScanner.bundle.js' ) ),
 					'adminThemeColor'  => self::get_admin_theme_color(),
 					'landmarkTypes'    => edac_get_landmark_types(),
+					'customStrings'    => edac_get_scan_custom_strings(),
 					'canDismiss'       => $can_dismiss,
 					'canDismissGlobal' => $can_dismiss_global,
 					'dismissReasons'   => ( $can_dismiss || $can_dismiss_global ) ? IgnoreUI::get_reasons() : [],

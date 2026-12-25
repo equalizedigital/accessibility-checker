@@ -1992,6 +1992,10 @@ class AccessibilityCheckerHighlight {
 					self.showScanError( message );
 					reject( new Error( message ) );
 				};
+				if ( window.edacFrontendHighlighterApp?.customStrings ) {
+					window.scanOptions = window.scanOptions || {};
+					window.scanOptions.customStrings = window.edacFrontendHighlighterApp.customStrings;
+				}
 				if ( window.edacFrontendHighlighterApp?.landmarkTypes ) {
 					window.scanOptions = window.scanOptions || {};
 					const lm = window.edacFrontendHighlighterApp.landmarkTypes;
