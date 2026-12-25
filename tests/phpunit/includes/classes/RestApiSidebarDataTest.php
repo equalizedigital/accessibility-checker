@@ -112,43 +112,42 @@ class RestApiSidebarDataTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Verify get_summary_data returns defaults when meta is missing.
+	 * Verify get_summary_data returns zeroed counts when the post has no issues.
 	 */
 	public function test_get_summary_data_returns_defaults() {
-		$api      = new REST_Api();
-		$method   = $this->get_private_method( $api, 'get_summary_data' );
-		$summary  = $method->invoke( $api, self::$post_id );
-		$expected = [
-			'passed_tests'    => 0,
-			'errors'          => 0,
-			'contrast_errors' => 0,
-			'warnings'        => 0,
-			'ignored'         => 0,
-			'readability'     => 0,
-		];
+		$api     = new REST_Api();
+		$method  = $this->get_private_method( $api, 'get_summary_data' );
+		$summary = $method->invoke( $api, self::$post_id );
 
-		$this->assertSame( $expected, $summary );
+		foreach ( [ 'errors', 'contrast_errors', 'warnings', 'ignored' ] as $key ) {
+			$this->assertSame( 0, $summary[ $key ], $key );
+		}
 	}
 
 	/**
-	 * Verify get_summary_data returns stored meta when available.
+	 * Verify get_summary_data regenerates the summary instead of returning stale meta.
 	 */
-	public function test_get_summary_data_uses_meta() {
-		$meta = [
-			'passed_tests'    => 5,
-			'errors'          => 2,
-			'contrast_errors' => 1,
-			'warnings'        => 3,
-			'ignored'         => 4,
-			'readability'     => 7,
-		];
-		update_post_meta( self::$post_id, '_edac_summary', $meta );
+	public function test_get_summary_data_ignores_stale_meta() {
+		update_post_meta(
+			self::$post_id,
+			'_edac_summary',
+			[
+				'passed_tests'    => 5,
+				'errors'          => 99,
+				'contrast_errors' => 1,
+				'warnings'        => 3,
+				'ignored'         => 4,
+				'readability'     => 7,
+			]
+		);
 
 		$api    = new REST_Api();
 		$method = $this->get_private_method( $api, 'get_summary_data' );
 		$result = $method->invoke( $api, self::$post_id );
 
-		$this->assertSame( $meta, $result );
+		$this->assertSame( 0, $result['errors'] );
+		$this->assertSame( 0, $result['ignored'] );
+		$this->assertSame( $result['errors'], get_post_meta( self::$post_id, '_edac_summary', true )['errors'] );
 	}
 
 	/**
