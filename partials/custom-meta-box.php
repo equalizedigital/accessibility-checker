@@ -17,7 +17,7 @@ $edac_is_virtual_page = edac_is_virtual_page( get_the_ID() );
 	<p id="edac-tabs-label" class="screen-reader-text"><?php esc_html_e( 'Accessibility Checker issues panels', 'accessibility-checker' ); ?></p>
 	<div class="edac-tabs-and-rescan-container">
 		<ul class="edac-tabs" role="tablist" aria-labelledby="edac-tabs-label">
-			<li class="edac-tab">
+			<li class="edac-tab" role="none">
 				<button
 					role="tab"
 					aria-selected="true"
@@ -28,7 +28,7 @@ $edac_is_virtual_page = edac_is_virtual_page( get_the_ID() );
 					<?php esc_html_e( 'Accessibility Status', 'accessibility-checker' ); ?>
 				</button>
 			</li>
-			<li class="edac-tab">
+			<li class="edac-tab" role="none">
 				<button
 					role="tab"
 					aria-selected="false"
@@ -38,7 +38,7 @@ $edac_is_virtual_page = edac_is_virtual_page( get_the_ID() );
 					<?php esc_html_e( 'Accessibility Analysis', 'accessibility-checker' ); ?>
 				</button>
 			</li>
-			<li class="edac-tab" <?php echo $edac_is_virtual_page ? 'style="display: none;"' : ''; ?>>
+			<li class="edac-tab" role="none" <?php echo $edac_is_virtual_page ? 'style="display: none;"' : ''; ?>>
 				<button
 					role="tab"
 					aria-selected="false"

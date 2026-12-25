@@ -99,6 +99,11 @@ export default {
 			}
 		}
 
+		// An image used as the button gets its accessible name from its own alt text.
+		if ( node.matches( 'img, input[type="image"]' ) && node.getAttribute( 'alt' )?.trim() ) {
+			return false;
+		}
+
 		// Check for input with a value attribute
 		if ( node.tagName.toLowerCase() === 'input' && node.getAttribute( 'value' ) ) {
 			return false;
