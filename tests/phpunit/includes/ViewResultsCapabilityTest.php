@@ -71,6 +71,20 @@ class ViewResultsCapabilityTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A grant already stored by another request still reaches the roles and the current user.
+	 */
+	public function test_upgrade_grant_applies_when_the_map_is_already_stored() {
+		edac_grant_view_results_once();
+		delete_option( 'edac_capability_defaults_seeded' );
+		wp_roles()->get_role( 'editor' )->remove_cap( self::CAP );
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+
+		edac_grant_view_results_once();
+
+		$this->assertTrue( edac_user_can_view_results() );
+	}
+
+	/**
 	 * A role an admin unchecks is not granted again.
 	 */
 	public function test_unchecked_role_stays_unchecked() {

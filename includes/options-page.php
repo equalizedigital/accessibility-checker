@@ -411,6 +411,8 @@ function edac_grant_view_results_once(): void {
 	update_option( 'edac_capability_defaults_seeded', $seeded );
 
 	// The current user was built before the grant, so reload their role capabilities.
+	// If the map was already stored, update_option() applied nothing, so sync the roles first.
+	edac_sync_capability_roles();
 	wp_get_current_user()->get_role_caps();
 }
 // After edac_ignore_capability(), whose option hooks apply the map to the roles.
@@ -757,16 +759,17 @@ function edac_user_can_see_admin_menu(): bool {
 	}
 
 	// Settings delegated through this filter are not results, so keep them reachable.
-	if ( $can_edit && current_user_can( apply_filters( 'edac_filter_settings_capability', 'manage_options' ) ) ) {
+	$can_manage_settings = current_user_can( apply_filters( 'edac_filter_settings_capability', 'manage_options' ) );
+	if ( $can_edit && $can_manage_settings ) {
 		return true;
 	}
 
 	// Viewing results has no menu page of its own.
 	$skip = [ EDAC_CAPABILITY_VIEW_RESULTS ];
 
-	// An editor with results hidden keeps the menu only for an add-on page.
+	// With results hidden, keep the menu only for an add-on page or delegated settings.
 	// Dismiss and highlighter grants are about results, so they do not count.
-	if ( $can_edit ) {
+	if ( ! $can_manage_settings && ! edac_user_can_view_results() ) {
 		array_push(
 			$skip,
 			EDAC_CAPABILITY_DISMISS_OWN_ISSUES,

@@ -243,6 +243,8 @@ class IgnoreCapabilityTest extends WP_UnitTestCase {
 		// as a role-editor plugin might): the menu must now register.
 		$granted = self::factory()->user->create( [ 'role' => 'subscriber' ] );
 		( new WP_User( $granted ) )->add_cap( self::CAP );
+		// A dismiss grant opens the menu only for a user who can see results.
+		( new WP_User( $granted ) )->add_cap( 'edac_view_results' );
 		wp_set_current_user( $granted );
 		$this->assertFalse( current_user_can( 'edit_posts' ), 'Precondition: the user lacks edit_posts.' );
 		$this->assertTrue( edac_user_can_see_admin_menu(), 'A capability holder without edit_posts must see the menu.' );
