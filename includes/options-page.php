@@ -758,7 +758,8 @@ function edac_user_can_see_admin_menu(): bool {
 		return true;
 	}
 
-	// Settings delegated through this filter are not results, so keep them reachable.
+	// Settings delegated through this filter are not results, so hiding results does not remove the menu.
+	// A user without edit_posts still needs a capability from the bundle below.
 	$can_manage_settings = current_user_can( apply_filters( 'edac_filter_settings_capability', 'manage_options' ) );
 	if ( $can_edit && $can_manage_settings ) {
 		return true;
