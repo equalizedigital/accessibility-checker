@@ -1,0 +1,18 @@
+{
+	"title": "Linked Image Missing Alternative Text",
+	"rule_type": "error",
+	"severity": 1,
+	"wcag": "1.1.1",
+	"summary": "This image is inside a link but does not have an alt attribute and there is no other text within the link.",
+	"summary_plural": "These images are inside links but do not have alt attributes and there is no other text within the links.",
+	"why_it_matters": "Screen reader users rely on alternative text to understand the purpose of linked images. Without it, they cannot determine where the link leads, making navigation difficult or impossible.",
+	"how_to_fix": "Add an alt attribute that describes the purpose of the link. Focus on where the link goes, not what the image looks like. Alternatively, add an `aria-label` to the link.",
+	"references": [
+		{
+			"text": "W3C Tutorial on Images: Functional Images",
+			"url": "https://www.w3.org/WAI/tutorials/images/functional/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1930",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind" ]
+}

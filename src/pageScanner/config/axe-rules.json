@@ -1,0 +1,50 @@
+[
+	{
+		"id": "form-field-multiple-labels",
+		"impact": "moderate"
+	},
+	{
+		"id": "frame-title",
+		"impact": "serious"
+	},
+	{
+		"id": "area-alt",
+		"impact": "critical"
+	},
+	{
+		"id": "heading-order",
+		"impact": "serious"
+	},
+	{
+		"id": "meta-viewport",
+		"impact": "critical"
+	},
+	{
+		"id": "label",
+		"impact": "critical"
+	},
+	{
+		"id": "html-lang-valid",
+		"impact": "serious"
+	},
+	{
+		"id": "html-has-lang",
+		"impact": "serious"
+	},
+	{
+		"id": "document-title",
+		"impact": "serious"
+	},
+	{
+		"id": "tabindex",
+		"impact": "serious"
+	},
+	{
+		"id": "blink",
+		"impact": "critical"
+	},
+	{
+		"id": "marquee",
+		"impact": "critical"
+	}
+]

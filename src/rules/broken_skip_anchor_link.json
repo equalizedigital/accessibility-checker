@@ -1,0 +1,22 @@
+{
+	"title": "Broken Skip or Anchor Link",
+	"rule_type": "error",
+	"severity": 2,
+	"wcag": "2.4.1",
+	"summary": "This link points to an anchor target on the same page, but no element with the referenced ID exists.",
+	"summary_plural": "These links point to anchor targets on the same page, but no elements with the referenced IDs exist.",
+	"why_it_matters": "Skip and anchor links are important for efficient keyboard and screen reader navigation. When these links are broken, users may be confused or lose their place on the page, leading to a frustrating experience—especially for people who rely on keyboard shortcuts or assistive technology.",
+	"how_to_fix": "Confirm that the link is pointing to a valid ID on the page. If the target element exists, make sure it has a matching id attribute. To automatically fix broken skip links throughout your site, enable the 'Enable Skip Link' fix in Accessibility Checker settings.",
+	"references": [
+		{
+			"text": "How to Make Your WordPress Site More Accessible With Skip Links",
+			"url": "https://equalizedigital.com/how-to-make-your-wordpress-site-more-accessible-with-skip-links/"
+		},
+		{
+			"text": "How to Fix Broken Skip Links in Elementor",
+			"url": "https://equalizedigital.com/how-to-fix-broken-skip-links-in-elementor/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1962",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "mobility" ]
+}

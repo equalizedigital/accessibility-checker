@@ -1,0 +1,22 @@
+{
+	"title": "Text Too Small",
+	"rule_type": "warning",
+	"severity": 3,
+	"wcag": "1.4.4",
+	"summary": "This text is smaller than 10 pixels and may be difficult to read.",
+	"summary_plural": "These text elements are smaller than 10 pixels and may be difficult to read.",
+	"why_it_matters": "Text that is too small can be hard to read, especially for people with low vision. Ensuring a minimum readable size improves overall accessibility and usability, reducing the need for users to zoom.",
+	"how_to_fix": "Update your styles so that all text is at least `10px` in size. Use relative units like em or rem when possible to support user preferences and browser scaling.",
+	"references": [
+		{
+			"text": "MDN: font-size CSS property",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font-size"
+		},
+		{
+			"text": "How to Add Custom CSS in WordPress",
+			"url": "https://developer.wordpress.org/advanced-administration/wordpress/css/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1975",
+	"affected_disabilities": [ "low_vision" ]
+}

@@ -1,0 +1,21 @@
+{
+	"combines": [ "document-title" ],
+	"title": "Missing Title",
+	"rule_type": "error",
+	"severity": 2,
+	"wcag": "2.4.2",
+	"summary": "This element is missing a title tag (`<title>` or `og:title`). This may happen if the post or page title field is empty or if the theme fails to output a title tag in the document head.",
+	"summary_plural": "These elements are missing title tags (`<title>` or `og:title`). This may happen if post or page title fields are empty or if the theme fails to output title tags in the document head.",
+	"why_it_matters": "The title element is used by screen readers, search engines, and browser tabs to identify the page. Without a title, users may have difficulty determining the purpose of the page.",
+	"how_to_fix": "Ensure the post or page title field is filled in on the backend. If the title field is not empty and the error persists, check your theme's code to make sure it outputs a valid <title> tag and/or og:title meta tag in the document head. To fix this issue site-wide, enable the 'Add Missing Page Title' fix in Accessibility Checker settings.",
+	"references": [
+		{
+			"text": "MDN: <title> element",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/title"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help4431",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "mobility" ],
+	"fixes": [ "missing_or_empty_page_title" ],
+	"viewable": false
+}

@@ -1,0 +1,21 @@
+{
+	"combines": [ "meta-viewport" ],
+	"title": "Zooming and Scaling Disabled",
+	"rule_type": "error",
+	"severity": 1,
+	"wcag": "1.4.4",
+	"summary": "This page disables zooming by using a viewport meta tag with either `user-scalable=no` or a `maximum-scale` value of less than 2. This prevents users from enlarging content to improve readability.",
+	"summary_plural": "These pages disable zooming by using viewport meta tags with either `user-scalable=no` or a `maximum-scale` value of less than 2. This prevents users from enlarging content to improve readability.",
+	"why_it_matters": "Restricting a user's ability to zoom creates barriers for individuals with low vision or other visual impairments. These users may rely on browser zoom features, pinch-zooming on mobile, or magnifiers to access content comfortably.",
+	"how_to_fix": "Edit the viewport meta tag in your theme's {3:`<head>`} section and remove {1:`user-scalable=no`} and any {2:`maximum-scale`} value less than 2. To fix this site-wide, enable the 'Make Viewport Scalable' fix in Accessibility Checker Settings.",
+	"references": [
+		{
+			"text": "MDN Web Docs: <meta name=\"viewport\">",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help7947",
+	"affected_disabilities": [ "low_vision" ],
+	"fixes": [ "meta_viewport_scalable" ],
+	"viewable": false
+}

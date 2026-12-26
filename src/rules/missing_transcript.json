@@ -1,0 +1,22 @@
+{
+	"title": "Missing Transcript",
+	"rule_type": "error",
+	"severity": 2,
+	"wcag": "1.2.1",
+	"summary": "This element contains or links to audio or video content that does not have a properly labeled or positioned transcript, or may not have a transcript at all.",
+	"summary_plural": "These elements contain or link to audio or video content that do not have properly labeled or positioned transcripts, or may not have a transcript at all.",
+	"why_it_matters": "Transcripts provide access to audio and video content for individuals who are deaf, hard of hearing, or prefer to read rather than listen. Without a transcript, important information may be missed.",
+	"how_to_fix": "Create a transcript for each flagged audio or video clip. Include the transcript on the same page or link to a file that contains it. The word “transcript” should appear in a heading before the transcript or in the link text, and must be within 25 characters of the audio or video element.",
+	"references": [
+		{
+			"text": "W3C: Transcripts Documentation",
+			"url": "https://www.w3.org/WAI/media/av/transcripts/"
+		},
+		{
+			"text": "Practical Advice for Meeting Caption, Transcript, and Sign Language Requirements (Webinar)",
+			"url": "https://equalizedigital.com/practical-advice-for-meeting-caption-transcript-and-sign-language-requirements-amber-hinds/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1947",
+	"affected_disabilities": [ "deaf", "deafblind", "hard_of_hearing", "cognitive", "language_learners" ]
+}

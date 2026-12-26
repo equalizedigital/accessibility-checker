@@ -1,0 +1,18 @@
+{
+	"title": "Linked Image Empty Alternative Text",
+	"rule_type": "error",
+	"severity": 1,
+	"wcag": "1.1.1",
+	"summary": "This image is inside a link and has an empty alt attribute and there is no other text within the link.",
+	"summary_plural": "These images are inside links and have empty alt attributes and there is no other text within the links.",
+	"why_it_matters": "An empty alt attribute on a linked image causes screen reader users to hear just \"link\" with no context. This makes navigation confusing and may cause them to skip important content.",
+	"how_to_fix": "Replace the empty alt attribute with meaningful alternative text that clearly describes the link’s destination or purpose.",
+	"references": [
+		{
+			"text": "W3C Tutorial on Images: Functional Images",
+			"url": "https://www.w3.org/WAI/tutorials/images/functional/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1930",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind" ]
+}

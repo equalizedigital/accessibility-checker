@@ -1,0 +1,19 @@
+{
+	"combines": [ "heading-order" ],
+	"title": "Incorrect Heading Order",
+	"rule_type": "error",
+	"severity": 2,
+	"wcag": "1.3.1",
+	"summary": "This page uses headings out of order, skipping one or more heading levels.",
+	"summary_plural": "These pages use headings out of order, skipping one or more heading levels, such as going from `<h1>` to `<h3>` without an `<h2>` between.",
+	"why_it_matters": "Headings help all users—especially those using screen readers or keyboard navigation—understand the structure of the page. Skipping heading levels can create confusion and make it harder to follow the content hierarchy or navigate efficiently.",
+	"how_to_fix": "Revise your headings to follow a logical order without skipping levels. For example, if a `<h1>` is followed by a `<h3>`, change the `<h3>` to a `<h2>` or add an intervening `<h2>` section to preserve proper structure. If needed, use CSS or block/page builder settings to style headings rather than setting the incorrect level.",
+	"references": [
+		{
+			"text": "W3C Page Structure Tutorial: Headings",
+			"url": "https://www.w3.org/WAI/tutorials/page-structure/headings/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1940",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive", "mobility" ]
+}

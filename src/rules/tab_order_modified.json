@@ -1,0 +1,24 @@
+{
+	"combines": [ "tabindex" ],
+	"title": "Tab Order Modified",
+	"rule_type": "warning",
+	"severity": 2,
+	"wcag": "2.4.3",
+	"summary": "This page contains an element with `tabindex=\"1\"` or another positive `tabindex`, which modifies the natural tab order.",
+	"summary_plural": "These pages contain elements with `tabindex=\"1\"` or other positive `tabindex`, which modify the natural tab order.",
+	"why_it_matters": "The natural tab order of a page follows the structure of the HTML. Changing this order using positive tabindex values can cause confusion for keyboard-only users and screen reader users, especially if the focus moves in an unexpected way or skips important content.",
+	"how_to_fix": "Remove positive `tabindex` values (greater than 0) from elements unless there is a very specific, user-tested reason to change the focus order. If needed, use tabindex=\"0\" to include custom elements in the natural tab flow without disrupting order. To fix this and other elements site-wide, enable the 'Remove Tab Index' fix in Accessibility Checker settings.",
+	"references": [
+		{
+			"text": "ARIA Authoring Practices Guide: Developing a Keyboard Interface",
+			"url": "https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/"
+		},
+		{
+			"text": "W3C: Focus Order and Keyboard Navigation",
+			"url": "https://www.w3.org/WAI/WCAG21/Techniques/general/G59"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1974",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive", "mobility" ],
+	"fixes": [ "remove_tabindex" ]
+}
