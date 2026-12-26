@@ -1,0 +1,23 @@
+{
+	"combines": [ "blink", "marquee" ],
+	"title": "Blinking or Scrolling Content",
+	"rule_type": "error",
+	"severity": 1,
+	"wcag": "2.2.2",
+	"summary": "This element uses blinking or scrolling effects that may be disruptive for users or cause seizures.",
+	"summary_plural": "These elements use blinking or scrolling effects that may be disruptive for users or cause seizures.",
+	"why_it_matters": "Blinking or scrolling content can be distracting or trigger seizures in some users, especially those with photosensitive epilepsy or cognitive disabilities. These effects are deprecated and can negatively impact readability and focus.",
+	"how_to_fix": "Remove any HTML or CSS that causes blinking or scrolling effects, such as `<blink>`, `<marquee>`, or `text-decoration: blink`.",
+	"references": [
+		{
+			"text": "W3C: Techniques for WCAG 2.1 - Avoiding the use of the blink element",
+			"url": "https://www.w3.org/WAI/WCAG21/Techniques/failures/F47"
+		},
+		{
+			"text": "MDN: <marquee> element (obsolete)",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/marquee"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1965",
+	"affected_disabilities": [ "seizure_disorders", "cognitive", "adhd" ]
+}

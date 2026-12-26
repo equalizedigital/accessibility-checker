@@ -1,0 +1,22 @@
+{
+	"title": "Improper Use of Link",
+	"rule_type": "error",
+	"severity": 2,
+	"wcag": "4.1.2",
+	"summary": "This element is an anchor tag missing a valid `href` attribute or is linked to `#` without having `role=\"button\"`.",
+	"summary_plural": "These elements are anchor tags missing valid `href` attributes or are linked to `#` without having `role=\"button\"`.",
+	"why_it_matters": "Anchor tags (a.k.a. links) are intended for navigation to a new page or a different place on the same page. When they are used to trigger actions (such as expanding accordions or opening modals) without the correct roles or behavior, they confuse users, particularly those using screen readers or keyboards, who expect links to navigate rather than perform actions. They also are likely not to function with the space bar, which is an expectation of a button.",
+	"how_to_fix": "If the element is used to trigger an action, replace the anchor tag with a `<button>`. If you cannot replace it, ensure that `role=\"button\"` is added to the link, along with JavaScript that adds support for triggering it with the space bar key, and that appropriate ARIA attributes are used for toggle states or other functionality. If the anchor is purely decorative, cannot be focused and has no ARIA states or properties, `role=\"none\"` or `role=\"presentation\"` marks it as presentational so it is not reported.",
+	"references": [
+		{
+			"text": "MDN Web Docs: ARIA button role",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/button_role"
+		},
+		{
+			"text": "W3 Schools: Accessibility Buttons & Links",
+			"url": "https://www.w3schools.com/accessibility/accessibility_buttons_links.php"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help6473",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "mobility" ]
+}

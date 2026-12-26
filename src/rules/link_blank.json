@@ -1,0 +1,20 @@
+{
+	"combines": [ "link_blank" ],
+	"title": "Link Opens New Window or Tab",
+	"rule_type": "warning",
+	"severity": 3,
+	"wcag": "3.2.2",
+	"summary": "This link is set to open in a new browser tab or window.",
+	"summary_plural": "These links are set to open in new browser tabs or windows.",
+	"why_it_matters": "When a link opens in a new tab or window without warning, it can be disorienting, especially for users with cognitive disabilities, screen reader users, or anyone relying on keyboard navigation. They may not realize a new context has opened or understand how to return.",
+	"how_to_fix": "Avoid using {1:`target=\"_blank\"`} unless absolutely necessary. If a link must open in a new tab or window, add a visible icon and screen reader text such as \"opens in a new window\" or \"opens in a new tab\" to inform users. To automate this and dismiss the warning sitewide, you can activate the 'Add Label To Links That Open A New Tab/Window' fix in Accessibility Checker settings.",
+	"references": [
+		{
+			"text": "W3C Technique H83: Using the target attribute to open a new window on user request and indicating this in link text",
+			"url": "https://www.w3.org/WAI/WCAG21/Techniques/html/H83"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1982",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive", "mobility" ],
+	"fixes": [ "prevent_links_opening_new_windows", "new_window_warning" ]
+}

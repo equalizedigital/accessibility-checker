@@ -1,0 +1,30 @@
+{
+	"title": "Empty Paragraph Tag",
+	"rule_type": "warning",
+	"severity": 4,
+	"wcag": "0.1",
+	"summary": "This page contains a <p> tag with no content inside.",
+	"summary_plural": "These pages contain <p> tags with no content inside.",
+	"why_it_matters": "Empty paragraph tags can be announced by screen readers as blank lines or pauses, which may confuse users or disrupt reading flow. They can also interfere with visual layout or spacing, especially in assistive technology or mobile contexts.",
+	"how_to_fix": "Remove the empty <p> tags from your content. If spacing is needed between sections, use margin, padding, or a visual spacer block instead of inserting blank paragraphs.",
+	"references": [
+		{
+			"text": "MDN Web Docs: The Paragraph Element - Accessibility",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/p#accessibility"
+		},
+		{
+			"text": "WordPress Spacer Block",
+			"url": "https://wordpress.org/documentation/article/spacer-block/"
+		},
+		{
+			"text": "MDN Web Docs: CSS Padding",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/CSS/padding"
+		},
+		{
+			"text": "MDN Web Docs: CSS Margin",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/CSS/margin"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help7870",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive" ]
+}

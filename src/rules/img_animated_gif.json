@@ -1,0 +1,27 @@
+{
+	"combines": [ "img_animated" ],
+	"title": "Image Animated GIF",
+	"rule_type": "warning",
+	"severity": 2,
+	"wcag": "2.2.2",
+	"summary": "This element is an animated image file (e.g., GIF or animated WebP).",
+	"summary_plural": "These elements are animated image files (e.g., GIFs or animated WebPs).",
+	"why_it_matters": "Animated images can be distracting, induce seizures in some individuals, or create cognitive load. WCAG guidelines require that animations that flash or loop continuously provide a mechanism to pause, stop, or hide them.",
+	"how_to_fix": "Replace the animated image with a static image or a video that includes controls. If you must use an animated image, ensure it does not flash more than three times per second and provide pause or stop controls if it plays for more than 5 seconds. If you have confirmed the image is accessible and pauseable, you can dismiss this warning in Accessibility Checker.",
+	"references": [
+		{
+			"text": "Should you use animated GIFs?",
+			"url": "https://theadminbar.com/accessibility-weekly/should-you-use-animated-gifs/"
+		},
+		{
+			"text": "W3C: G152: Setting animated gif images to stop blinking after n cycles (within 5 seconds)",
+			"url": "https://www.w3.org/TR/WCAG20-TECHS/G152.html"
+		},
+		{
+			"text": "Pause Animated GIFs Plugin",
+			"url": "https://github.com/equalizedigital/accessibility-pause-animated-gifs"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help4428",
+	"affected_disabilities": [ "seizure_disorders", "cognitive", "vestibular_disorders" ]
+}

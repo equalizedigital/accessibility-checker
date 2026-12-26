@@ -1,0 +1,23 @@
+{
+	"combines": [ "form-field-multiple-labels" ],
+	"title": "Duplicate Form Label",
+	"rule_type": "error",
+	"severity": 3,
+	"wcag": "1.3.1",
+	"summary": "This form field has more than one label associated with it.",
+	"summary_plural": "These form fields have more than one label associated with them.",
+	"why_it_matters": "Assistive technologies rely on a one-to-one relationship between form fields and labels to provide accurate guidance to users. When multiple labels are associated with the same field, it can confuse screen reader users and make form completion difficult as the screen reader may read the incorrect label for a field.",
+	"how_to_fix": "Ensure each form field has only one `<label>` element associated with it. If multiple labels are present, remove extras or consolidate them into a single `<label>` with a clear description. Make sure each `<label>` element correctly references its form field using the `for=\"\"` attribute and that all elements on the page have unique IDs. This error happens when you have the same form embedded on a page twice and can be resolved by creating unique forms for different parts of a page rather than repeating the same form throughout.",
+	"references": [
+		{
+			"text": "MDN: <label> – The HTML Label element",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/label"
+		},
+		{
+			"text": "W3C: H44 – Using label elements to associate text labels with form controls",
+			"url": "https://www.w3.org/WAI/WCAG21/Techniques/html/H44"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1954",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive" ]
+}

@@ -16,6 +16,7 @@ WordPress plugin (Equalize Digital) for in-post accessibility scanning and WCAG 
 
 ```bash
 npm run build | dev              # webpack prod / watch
+npm run build:rules              # regenerate the rule data from src/rules/ (commit the result)
 npm run lint                     # phpcs + eslint + stylelint (all three)
 npm run lint:php[:fix]           # phpcs / phpcbf
 npm run lint:js[:fix]            # wp-scripts eslint
@@ -44,21 +45,29 @@ composer lint                    # parallel-lint syntax check
 
 ### Rules
 
-Rules run client-side via a customized axe-core scan (`src/pageScanner`). Each rule has a **JS rule definition**, one or more **JS checks**, and a **PHP Rule class** carrying the user-facing metadata (title, summary, how-to-fix, WCAG mapping, severity).
+Rules run client-side via a customized axe-core scan (`src/pageScanner`). Each rule has a **rule file** (`src/rules/<slug>.json`) with the user-facing metadata (title, summary, how-to-fix, WCAG mapping, severity). Custom rules also have a **JS rule definition** and one or more **JS checks**; stock axe-core rules don't.
 
-- `edac_register_rules()` → `RuleRegistry::load_rules()` (loads everything in `Rules/Rule/`, each a `RuleInterface`), filterable by `edac_filter_register_rules`.
+- `edac_register_rules()` → `RuleRegistry::load_rules()` (returns the generated `includes/classes/Rules/rules.php`), filterable by `edac_filter_register_rules`.
 - Fixes register on `plugins_loaded` priority 20; code adding fixes must hook below 20.
-- **A JS rule's `id` must equal its PHP rule `slug`, exactly** — otherwise results never map to the metadata. IDs are `snake_case`; filenames are `kebab-case`.
+- `npm run build:rules` generates `includes/classes/Rules/rules.php` and `src/pageScanner/config/axe-rules.json` (the stock axe-core rules to run, with the impact for their severity). Commit both, never edit them; a Jest test fails when they are out of date. It is PHP with literal strings because WordPress.org finds no translatable strings in JSON.
+- **A JS rule's `id` must equal its rule file's name (the `slug`), or be listed in its `combines`** — otherwise results never map to the metadata. IDs and rule files are `snake_case`; JS filenames are `kebab-case`. The JS rule's `impact` must match the severity (1 critical, 2 serious, 3 moderate, 4 minor); a Jest test checks it.
 
-Adding a rule `example_rule` touches five places:
+A rule file:
+
+- Always needs `how_to_fix` and `affected_disabilities` (values from the `AffectedDisabilities` constants), and `title`, `rule_type` (`error`/`warning`), `severity` (1–4, lower = more severe), `wcag`, `summary`, `summary_plural` and `info_url` unless axe-core fills them in. Optional: `why_it_matters`, `references`, `fixes` (slugs), `viewable`, `combines` (scanner rule IDs reported as this rule).
+- Put code in backticks and other text that translators must not change in braces: ``Use `lang`.``, `At most {300} characters.` They become numbered placeholders. ``{2:`lang`}`` sets the number, which only exists to keep the strings that are already translated.
+- Changing a text discards its translations.
+
+Adding a **stock axe-core rule** takes one file, `src/rules/example_rule.json`, with the axe ID in `combines`, `how_to_fix` and `affected_disabilities`. Everything else defaults to what axe-core says; write your own where that isn't good enough. `wcag` has no default for best-practice rules and must be a number from `includes/wcag.php`. Then run `npm run build:rules` and add a Jest test.
+
+Adding a **custom rule** `example_rule` touches four places:
 
 1. `src/pageScanner/rules/example-rule.js` — default-exports an axe rule object: `id`, `selector`, `excludeHidden`, `tags`, `all`/`any`/`none`, `metadata`.
 2. `src/pageScanner/checks/example-check.js` — default-exports `{ id, evaluate( node ) }`. `evaluate` runs per matched node on every scan, so keep it fast and hoist constant lookups out of loops.
-3. `src/pageScanner/config/rules.js` — import both, add the rule to `rulesArray` and the check to `checksArray`. `customRuleIdsArray` derives from `rulesArray`; stock axe-core rules live in `standardRuleIdsArray` instead.
-4. `includes/classes/Rules/Rule/ExampleRule.php` — implements `RuleInterface` with static `get_rule(): array`. Copy an existing rule (e.g. `ImgAltEmptyRule.php`) for the exact shape. Key fields: `slug` (= the JS `id`), `rule_type` (`error`/`warning`), `ruleset => 'js'`, `wcag`, `severity` (1–4, lower = more severe), `affected_disabilities` (constants from `AffectedDisabilities`), plus `title`, `summary`, `summary_plural`, `why_it_matters`, `how_to_fix`, `references`, `info_url`.
-5. `includes/classes/Rules/RuleRegistry.php` — add the class to the `$rule_classes` array.
+3. `src/pageScanner/config/rules.js` — import both, add the rule to `rulesArray` and the check to `checksArray`. `customRuleIdsArray` derives from `rulesArray`; stock axe-core rules come from `axe-rules.json` instead.
+4. `src/rules/example_rule.json` — see above; copy an existing one (e.g. `img_alt_empty.json`). Then `npm run build:rules`.
 
-Then: Jest tests in `tests/jest/rules/` — one file per rule, importing the rule from `../../../src/pageScanner/rules/<rule>.js` and its check file or files from `../../../src/pageScanner/checks/` by their actual paths. Do not derive the check name from the rule: most don't match (`possible-heading.js` uses `checks/paragraph-styled-as-header.js`) and one rule can use several checks. Checks have no test directory of their own; a check is covered through its rule's test. Cover both fixtures that should flag *and* ones that should pass — false-positive regressions are the common failure here. Name the file in camelCase after the rule file you changed (`src/pageScanner/rules/img-alt-empty.js` → `tests/jest/rules/imgAltEmpty.test.js`). Not every existing rule test matches its source file name, so never infer coverage from a filename match. `tests/phpunit/RegisterRulesTest.php` validates rule definitions if you touched PHP metadata. `npm run build` before the rule appears on a running site.
+Then: Jest tests in `tests/jest/rules/` — one file per rule, importing the rule from `../../../src/pageScanner/rules/<rule>.js` and its check file or files from `../../../src/pageScanner/checks/` by their actual paths. Do not derive the check name from the rule: most don't match (`possible-heading.js` uses `checks/paragraph-styled-as-header.js`) and one rule can use several checks. Checks have no test directory of their own; a check is covered through its rule's test. Cover both fixtures that should flag *and* ones that should pass — false-positive regressions are the common failure here. Name the file in camelCase after the rule file you changed (`src/pageScanner/rules/img-alt-empty.js` → `tests/jest/rules/imgAltEmpty.test.js`). Not every existing rule test matches its source file name, so never infer coverage from a filename match. `tests/phpunit/RegisterRulesTest.php` validates the generated rule data. `npm run build` before the rule appears on a running site.
 
 Fixable issues are a separate system: `includes/classes/Fixes/` (`FixesManager`, `FixInterface`) plus front-end JS in `src/frontendFixes/`. A rule does not need a fix.
 
@@ -82,7 +91,7 @@ Which checks apply:
 | JS in `src/` | `npm run test:jest`, `npm run lint:js` |
 | CSS/SCSS | `npm run lint:css` |
 | PHP anywhere | PHPUnit (docker), `npm run lint:php`, `npm run phpstan` |
-| Rule metadata (PHP Rule classes) | PHPUnit `RegisterRulesTest`, plus Jest if the JS side changed |
+| Rule files (`src/rules/`) | `npm run build:rules`, Jest, PHPUnit `RegisterRulesTest` |
 | Hooks added/renamed | `composer generate-hooks-docs` — `verify-hooks-docs.yml` runs it weekly and opens a PR if `docs/hooks.md` is stale; no check fails |
 
 - PHPUnit runs in docker against the WP test suite: `npm run test:php` once to set up, then `test:php:run`, `test:php:stop`. Tests in `tests/phpunit/`; PSR-4 helpers under `EqualizeDigital\AccessibilityChecker\Tests\TestHelpers\`.

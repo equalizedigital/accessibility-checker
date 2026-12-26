@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'src/**/*.js'
+      - 'src/**/*.json'
+      - 'scripts/build-rules.js'
+      - 'includes/classes/Rules/rules.php'
+      - 'package-lock.json'
       - 'tests/**/*.js'
 
 jobs:

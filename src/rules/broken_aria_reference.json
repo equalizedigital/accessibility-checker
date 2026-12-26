@@ -1,0 +1,27 @@
+{
+	"combines": [ "aria_broken_reference" ],
+	"title": "Broken ARIA Reference",
+	"rule_type": "error",
+	"severity": 2,
+	"wcag": "4.1.2",
+	"summary": "This element uses an ARIA attribute that references another element which does not exist or is not properly labeled.",
+	"summary_plural": "These elements use ARIA attributes that reference other elements which do not exist or are not properly labeled.",
+	"why_it_matters": "ARIA attributes like aria-labelledby and aria-describedby are used to improve accessibility by connecting elements to their labels or descriptions. If the reference target does not exist, users of assistive technology will miss important context or instructions.",
+	"how_to_fix": "Inspect the ARIA attributes (such as aria-labelledby or aria-describedby) on the flagged elements and ensure that each one points to a valid, correctly labeled ID that exists in the document.",
+	"references": [
+		{
+			"text": "MDN Web Docs: ARIA: aria-labelledby attribute",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-labelledby"
+		},
+		{
+			"text": "MDN Web Docs: ARIA: aria-describedby attribute",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-describedby"
+		},
+		{
+			"text": "ARIA for Beginners (Webinar)",
+			"url": "https://equalizedigital.com/aria-for-beginners-maria-maldonado/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1956",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "mobility" ]
+}
