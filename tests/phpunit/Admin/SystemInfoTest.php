@@ -11,6 +11,69 @@ use EqualizeDigital\AccessibilityChecker\SystemInfo\SystemInfo;
  * Tests for SystemInfo static helper methods.
  */
 class SystemInfoTest extends WP_UnitTestCase {
+
+	/**
+	 * Fixture plugin files written into the plugins directory by this class.
+	 *
+	 * @var string[]
+	 */
+	private $fixture_plugins = [];
+
+	/**
+	 * Make fixture plugins the active plugins for each test.
+	 *
+	 * The suite loads the plugin under test from mu-plugins, so the active_plugins
+	 * option is empty and every active-plugin payload assertion would pass without
+	 * ever entering get_active_plugins()'s loop. The fixtures have to live in the
+	 * plugins directory because that is the only place WordPress resolves an
+	 * active plugin from.
+	 *
+	 * @return void
+	 */
+	public function setUp(): void {
+		parent::setUp();
+
+		$fixtures = [
+			'edac-fixture-plugin.php'     => "<?php\n/**\n * Plugin Name: EDAC Fixture Plugin\n * Version: 1.2.3\n */\n",
+			'edac-fixture-no-version.php' => "<?php\n/**\n * Plugin Name: EDAC Fixture Without Version\n */\n",
+		];
+
+		foreach ( $fixtures as $file => $contents ) {
+			$path = WP_PLUGIN_DIR . '/' . $file;
+
+			// phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_file_put_contents -- Written into the plugins directory so WordPress resolves it as an active plugin.
+			file_put_contents( $path, $contents );
+
+			$this->fixture_plugins[] = $path;
+		}
+
+		update_option( 'active_plugins', array_keys( $fixtures ) );
+
+		$this->assertCount(
+			count( $fixtures ),
+			wp_get_active_and_valid_plugins(),
+			'The fixture plugins must resolve to active and valid plugin paths.'
+		);
+	}
+
+	/**
+	 * Remove the fixture plugin files.
+	 *
+	 * @return void
+	 */
+	public function tearDown(): void {
+		foreach ( $this->fixture_plugins as $path ) {
+			if ( file_exists( $path ) ) {
+				// phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_unlink -- Removing this class's own fixture.
+				unlink( $path );
+			}
+		}
+
+		$this->fixture_plugins = [];
+
+		parent::tearDown();
+	}
+
 	/**
 	 * Returns normalized tags for a theme.
 	 *
@@ -90,6 +153,7 @@ class SystemInfoTest extends WP_UnitTestCase {
 		$result = SystemInfo::get_active_plugins();
 
 		$this->assertIsArray( $result );
+		$this->assertNotEmpty( $result, 'The seeded active plugin should produce at least one entry.' );
 	}
 
 	/**
@@ -99,12 +163,7 @@ class SystemInfoTest extends WP_UnitTestCase {
 	 */
 	public function testGetActivePluginsEntriesHaveRequiredKeys() {
 		$result = SystemInfo::get_active_plugins();
-		$this->assertIsArray( $result );
-
-		if ( [] === $result ) {
-			$this->assertEmpty( $result );
-			return;
-		}
+		$this->assertNotEmpty( $result, 'The seeded active plugin should produce at least one entry.' );
 
 		foreach ( $result as $plugin ) {
 			$this->assertArrayHasKey( 'name', $plugin );
@@ -120,12 +179,7 @@ class SystemInfoTest extends WP_UnitTestCase {
 	 */
 	public function testGetActivePluginsEntriesAreAllStrings() {
 		$result = SystemInfo::get_active_plugins();
-		$this->assertIsArray( $result );
-
-		if ( [] === $result ) {
-			$this->assertEmpty( $result );
-			return;
-		}
+		$this->assertNotEmpty( $result, 'The seeded active plugin should produce at least one entry.' );
 
 		foreach ( $result as $plugin ) {
 			$this->assertIsString( $plugin['name'] );
@@ -158,6 +212,32 @@ class SystemInfoTest extends WP_UnitTestCase {
 		sort( $actual_slugs );
 
 		$this->assertSame( $expected_slugs, $actual_slugs );
+	}
+
+	/**
+	 * The payload reports each active plugin's header name and version.
+	 *
+	 * A plugin without a Version header reports an empty version rather than
+	 * dropping the key, so consumers can rely on the shape.
+	 *
+	 * @return void
+	 */
+	public function testGetActivePluginsReportsEachPluginsNameSlugAndVersion() {
+		$this->assertSame(
+			[
+				[
+					'name'    => 'EDAC Fixture Plugin',
+					'slug'    => 'edac-fixture-plugin',
+					'version' => '1.2.3',
+				],
+				[
+					'name'    => 'EDAC Fixture Without Version',
+					'slug'    => 'edac-fixture-no-version',
+					'version' => '',
+				],
+			],
+			SystemInfo::get_active_plugins()
+		);
 	}
 
 	/**
