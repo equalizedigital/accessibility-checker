@@ -1017,4 +1017,77 @@ class ScanIssueMatchingTest extends WP_UnitTestCase {
 		$this->assertSame( [ '1', '1', '1' ], wp_list_pluck( $rows, 'ignre' ) );
 		$this->assertSame( $after, wp_list_pluck( $rows, 'selector' ) );
 	}
+
+	/** Changing a post's type clears an unmatched saved issue with the type its row still carries. */
+	public function test_post_type_change_clears_an_unmatched_saved_issue() {
+		$this->scan( [ $this->violation( '.fa-star' ) ] );
+
+		set_post_type( $this->post_id, 'page' );
+		$this->scan( [ $this->violation( '.fa-trash', self::TRASH ) ] );
+
+		$rows = $this->rows();
+		$this->assertSame( [ '.fa-trash' ], wp_list_pluck( $rows, 'selector' ) );
+		$this->assertSame( 'page', $rows[0]['type'] );
+	}
+
+	/** A fallback finding with no selector names no element, so it leaves a saved issue where it is. */
+	public function test_fallback_finding_without_a_selector_leaves_the_saved_issue_alone() {
+		$this->scan( [ $this->violation( '.fa-star' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+
+		$this->scan(
+			[
+				$this->violation( '.fa-star' ),
+				array_merge( $this->fallback_violation( '.fa-star', '' ), [ 'selector' => [] ] ),
+			]
+		);
+
+		$this->assert_only_dismissed( '.fa-star' );
+		$this->assertCount( 1, $this->rows() );
+	}
+
+	/** A finding with no selector matches no element, so it does not take a saved issue's dismissal. */
+	public function test_finding_without_a_selector_does_not_take_a_saved_dismissal() {
+		$this->scan( [ $this->violation( '.fa-star' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+
+		$this->scan( [ array_merge( $this->violation( '.fa-star' ), [ 'selector' => [] ] ) ] );
+
+		$this->assertSame( [ '0' ], wp_list_pluck( $this->rows(), 'ignre' ) );
+	}
+
+	/** More identical findings than saved issues: a dismissal is not guessed onto a new copy. */
+	public function test_more_identical_findings_than_saved_issues_leave_the_dismissal_where_it_is() {
+		$this->scan(
+			[
+				$this->violation( 'div:nth-child(1) > i', self::STAR, 'html > body > div:nth-child(1) > i' ),
+				$this->violation( 'div:nth-child(2) > i', self::STAR, 'html > body > div:nth-child(2) > i' ),
+			]
+		);
+		$this->dismiss( $this->rows()[1]['id'] );
+
+		$this->scan(
+			[
+				$this->violation( 'div:nth-child(2) > i', self::STAR, 'html > body > div:nth-child(2) > i' ),
+				$this->violation( 'div:nth-child(3) > i', self::STAR, 'html > body > div:nth-child(3) > i' ),
+				$this->violation( 'div:nth-child(4) > i', self::STAR, 'html > body > div:nth-child(4) > i' ),
+			]
+		);
+
+		$this->assert_only_dismissed( 'div:nth-child(2) > i' );
+		$this->assertCount( 3, $this->rows() );
+	}
+
+	/** A dismissed issue among identical elements is not handed to another copy on the next scan. */
+	public function test_dismissed_issue_is_not_handed_to_another_identical_copy() {
+		$first  = $this->violation( '.first > i', self::STAR, 'html > body > div:nth-child(1) > i' );
+		$second = $this->violation( '.second > i', self::STAR, 'html > body > div:nth-child(2) > i' );
+		$this->scan( [ $first, $second, $this->violation( '.third > i', self::STAR, 'html > body > div:nth-child(3) > i' ) ] );
+		$this->dismiss( $this->rows()[0]['id'] );
+
+		$this->scan( [ $first, $second ] );
+
+		$this->assert_only_dismissed( '.first > i' );
+		$this->assertCount( 2, $this->rows() );
+	}
 }
