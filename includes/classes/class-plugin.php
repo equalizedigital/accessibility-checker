@@ -11,6 +11,7 @@ use EDAC\Admin\Admin;
 use EDAC\Admin\Meta_Boxes;
 use EDAC\Admin\Orphaned_Issues_Cleanup;
 use EqualizeDigital\AccessibilityChecker\Admin\AdminPage\AccessibilityReportsPage;
+use EqualizeDigital\AccessibilityChecker\AccessibilityButton;
 use EqualizeDigital\AccessibilityChecker\Blocks\SimplifiedSummaryBlock;
 use EqualizeDigital\AccessibilityChecker\MyDot\Connector;
 use EqualizeDigital\AccessibilityChecker\Shortcodes\SimplifiedSummaryShortcode;
@@ -55,6 +56,9 @@ class Plugin {
 
 		$simplified_summary_shortcode = new SimplifiedSummaryShortcode();
 		$simplified_summary_shortcode->init_hooks();
+
+		$accessibility_button = new AccessibilityButton();
+		$accessibility_button->init_hooks();
 
 		$this->register_fixes_manager();
 		$this->register_sr_only_meta_hooks();

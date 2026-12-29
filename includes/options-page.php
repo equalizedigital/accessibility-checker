@@ -798,7 +798,7 @@ function edac_register_setting() {
 
 	add_settings_section(
 		'edac_footer_accessibility_statement',
-		__( 'Footer Accessibility Statement', 'accessibility-checker' ),
+		__( 'Accessibility Statement', 'accessibility-checker' ),
 		'edac_footer_accessibility_statement_cb',
 		'edac_settings'
 	);
@@ -916,11 +916,32 @@ function edac_register_setting() {
 
 	add_settings_field(
 		'edac_accessibility_policy_page',
-		__( 'Accessibility Policy page', 'accessibility-checker' ),
+		__( 'Full URL to accessibility policy (starting with https://)', 'accessibility-checker' ),
 		'edac_accessibility_policy_page_cb',
 		'edac_settings',
 		'edac_footer_accessibility_statement',
 		[ 'label_for' => 'edac_accessibility_policy_page' ]
+	);
+
+	add_settings_field(
+		'edac_include_accessibility_help_link',
+		__( 'Include Accessibility Help Link', 'accessibility-checker' ),
+		'edac_include_accessibility_help_link_cb',
+		'edac_settings',
+		'edac_footer_accessibility_statement',
+		[ 'label_for' => 'edac_include_accessibility_help_link' ]
+	);
+
+	add_settings_field(
+		'edac_accessibility_help_link_url',
+		__( 'Accessibility Help Link URL', 'accessibility-checker' ),
+		'edac_accessibility_help_link_url_cb',
+		'edac_settings',
+		'edac_footer_accessibility_statement',
+		[
+			'label_for' => 'edac_accessibility_help_link_url',
+			'class'     => 'edac-help-link-dependent',
+		]
 	);
 
 	add_settings_field(
@@ -929,6 +950,51 @@ function edac_register_setting() {
 		'edac_accessibility_statement_preview_cb',
 		'edac_settings',
 		'edac_footer_accessibility_statement'
+	);
+
+	add_settings_field(
+		'edac_accessibility_button_enabled',
+		__( 'Accessibility Button', 'accessibility-checker' ),
+		'edac_accessibility_button_enabled_cb',
+		'edac_settings',
+		'edac_footer_accessibility_statement',
+		[ 'label_for' => 'edac_accessibility_button_enabled' ]
+	);
+
+	add_settings_field(
+		'edac_accessibility_button_position',
+		__( 'Accessibility Button Position', 'accessibility-checker' ),
+		'edac_accessibility_button_position_cb',
+		'edac_settings',
+		'edac_footer_accessibility_statement',
+		[
+			'label_for' => 'edac_accessibility_button_position',
+			'class'     => 'edac-accessibility-button-dependent',
+		]
+	);
+
+	add_settings_field(
+		'edac_accessibility_button_style',
+		__( 'Accessibility Button Style', 'accessibility-checker' ),
+		'edac_accessibility_button_style_cb',
+		'edac_settings',
+		'edac_footer_accessibility_statement',
+		[
+			'label_for' => 'edac_accessibility_button_style',
+			'class'     => 'edac-accessibility-button-dependent',
+		]
+	);
+
+	add_settings_field(
+		'edac_accessibility_button_modal_text',
+		__( 'Accessibility Button Modal Text', 'accessibility-checker' ),
+		'edac_accessibility_button_modal_text_cb',
+		'edac_settings',
+		'edac_footer_accessibility_statement',
+		[
+			'label_for' => 'edac_accessibility_button_modal_text',
+			'class'     => 'edac-accessibility-button-dependent',
+		]
 	);
 
 	add_settings_field(
@@ -965,6 +1031,12 @@ function edac_register_setting() {
 	register_setting( 'edac_settings', 'edac_add_footer_accessibility_statement', 'edac_sanitize_checkbox' );
 	register_setting( 'edac_settings', 'edac_include_accessibility_statement_link', 'edac_sanitize_checkbox' );
 	register_setting( 'edac_settings', 'edac_accessibility_policy_page', 'edac_sanitize_accessibility_policy_page' );
+	register_setting( 'edac_settings', 'edac_include_accessibility_help_link', 'edac_sanitize_checkbox' );
+	register_setting( 'edac_settings', 'edac_accessibility_help_link_url', 'edac_sanitize_accessibility_help_link_url' );
+	register_setting( 'edac_settings', 'edac_accessibility_button_enabled', 'edac_sanitize_checkbox' );
+	register_setting( 'edac_settings', 'edac_accessibility_button_position', 'edac_sanitize_accessibility_button_position' );
+	register_setting( 'edac_settings', 'edac_accessibility_button_style', 'edac_sanitize_accessibility_button_style' );
+	register_setting( 'edac_settings', 'edac_accessibility_button_modal_text', 'sanitize_textarea_field' );
 
 	register_setting( 'edac_settings', 'edac_frontend_highlighter_position', 'edac_sanitize_frontend_highlighter_position' );
 
@@ -1042,7 +1114,7 @@ function edac_simplified_summary_cb() {
  */
 function edac_footer_accessibility_statement_cb() {
 	echo '<p>';
-	echo esc_html__( 'Are you thinking "Wow, this plugin is amazing" and is it helping you make your website more accessible? Share your efforts to make your website more accessible with your customers and let them know you\'re using Accessibility Checker to ensure all people can use your website. Add a small text-only link and statement in the footer of your website.', 'accessibility-checker' );
+	echo esc_html__( 'Share your efforts to make your website more accessible with your customers and let them know you\'re using Accessibility Checker to ensure all people can use your website.', 'accessibility-checker' );
 	echo '</p>';
 }
 
@@ -1414,9 +1486,21 @@ function edac_add_footer_accessibility_statement_cb() {
 	?>
 	<fieldset>
 		<label>
-			<input type="checkbox" name="edac_add_footer_accessibility_statement" id="edac_add_footer_accessibility_statement" value="1" <?php checked( $option, 1 ); ?>>
+			<input type="checkbox" name="edac_add_footer_accessibility_statement" id="edac_add_footer_accessibility_statement" value="1" <?php checked( $option, 1 ); ?> aria-describedby="edac_add_footer_accessibility_statement_description">
 			<?php esc_html_e( 'Add Footer Accessibility Statement', 'accessibility-checker' ); ?>
 		</label>
+		<p id="edac_add_footer_accessibility_statement_description" class="description">
+			<?php
+			echo wp_kses_post(
+				sprintf(
+					// translators: %1$s is the site name; %2$s is a link with the text "Accessibility Checker".
+					__( 'Adds this text to the footer of your website: %1$s uses %2$s to monitor our website\'s accessibility.', 'accessibility-checker' ),
+					'<strong>' . esc_html( get_bloginfo( 'name' ) ) . '</strong>',
+					'<a href="' . esc_url( 'https://equalizedigital.com/accessibility-checker' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Accessibility Checker', 'accessibility-checker' ) . '</a>'
+				)
+			);
+			?>
+		</p>
 	</fieldset>
 	<?php
 }
@@ -1467,6 +1551,142 @@ function edac_sanitize_accessibility_policy_page( $page ) {
 	if ( $page ) {
 		return esc_url( $page );
 	}
+}
+
+/**
+ * Render the checkbox input field for including an accessibility help link.
+ */
+function edac_include_accessibility_help_link_cb() {
+
+	$option = get_option( 'edac_include_accessibility_help_link' ) ? get_option( 'edac_include_accessibility_help_link' ) : false;
+
+	?>
+	<fieldset>
+		<label>
+			<input type="checkbox" name="edac_include_accessibility_help_link" id="edac_include_accessibility_help_link" value="1" <?php checked( $option, 1 ); ?>>
+			<?php esc_html_e( 'Include Accessibility Help Link', 'accessibility-checker' ); ?>
+		</label>
+	</fieldset>
+	<?php
+}
+
+/**
+ * Render the URL input field for the accessibility help link.
+ */
+function edac_accessibility_help_link_url_cb() {
+
+	$url = get_option( 'edac_accessibility_help_link_url' );
+	?>
+
+	<input style="width: 100%;" type="url" name="edac_accessibility_help_link_url" id="edac_accessibility_help_link_url" value="<?php echo esc_attr( $url ); ?>">
+
+	<?php
+}
+
+/**
+ * Sanitize the accessibility help link URL before saving.
+ *
+ * @param string $url URL to sanitize.
+ * @return string
+ */
+function edac_sanitize_accessibility_help_link_url( $url ) {
+	return $url ? esc_url_raw( trim( $url ) ) : '';
+}
+
+/**
+ * Render the checkbox input field for enabling the accessibility button.
+ */
+function edac_accessibility_button_enabled_cb() {
+
+	$option = get_option( 'edac_accessibility_button_enabled' ) ? get_option( 'edac_accessibility_button_enabled' ) : false;
+
+	?>
+	<fieldset>
+		<label>
+			<input type="checkbox" name="edac_accessibility_button_enabled" id="edac_accessibility_button_enabled" value="1" <?php checked( $option, 1 ); ?> aria-describedby="edac_accessibility_button_enabled_description">
+			<?php esc_html_e( 'Enable Accessibility Button', 'accessibility-checker' ); ?>
+		</label>
+		<p id="edac_accessibility_button_enabled_description" class="description">
+			<?php esc_html_e( 'Adds a floating accessibility icon button that opens a modal with accessibility information and links.', 'accessibility-checker' ); ?>
+		</p>
+	</fieldset>
+	<?php
+}
+
+/**
+ * Render the select field for the accessibility button position.
+ */
+function edac_accessibility_button_position_cb() {
+
+	$position = \EqualizeDigital\AccessibilityChecker\AccessibilityButton::get_position();
+	$options  = [
+		'left'   => __( 'Left', 'accessibility-checker' ),
+		'right'  => __( 'Right', 'accessibility-checker' ),
+		'manual' => __( 'Manual (use the [edac_accessibility_button] shortcode)', 'accessibility-checker' ),
+	];
+
+	?>
+	<select name="edac_accessibility_button_position" id="edac_accessibility_button_position">
+		<?php foreach ( $options as $value => $label ) : ?>
+			<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $position, $value ); ?>><?php echo esc_html( $label ); ?></option>
+		<?php endforeach; ?>
+	</select>
+	<p class="description"><?php esc_html_e( 'Choose where the button appears, or select Manual to place it with a shortcode.', 'accessibility-checker' ); ?></p>
+	<?php
+}
+
+/**
+ * Sanitize the accessibility button position.
+ *
+ * @param string $position Position value to sanitize.
+ * @return string
+ */
+function edac_sanitize_accessibility_button_position( $position ) {
+	return in_array( $position, [ 'left', 'right', 'manual' ], true ) ? $position : 'right';
+}
+
+/**
+ * Render the select field for the accessibility button style.
+ */
+function edac_accessibility_button_style_cb() {
+
+	$style   = \EqualizeDigital\AccessibilityChecker\AccessibilityButton::get_style();
+	$options = [
+		'dark'  => __( 'Dark background with white icon', 'accessibility-checker' ),
+		'light' => __( 'Light background with black icon', 'accessibility-checker' ),
+	];
+
+	?>
+	<select name="edac_accessibility_button_style" id="edac_accessibility_button_style">
+		<?php foreach ( $options as $value => $label ) : ?>
+			<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $style, $value ); ?>><?php echo esc_html( $label ); ?></option>
+		<?php endforeach; ?>
+	</select>
+	<?php
+}
+
+/**
+ * Sanitize the accessibility button style.
+ *
+ * @param string $style Style value to sanitize.
+ * @return string
+ */
+function edac_sanitize_accessibility_button_style( $style ) {
+	return in_array( $style, [ 'dark', 'light' ], true ) ? $style : 'dark';
+}
+
+/**
+ * Render the textarea for the modal description text.
+ */
+function edac_accessibility_button_modal_text_cb() {
+
+	$text    = get_option( 'edac_accessibility_button_modal_text' );
+	$default = \EqualizeDigital\AccessibilityChecker\AccessibilityButton::get_default_modal_text();
+
+	?>
+	<textarea style="width: 100%;" rows="3" name="edac_accessibility_button_modal_text" id="edac_accessibility_button_modal_text" placeholder="<?php echo esc_attr( $default ); ?>"><?php echo esc_textarea( $text ); ?></textarea>
+	<p class="description"><?php esc_html_e( 'Leave blank to use the default message. The "Read our Accessibility Policy." link is added automatically when an accessibility policy URL is set.', 'accessibility-checker' ); ?></p>
+	<?php
 }
 
 /**

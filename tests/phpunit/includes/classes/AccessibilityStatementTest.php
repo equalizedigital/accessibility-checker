@@ -74,6 +74,36 @@ class AccessibilityStatementTest extends WP_UnitTestCase {
 		$this->accessibility_statement->output_accessibility_statement();
 		$output = ob_get_clean();
 		$this->assertIsString( $output );
+		$this->assertStringContainsString( '<aside class="edac-accessibility-statement-region" aria-label="Accessibility Information">', $output );
+		$this->assertStringContainsString( '</aside>', $output );
+	}
+
+	/**
+	 * Tests that the help link is appended after the policy link when enabled.
+	 */
+	public function test_get_accessibility_statement_includes_help_link() {
+		update_option( 'edac_include_accessibility_help_link', 1 );
+		update_option( 'edac_accessibility_help_link_url', 'https://example.com/help' );
+
+		$statement = $this->accessibility_statement->get_accessibility_statement();
+
+		$this->assertStringContainsString( '<a href="https://example.com/help">Get accessibility help.</a>', $statement );
+		$this->assertGreaterThan(
+			strpos( $statement, 'Accessibility Policy' ),
+			strpos( $statement, 'Get accessibility help.' )
+		);
+	}
+
+	/**
+	 * Tests that the help link is omitted when the setting is off or has no URL.
+	 */
+	public function test_get_accessibility_statement_omits_help_link_without_url() {
+		update_option( 'edac_include_accessibility_help_link', 1 );
+		delete_option( 'edac_accessibility_help_link_url' );
+
+		$statement = $this->accessibility_statement->get_accessibility_statement();
+
+		$this->assertStringNotContainsString( 'Get accessibility help.', $statement );
 	}
 
 	/**
@@ -87,6 +117,7 @@ class AccessibilityStatementTest extends WP_UnitTestCase {
 		delete_option( 'edac_add_footer_accessibility_statement' );
 		delete_option( 'edac_include_accessibility_statement_link' );
 		delete_option( 'edac_accessibility_policy_page' );
+		delete_option( 'edac_include_accessibility_help_link' );
 
 		ob_start();
 		$this->accessibility_statement->output_accessibility_statement();
@@ -104,6 +135,8 @@ class AccessibilityStatementTest extends WP_UnitTestCase {
 		delete_option( 'edac_add_footer_accessibility_statement' );
 		delete_option( 'edac_include_accessibility_statement_link' );
 		delete_option( 'edac_accessibility_policy_page' );
+		delete_option( 'edac_include_accessibility_help_link' );
+		delete_option( 'edac_accessibility_help_link_url' );
 
 		parent::tearDown();
 	}
