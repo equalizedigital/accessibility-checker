@@ -15,7 +15,14 @@ export default {
 			// children hidden on their own are counted, then put the original style back. A visible
 			// button is never touched, so no extra style recalculation or DOM mutation happens.
 			const needsOverride = window.getComputedStyle( element ).visibility === 'hidden';
-			const originalStyle = element.getAttribute( 'style' );
+
+			// A transition on the button or a child would keep the old hidden value for the first
+			// read, so transitions are turned off on all of them while the button is forced visible.
+			const overridden = needsOverride
+				? [ element, ...element.getElementsByTagName( '*' ) ].filter( ( el ) => el.style )
+				: [];
+			const originalStyles = overridden.map( ( el ) => el.getAttribute( 'style' ) );
+			overridden.forEach( ( el ) => el.style.setProperty( 'transition', 'none', 'important' ) );
 			if ( needsOverride ) {
 				element.style.setProperty( 'visibility', 'visible', 'important' );
 			}
@@ -30,18 +37,25 @@ export default {
 				} );
 			} finally {
 				if ( needsOverride ) {
-					if ( originalStyle === null ) {
+					// Go back to hidden and read it before transitions are restored, or the page
+					// would run a transition and leave the button visible for a moment.
+					element.style.setProperty( 'visibility', 'hidden', 'important' );
+					overridden.forEach( ( el ) => window.getComputedStyle( el ).visibility );
+				}
+				overridden.forEach( ( el, index ) => {
+					if ( originalStyles[ index ] === null ) {
 						// Browsers keep an empty style="" after removeAttribute() once the style
-						// has been changed through the CSSOM, so remove only our declaration and
+						// has been changed through the CSSOM, so remove only our declarations and
 						// then drop the attribute if nothing else is in it.
-						element.style.removeProperty( 'visibility' );
-						if ( ! element.getAttribute( 'style' ) ) {
-							element.removeAttribute( 'style' );
+						el.style.removeProperty( 'visibility' );
+						el.style.removeProperty( 'transition' );
+						if ( ! el.getAttribute( 'style' ) ) {
+							el.removeAttribute( 'style' );
 						}
 					} else {
-						element.setAttribute( 'style', originalStyle );
+						el.setAttribute( 'style', originalStyles[ index ] );
 					}
-				}
+				} );
 			}
 
 			// Remove all hidden content from text

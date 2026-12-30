@@ -371,5 +371,104 @@ describe( 'Empty Button Validation', () => {
 		expect( document.getElementById( 'no-style' ).hasAttribute( 'style' ) ).toBe( false );
 		expect( document.getElementById( 'with-style' ).getAttribute( 'style' ) ).toBe( 'color: red;' );
 	} );
-} );
 
+	// jsdom does not run CSS transitions, so copy what browsers do: a visibility change starts
+	// at the old value, and the element and its children still compute as hidden.
+	describe( 'with a CSS transition inside a visibility:hidden container', () => {
+		const realGetComputedStyle = window.getComputedStyle;
+
+		const isTransitioning = ( el ) => {
+			for ( let current = el; current; current = current.parentElement ) {
+				if ( current.classList.contains( 'has-transition' ) && current.style.transition !== 'none' ) {
+					return true;
+				}
+			}
+			return false;
+		};
+
+		beforeEach( () => {
+			jest.spyOn( window, 'getComputedStyle' ).mockImplementation( ( el, pseudo ) => {
+				const style = realGetComputedStyle.call( window, el, pseudo );
+				if ( ! isTransitioning( el ) ) {
+					return style;
+				}
+				return new Proxy( style, {
+					get( target, prop ) {
+						if ( prop === 'visibility' ) {
+							return 'hidden';
+						}
+						const value = target[ prop ];
+						return typeof value === 'function' ? value.bind( target ) : value;
+					},
+				} );
+			} );
+		} );
+
+		afterEach( () => {
+			jest.restoreAllMocks();
+		} );
+
+		const transitionCases = [
+			{
+				name: 'should pass for an Elementor submit button with a transition on the button',
+				html: '<button class="elementor-button has-transition" type="submit"><span class="elementor-button-content-wrapper"><span class="elementor-button-text">Send us your question</span></span></button>',
+				shouldPass: true,
+			},
+			{
+				name: 'should pass for a button with a transition on its child',
+				html: '<button><span class="has-transition">Send</span></button>',
+				shouldPass: true,
+			},
+			{
+				name: 'should fail for a button with a transition and no text',
+				html: '<button class="has-transition"><svg aria-hidden="true"><path d="M0 0"></path></svg></button>',
+				shouldPass: false,
+			},
+			{
+				name: 'should fail for a button with a transition and only text hidden on its own',
+				html: '<button class="has-transition"><span style="visibility: hidden;">Close</span></button>',
+				shouldPass: false,
+			},
+		];
+
+		test.each( transitionCases )( '$name', async ( { html, shouldPass } ) => {
+			document.body.innerHTML = `<div style="visibility: hidden;">${ html }</div>`;
+
+			const results = await axe.run( document.body, {
+				runOnly: [ 'empty_button' ],
+			} );
+
+			expect( results.violations ).toHaveLength( shouldPass ? 0 : 1 );
+		} );
+
+		test( 'should restore the style attributes of the button and its children', async () => {
+			const html = '<div style="visibility: hidden;"><button class="has-transition" style="color: red; transition: all 0.3s;"><span>Go</span><span style="color: blue;">now</span></button></div>';
+			document.body.innerHTML = html;
+
+			await axe.run( document.body, {
+				runOnly: [ 'empty_button' ],
+			} );
+
+			expect( document.body.innerHTML ).toBe( html );
+		} );
+
+		test( 'should read the button as hidden again before transitions are restored', async () => {
+			document.body.innerHTML = '<div style="visibility: hidden;"><button class="has-transition"><span>Go</span></button></div>';
+			const button = document.querySelector( 'button' );
+			const getStyle = window.getComputedStyle.getMockImplementation();
+			let hiddenReads = 0;
+			window.getComputedStyle.mockImplementation( ( el, pseudo ) => {
+				if ( el === button && el.style.visibility === 'hidden' && el.style.transition === 'none' ) {
+					hiddenReads++;
+				}
+				return getStyle( el, pseudo );
+			} );
+
+			await axe.run( document.body, {
+				runOnly: [ 'empty_button' ],
+			} );
+
+			expect( hiddenReads ).toBeGreaterThan( 0 );
+		} );
+	} );
+} );
