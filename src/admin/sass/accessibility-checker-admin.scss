@@ -677,6 +677,21 @@
 					display: block;
 				}
 			}
+
+			&-summary-label {
+				display: block;
+				font-weight: 600;
+			}
+
+			&-summary-editor {
+				margin: 4px 0 1em;
+			}
+
+			&-formatting-warning {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
 		}
 	}
 }
