@@ -138,11 +138,14 @@ const injectIframe = ( previewUrl, postID ) => {
 		if ( iframeDocument ) {
 			const landmarkTypes = window?.edac_editor_app?.landmarkTypes;
 
-			if ( window?.edac_editor_app?.maxAltLength || landmarkTypes ) {
+			const customStrings = window?.edac_editor_app?.customStrings;
+
+			if ( window?.edac_editor_app?.maxAltLength || landmarkTypes || customStrings ) {
 				// Pass scan overrides into the iframe's own window so pageScanner.bundle.js
 				// (injected below, into this same iframe document) can read them.
 				iframeDocument.defaultView.scanOptions = {
 					maxAltLength: window.edac_editor_app.maxAltLength,
+					customStrings,
 					...( landmarkTypes && {
 						landmarkTags: landmarkTypes.tags,
 						landmarkRoles: landmarkTypes.roles,

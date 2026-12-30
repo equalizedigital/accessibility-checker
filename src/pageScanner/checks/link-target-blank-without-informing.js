@@ -3,6 +3,7 @@
  */
 
 import { __ } from '@wordpress/i18n';
+import { getCustomStrings, normalizeMatchText } from '../helpers/getCustomStrings';
 
 const allowedPhrases = [
 	__( 'new window', 'accessibility-checker' ),
@@ -65,5 +66,6 @@ const checkTextHasInfoCallout = ( text ) => {
 	if ( ! text ) {
 		return false;
 	}
-	return allowedPhrases.some( ( phrase ) => text.toLowerCase().includes( phrase ) );
+	const normalizedText = normalizeMatchText( text );
+	return [ ...allowedPhrases, ...getCustomStrings( 'newWindowPhrases' ) ].some( ( phrase ) => normalizedText.includes( phrase ) );
 };

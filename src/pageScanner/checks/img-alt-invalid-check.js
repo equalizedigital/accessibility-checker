@@ -3,6 +3,8 @@
  * Ported from PHP function edac_rule_img_alt_invalid
  */
 
+import { getCustomStrings } from '../helpers/getCustomStrings';
+
 export default {
 	id: 'img_alt_invalid_check',
 	evaluate( node ) {
@@ -32,6 +34,7 @@ export default {
 			'bullet',
 			'image of',
 			'an image',
+			...getCustomStrings( 'altStartsWith' ),
 		];
 		for ( const keyword of startsWithKeywords ) {
 			if ( altTrimmed.startsWith( keyword ) ) {
@@ -43,6 +46,7 @@ export default {
 		const endsWithKeywords = [
 			'image',
 			'graphic',
+			...getCustomStrings( 'altEndsWith' ),
 		];
 		for ( const keyword of endsWithKeywords ) {
 			if ( altTrimmed.endsWith( keyword ) ) {
@@ -67,6 +71,7 @@ export default {
 			'photograph', 'drawing', 'painting', 'artwork', 'logo',
 			'button', 'arrow', 'more', 'spacer', 'blank', 'chart', 'table',
 			'diagram', 'graph', '*',
+			...getCustomStrings( 'altExact' ),
 		];
 		if ( keywords.includes( altTrimmed ) ) {
 			return false;
@@ -75,6 +80,7 @@ export default {
 		// Check if the alt contains a problematic substring
 		const contains = [
 			'_', 'img', 'jpg', 'jpeg', 'apng', 'png', 'svg', 'webp',
+			...getCustomStrings( 'altContains' ),
 		];
 		for ( const substring of contains ) {
 			if ( altTrimmed.includes( substring ) ) {
