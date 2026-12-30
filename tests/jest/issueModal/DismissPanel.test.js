@@ -345,6 +345,62 @@ describe( 'DismissPanel', () => {
 		unmount();
 	} );
 
+	// Comments are stored HTML-escaped, so the panel has to decode them, as text.
+	test.each( [
+		[ 'quotes', 'The &quot;Select files&quot; button', 'The "Select files" button' ],
+		[ 'apostrophes', 'It&#039;s decorative', "It's decorative" ],
+		[ 'ampersands', 'Terms &amp; conditions', 'Terms & conditions' ],
+		[ 'angle brackets', '1 &lt; 2 &gt; 0', '1 < 2 > 0' ],
+		[ 'markup', '&lt;strong&gt;Safe&lt;/strong&gt;&lt;img src=x onerror=alert(1)&gt;', '<strong>Safe</strong><img src=x onerror=alert(1)>' ],
+	] )( 'shows %s in a saved comment as typed', ( name, stored, typed ) => {
+		const { container, unmount } = renderReact(
+			<DismissPanel
+				issue={ { id: 10, ignre: '1', ignre_global: 0, ignre_reason: 'false_positive', ignre_comment: stored } }
+				isOpen={ true }
+				onToggle={ jest.fn() }
+				onIgnore={ jest.fn() }
+				onCloseModal={ jest.fn() }
+				isPro={ false }
+			/>,
+		);
+
+		const body = container.querySelector( '.edac-analysis__dismissed-comment-body' );
+		expect( body.textContent ).toBe( typed );
+		expect( body.children ).toHaveLength( 0 );
+
+		unmount();
+	} );
+
+	test( 'shows a comment as typed right after dismissing', async () => {
+		const { toggleIssueDismiss } = require( '../../../src/issueModal/api' );
+		toggleIssueDismiss.mockResolvedValueOnce( {
+			success: true,
+			ignre_reason: 'accessible',
+			ignre_comment: 'The &quot;Select files&quot; button isn&#039;t hidden',
+		} );
+		const { container, unmount } = renderReact(
+			<DismissPanel
+				issue={ { id: 11, ignre: '0', ignre_global: 0 } }
+				isOpen={ true }
+				onToggle={ jest.fn() }
+				onIgnore={ jest.fn() }
+				onCloseModal={ jest.fn() }
+				isPro={ false }
+			/>,
+		);
+
+		await act( async () => {
+			container.querySelector( 'form' ).dispatchEvent(
+				new Event( 'submit', { bubbles: true, cancelable: true } ),
+			);
+		} );
+
+		expect( container.querySelector( '.edac-analysis__dismissed-comment-body' ).textContent )
+			.toBe( 'The "Select files" button isn\'t hidden' );
+
+		unmount();
+	} );
+
 	test( 'shows global dismiss controls for a Pro user with canDismissGlobally', () => {
 		window.edac_editor_app.pro = '1';
 
