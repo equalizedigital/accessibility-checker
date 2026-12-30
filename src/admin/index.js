@@ -19,6 +19,7 @@ import { __ } from '@wordpress/i18n';
 import { announceDismissResult } from './details/announce-dismiss-result';
 import { initIssueDetailsButtons } from './details/open-issue-details';
 import { trackRescanFocus } from './details/rescan-focus';
+import { replaceReadabilityPanel } from './readability/summary-field';
 
 // eslint-disable-next-line camelcase
 const edacScriptVars = edac_script_vars;
@@ -281,7 +282,12 @@ const edacScriptVars = edac_script_vars;
 				if ( true === response.success ) {
 					const responseJSON = JSON.parse( response.data );
 
-					jQuery( '#edac-readability-panel' ).html( responseJSON );
+					// The field is a formatting editor when another plugin adds one.
+					const getSummary = replaceReadabilityPanel(
+						document.getElementById( 'edac-readability-panel' ),
+						() => jQuery( '#edac-readability-panel' ).html( responseJSON ),
+						postID
+					);
 
 					// Simplified Summary on click
 					jQuery( '.edac-readability-simplified-summary' ).submit(
@@ -289,7 +295,7 @@ const edacScriptVars = edac_script_vars;
 							event.preventDefault();
 
 							// var postID = wp.data.select("core/editor").getCurrentPostId();
-							const summary = jQuery( '#edac-readability-text' ).val();
+							const summary = getSummary();
 
 							jQuery.ajax( {
 								url: edacScriptVars.edacApiUrl + '/simplified-summary/' + postID,

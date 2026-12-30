@@ -233,6 +233,23 @@ class AjaxReadabilityTest extends WP_Ajax_UnitTestCase {
 	}
 
 	/**
+	 * A formatted summary is edited as its words, with a warning, and passed whole to an editor.
+	 *
+	 * @return void
+	 */
+	public function test_readability_shows_a_formatted_summary_as_text(): void {
+		$summary = '<p>Use <code>&lt;main&gt;</code></p>';
+		update_post_meta( self::$post_id, '_edac_simplified_summary', $summary );
+		update_option( 'edac_simplified_summary_prompt', 'always' );
+
+		$html = $this->request_readability_html( self::$post_id );
+
+		$this->assertStringContainsString( '>Use &lt;main&gt;</textarea>', $html );
+		$this->assertStringContainsString( 'Saving it will remove the formatting.', $html );
+		$this->assertStringContainsString( 'data-summary="' . htmlspecialchars( $summary, ENT_QUOTES ) . '" data-formatted="1"', $html );
+	}
+
+	/**
 	 * Data provider for the simplified summary grade states.
 	 *
 	 * @return array<string, array{string, string, string}>
