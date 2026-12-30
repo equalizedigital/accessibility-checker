@@ -1,5 +1,9 @@
+# CodeRabbit only reviews when someone comments "@coderabbitai review" on a pull request, to save quota.
+# It reads this file from the branch of the pull request.
 reviews:
   auto_review:
+    enabled: false
+    auto_incremental_review: false
     base_branches:
       - ^main$
       - ^develop$
