@@ -1,0 +1,191 @@
+.edac-accessibility-statement {
+	text-align: center;
+	max-width: 800px;
+	margin: auto;
+	padding: 15px;
+}
+
+.edac-accessibility-button-wrapper {
+	// Resolved here so a theme can set the public variables on any ancestor.
+	--edac-button-background: var(--edac-accessibility-button-background, #1d2327);
+	--edac-button-color: var(--edac-accessibility-button-color, #fff);
+
+	position: fixed;
+	bottom: 20px;
+	z-index: 99999;
+	line-height: 0;
+
+	&--left {
+		left: 20px;
+	}
+
+	&--right {
+		right: 20px;
+	}
+
+	&--manual {
+		position: static;
+		display: inline-flex;
+	}
+
+	&--light {
+		--edac-button-background: var(--edac-accessibility-button-background, #fff);
+		--edac-button-color: var(--edac-accessibility-button-color, #1d2327);
+	}
+}
+
+// Sit above the frontend highlighter toggle when both use the same corner.
+body:has(.edac-highlight-panel--left) .edac-accessibility-button-wrapper--left,
+body:has(.edac-highlight-panel--right) .edac-accessibility-button-wrapper--right {
+	bottom: 80px;
+}
+
+.edac-accessibility-button {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
+	padding: 0;
+	border: 1px solid var(--edac-button-color);
+	border-radius: 50%;
+	background: var(--edac-button-background);
+	color: var(--edac-button-color);
+	cursor: pointer;
+	box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+
+	&:focus-visible {
+		outline: 3px solid #2271b1;
+		outline-offset: 3px;
+	}
+
+	svg {
+		display: block;
+		fill: currentcolor;
+	}
+}
+
+html.edac-accessibility-dialog-open,
+html.edac-accessibility-dialog-open body {
+	overflow: hidden;
+}
+
+.edac-accessibility-dialog {
+	box-sizing: border-box;
+	width: calc(100% - 32px);
+	max-width: 440px;
+	margin: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: #fff;
+	color: #1d2327;
+	box-shadow: 0 8px 30px rgb(0 0 0 / 35%);
+	max-height: calc(100vh - 32px);
+	overflow-y: auto;
+
+	&:not([open]) {
+		display: none;
+	}
+
+	&[open] {
+		position: fixed;
+		inset: 0;
+		z-index: 100000;
+	}
+
+	&::backdrop {
+		background: rgb(0 0 0 / 60%);
+	}
+
+	&__content {
+		position: relative;
+		padding: 28px 24px 24px;
+		text-align: center;
+	}
+
+	&__close {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: inherit;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 3px solid #2271b1;
+			outline-offset: 2px;
+		}
+
+		svg {
+			display: block;
+			fill: currentcolor;
+		}
+	}
+
+	&__title {
+		margin: 0 0 12px;
+		color: inherit;
+		font-size: 1.5rem;
+		line-height: 1.25;
+	}
+
+	&__description {
+		margin: 0 0 16px;
+		font-size: 1rem;
+		line-height: 1.5;
+
+		a {
+			color: #00589c;
+			text-decoration: underline;
+		}
+	}
+
+	&__help {
+		display: inline-block;
+		margin: 0 0 20px;
+		padding: 10px 18px;
+		border-radius: 4px;
+		background: #1d2327;
+		color: #fff;
+		font-weight: 600;
+		text-decoration: none;
+
+		&:visited,
+		&:hover,
+		&:focus {
+			color: #fff;
+		}
+
+		&:hover {
+			text-decoration: underline;
+		}
+
+		&:focus-visible {
+			outline: 3px solid #2271b1;
+			outline-offset: 2px;
+		}
+	}
+
+	&__logo {
+		display: block;
+		margin: 0 auto;
+
+		img {
+			display: block;
+			width: 180px;
+			max-width: 100%;
+			height: auto;
+			margin: 0 auto;
+		}
+	}
+}

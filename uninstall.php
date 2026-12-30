@@ -30,6 +30,12 @@ if ( true === (bool) $edac_delete_data ) {
 		'edac_accessibility_policy_page',
 		'edac_include_accessibility_statement_link',
 		'edac_frontend_highlighter_position',
+		'edac_include_accessibility_help_link',
+		'edac_accessibility_help_link_url',
+		'edac_accessibility_button_enabled',
+		'edac_accessibility_button_position',
+		'edac_accessibility_button_style',
+		'edac_accessibility_button_modal_text',
 		'edac_delete_data',
 		'edac_review_notice',
 		'edac_authorization_password', // legacy option, remove in 1.29.0.

@@ -65,6 +65,11 @@ class Accessibility_Statement {
 			);
 		}
 
+		$help_link_url = \EqualizeDigital\AccessibilityChecker\AccessibilityButton::get_help_link_url();
+		if ( $help_link_url ) {
+			$statement .= ( ! empty( $statement ) ? ' ' : '' ) . '<a href="' . esc_url( $help_link_url ) . '">' . esc_html__( 'Get accessibility help.', 'accessibility-checker' ) . '</a>';
+		}
+
 		return $statement;
 	}
 
@@ -76,7 +81,7 @@ class Accessibility_Statement {
 	public function output_accessibility_statement() {
 		$statement = $this->get_accessibility_statement();
 		if ( ! empty( $statement ) ) {
-			echo '<p class="edac-accessibility-statement"><small>' . wp_kses_post( $statement ) . '</small></p>';
+			echo '<aside class="edac-accessibility-statement-region" aria-label="' . esc_attr__( 'Accessibility Information', 'accessibility-checker' ) . '"><p class="edac-accessibility-statement"><small>' . wp_kses_post( $statement ) . '</small></p></aside>';
 		}
 	}
 }

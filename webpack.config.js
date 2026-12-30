@@ -43,6 +43,10 @@ module.exports = {
 			'./src/srOnlyFormat/index.js',
 			'./src/srOnlyFormat/sass/sr-only-format.scss',
 		],
+		accessibilityStatement: [
+			'./src/accessibilityStatement/index.js',
+			'./src/accessibilityStatement/sass/accessibility-statement.scss',
+		],
 		simplifiedSummaryBlock: [
 			'./src/simplifiedSummaryBlock/index.js',
 			'./src/simplifiedSummaryBlock/sass/simplified-summary-block.scss',

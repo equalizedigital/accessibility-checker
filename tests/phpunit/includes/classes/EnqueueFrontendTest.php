@@ -652,4 +652,42 @@ class EnqueueFrontendTest extends WP_UnitTestCase {
 			$this->get_scan_headers_sent_for( $query )
 		);
 	}
+
+	/**
+	 * The accessibility statement stylesheet loads when only the footer statement is enabled.
+	 */
+	public function testAccessibilityStatementStyleEnqueuesForStatement(): void {
+		update_option( 'edac_add_footer_accessibility_statement', 1 );
+
+		Enqueue_Frontend::maybe_enqueue_accessibility_statement_assets();
+
+		$this->assertTrue( wp_style_is( 'edac-accessibility-statement', 'enqueued' ) );
+		$this->assertFalse( wp_script_is( 'edac-accessibility-statement', 'enqueued' ) );
+
+		delete_option( 'edac_add_footer_accessibility_statement' );
+	}
+
+	/**
+	 * The accessibility statement stylesheet and script load when the button is enabled.
+	 */
+	public function testAccessibilityStatementScriptEnqueuesForButton(): void {
+		update_option( 'edac_accessibility_button_enabled', 1 );
+
+		Enqueue_Frontend::maybe_enqueue_accessibility_statement_assets();
+
+		$this->assertTrue( wp_style_is( 'edac-accessibility-statement', 'enqueued' ) );
+		$this->assertTrue( wp_script_is( 'edac-accessibility-statement', 'enqueued' ) );
+
+		delete_option( 'edac_accessibility_button_enabled' );
+	}
+
+	/**
+	 * Nothing enqueues when both the statement and the button are disabled.
+	 */
+	public function testAccessibilityStatementAssetsDoNotEnqueueWhenDisabled(): void {
+		Enqueue_Frontend::maybe_enqueue_accessibility_statement_assets();
+
+		$this->assertFalse( wp_style_is( 'edac-accessibility-statement', 'enqueued' ) );
+		$this->assertFalse( wp_script_is( 'edac-accessibility-statement', 'enqueued' ) );
+	}
 }

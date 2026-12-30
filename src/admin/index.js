@@ -9,6 +9,7 @@ import {
 import { initFixesInputStateHandler } from './fixes-page/conditional-disable-settings';
 import { initRequiredSetup } from './fixes-page/conditional-required-settings';
 import { announceLicenseNotice, announceSettingsSaveStatus } from './settings/announce-settings-save-status';
+import { initAccessibilityStatementSettings } from './settings/accessibility-statement-settings';
 import { inlineSettingsProUpsell } from '../common/settings-pro-callout';
 import {
 	captureDismissIssueFocusContext,
@@ -30,6 +31,7 @@ const edacScriptVars = edac_script_vars;
 	jQuery( function() {
 		announceSettingsSaveStatus( window.wp?.a11y );
 		announceLicenseNotice( window.wp?.a11y );
+		initAccessibilityStatementSettings();
 
 		if ( document.getElementById( 'edac-fixes-page' ) ) {
 			initFixesInputStateHandler();

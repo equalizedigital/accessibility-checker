@@ -39,6 +39,26 @@ class Enqueue_Frontend {
 	public static function enqueue() {
 		self::maybe_enqueue_frontend_highlighter();
 		self::enqueue_sr_only_styles();
+		self::maybe_enqueue_accessibility_statement_assets();
+	}
+
+	/**
+	 * Enqueue styles and scripts for the accessibility statement and button when enabled.
+	 *
+	 * @since x.x.x
+	 *
+	 * @return void
+	 */
+	public static function maybe_enqueue_accessibility_statement_assets(): void {
+		if ( ! get_option( 'edac_accessibility_button_enabled' ) && ! get_option( 'edac_add_footer_accessibility_statement' ) && ! get_option( 'edac_include_accessibility_statement_link' ) && ! get_option( 'edac_include_accessibility_help_link' ) ) {
+			return;
+		}
+
+		wp_enqueue_style( 'edac-accessibility-statement', EDAC_PLUGIN_URL . 'build/css/accessibilityStatement.css', [], EDAC_VERSION, 'all' );
+
+		if ( get_option( 'edac_accessibility_button_enabled' ) ) {
+			wp_enqueue_script( 'edac-accessibility-statement', EDAC_PLUGIN_URL . 'build/accessibilityStatement.bundle.js', [], EDAC_VERSION, true );
+		}
 	}
 
 	/**

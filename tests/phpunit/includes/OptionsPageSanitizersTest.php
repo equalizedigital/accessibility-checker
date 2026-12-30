@@ -13,6 +13,9 @@
  * @covers ::edac_sanitize_frontend_highlighter_position
  * @covers ::edac_sanitize_simplified_summary_prompt
  * @covers ::edac_sanitize_accessibility_policy_page
+ * @covers ::edac_sanitize_accessibility_help_link_url
+ * @covers ::edac_sanitize_accessibility_button_position
+ * @covers ::edac_sanitize_accessibility_button_style
  * @covers ::edac_sanitize_pro_scan_speed
  * @covers ::edac_sanitize_pro_checkbox
  * @covers ::edac_sanitize_pro_archive_scanning
@@ -267,5 +270,81 @@ class OptionsPageSanitizersTest extends WP_UnitTestCase {
 			'Custom heading',
 			edac_sanitize_pro_summary_heading( 'Ignored' )
 		);
+	}
+
+	/**
+	 * The accessibility help link URL is sanitized and empties to an empty string.
+	 *
+	 * @dataProvider provider_accessibility_help_link_urls
+	 *
+	 * @param string $input    URL to sanitize.
+	 * @param string $expected Expected sanitized value.
+	 */
+	public function test_edac_sanitize_accessibility_help_link_url( string $input, string $expected ): void {
+		$this->assertSame( $expected, edac_sanitize_accessibility_help_link_url( $input ) );
+	}
+
+	/**
+	 * Provides input and expected values for the help link URL sanitizer.
+	 *
+	 * @return array<string, array<string, string>>
+	 */
+	public function provider_accessibility_help_link_urls(): array {
+		return [
+			'empty'  => [ '', '' ],
+			'valid'  => [ ' https://example.com/help ', 'https://example.com/help' ],
+			'unsafe' => [ 'javascript:alert(1)', '' ],
+		];
+	}
+
+	/**
+	 * The accessibility button position accepts only known values.
+	 *
+	 * @dataProvider provider_accessibility_button_positions
+	 *
+	 * @param string $input    Position to sanitize.
+	 * @param string $expected Expected sanitized position.
+	 */
+	public function test_edac_sanitize_accessibility_button_position( string $input, string $expected ): void {
+		$this->assertSame( $expected, edac_sanitize_accessibility_button_position( $input ) );
+	}
+
+	/**
+	 * Provides input and expected values for the button position sanitizer.
+	 *
+	 * @return array<string, array<string, string>>
+	 */
+	public function provider_accessibility_button_positions(): array {
+		return [
+			'left'    => [ 'left', 'left' ],
+			'right'   => [ 'right', 'right' ],
+			'manual'  => [ 'manual', 'manual' ],
+			'unknown' => [ 'top', 'right' ],
+		];
+	}
+
+	/**
+	 * The accessibility button style accepts only known values.
+	 *
+	 * @dataProvider provider_accessibility_button_styles
+	 *
+	 * @param string $input    Style to sanitize.
+	 * @param string $expected Expected sanitized style.
+	 */
+	public function test_edac_sanitize_accessibility_button_style( string $input, string $expected ): void {
+		$this->assertSame( $expected, edac_sanitize_accessibility_button_style( $input ) );
+	}
+
+	/**
+	 * Provides input and expected values for the button style sanitizer.
+	 *
+	 * @return array<string, array<string, string>>
+	 */
+	public function provider_accessibility_button_styles(): array {
+		return [
+			'dark'    => [ 'dark', 'dark' ],
+			'light'   => [ 'light', 'light' ],
+			'unknown' => [ 'neon', 'dark' ],
+		];
 	}
 }

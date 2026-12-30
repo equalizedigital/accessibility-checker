@@ -61,6 +61,12 @@ class OptionsPageRenderCallbacksTest extends WP_UnitTestCase {
 		'edacp_scan_all_taxonomies',
 		'edacp_simplified_summary_heading',
 		'edac_accessibility_policy_page',
+		'edac_accessibility_button_enabled',
+		'edac_accessibility_button_position',
+		'edac_accessibility_button_style',
+		'edac_accessibility_button_modal_text',
+		'edac_include_accessibility_help_link',
+		'edac_accessibility_help_link_url',
 	];
 
 	/**
@@ -134,7 +140,7 @@ class OptionsPageRenderCallbacksTest extends WP_UnitTestCase {
 			'general'                      => [ 'edac_general_cb', 'Configure the types of content that should be checked for accessibility issues.' ],
 			'frontend highlighter section' => [ 'edac_frontend_highlighter_section_cb', 'Use the settings below to configure the frontend accessibility checker.' ],
 			'simplified summary section'   => [ 'edac_simplified_summary_cb', 'Web Content Accessibility Guidelines (WCAG) at the AAA level' ],
-			'footer statement section'     => [ 'edac_footer_accessibility_statement_cb', 'Add a small text-only link and statement in the footer of your website.' ],
+			'footer statement section'     => [ 'edac_footer_accessibility_statement_cb', 'Share your efforts to make your website more accessible' ],
 			'system section'               => [ 'edac_system_cb', 'Configure system-level settings for the Accessibility Checker plugin.' ],
 		];
 	}
@@ -207,11 +213,67 @@ class OptionsPageRenderCallbacksTest extends WP_UnitTestCase {
 	 */
 	public function provider_checkbox_callbacks(): array {
 		return [
-			'archive scanning' => [ 'edac_enable_archive_scanning_cb', 'edacp_enable_archive_scanning', 'edacp_enable_archive_scanning', false ],
-			'footer statement' => [ 'edac_add_footer_accessibility_statement_cb', 'edac_add_footer_accessibility_statement', 'edac_add_footer_accessibility_statement', false ],
-			'delete data'      => [ 'edac_delete_data_cb', 'edac_delete_data', 'edac_delete_data', false ],
-			'editor metabox'   => [ 'edac_show_metabox_in_block_editor_cb', 'edac_show_metabox_in_block_editor', 'edac_show_metabox_in_block_editor', true ],
+			'archive scanning'        => [ 'edac_enable_archive_scanning_cb', 'edacp_enable_archive_scanning', 'edacp_enable_archive_scanning', false ],
+			'footer statement'        => [ 'edac_add_footer_accessibility_statement_cb', 'edac_add_footer_accessibility_statement', 'edac_add_footer_accessibility_statement', false ],
+			'delete data'             => [ 'edac_delete_data_cb', 'edac_delete_data', 'edac_delete_data', false ],
+			'editor metabox'          => [ 'edac_show_metabox_in_block_editor_cb', 'edac_show_metabox_in_block_editor', 'edac_show_metabox_in_block_editor', true ],
+			'accessibility button'    => [ 'edac_accessibility_button_enabled_cb', 'edac_accessibility_button_enabled', 'edac_accessibility_button_enabled', false ],
+			'accessibility help link' => [ 'edac_include_accessibility_help_link_cb', 'edac_include_accessibility_help_link', 'edac_include_accessibility_help_link', false ],
 		];
+	}
+
+	/**
+	 * The footer statement and accessibility button checkboxes have their descriptions linked.
+	 */
+	public function test_accessibility_statement_checkboxes_have_linked_descriptions(): void {
+		$footer = $this->render( 'edac_add_footer_accessibility_statement_cb' );
+		$this->assertStringContainsString( 'aria-describedby="edac_add_footer_accessibility_statement_description"', $footer );
+		$this->assertStringContainsString( 'id="edac_add_footer_accessibility_statement_description"', $footer );
+		$this->assertStringContainsString( 'to monitor our website', $footer );
+
+		$button = $this->render( 'edac_accessibility_button_enabled_cb' );
+		$this->assertStringContainsString( 'aria-describedby="edac_accessibility_button_enabled_description"', $button );
+		$this->assertStringContainsString( 'id="edac_accessibility_button_enabled_description"', $button );
+		$this->assertStringContainsString( 'Adds a floating accessibility icon button that opens a modal', $button );
+	}
+
+	/**
+	 * The accessibility button select callbacks render their stored values.
+	 */
+	public function test_accessibility_button_select_callbacks_render_stored_values(): void {
+		update_option( 'edac_accessibility_button_position', 'manual' );
+		update_option( 'edac_accessibility_button_style', 'light' );
+
+		$position = $this->render( 'edac_accessibility_button_position_cb' );
+		$this->assertStringContainsString( 'value="manual"', $position );
+		$this->assertMatchesRegularExpression( '/value="manual"\s+selected=\'selected\'/', $position );
+
+		$style = $this->render( 'edac_accessibility_button_style_cb' );
+		$this->assertMatchesRegularExpression( '/value="light"\s+selected=\'selected\'/', $style );
+	}
+
+	/**
+	 * The modal text callback renders the stored text and the default placeholder.
+	 */
+	public function test_accessibility_button_modal_text_callback_renders_textarea(): void {
+		update_option( 'edac_accessibility_button_modal_text', 'Custom copy' );
+
+		$html = $this->render( 'edac_accessibility_button_modal_text_cb' );
+
+		$this->assertStringContainsString( '>Custom copy</textarea>', $html );
+		$this->assertStringContainsString( 'placeholder="', $html );
+		$this->assertStringContainsString( 'is committed to accessibility on our website.', $html );
+	}
+
+	/**
+	 * The help link URL callback renders the stored value.
+	 */
+	public function test_accessibility_help_link_url_cb_renders_stored_value(): void {
+		update_option( 'edac_accessibility_help_link_url', 'https://example.com/help' );
+
+		$input = $this->tag( $this->render( 'edac_accessibility_help_link_url_cb' ), 'input', 'id="edac_accessibility_help_link_url"' );
+
+		$this->assertStringContainsString( 'value="https://example.com/help"', $input );
 	}
 
 	/**
