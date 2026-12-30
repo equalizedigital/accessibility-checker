@@ -178,7 +178,7 @@ const DismissPanel = ( {
 							{ __( 'Reason for dismissal:', 'accessibility-checker' ) }
 						</p>
 						<div className="edac-analysis__dismissed-comment-body">
-							{ issue.ignre_comment }
+							{ decodeEntities( issue.ignre_comment ) }
 						</div>
 					</div>
 				) }
