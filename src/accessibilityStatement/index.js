@@ -16,8 +16,14 @@ export function initAccessibilityButton( root = document ) {
 	}
 
 	const triggers = root.querySelectorAll( '[data-edac-accessibility-open]' );
+
+	// Without showModal() there is no focus trap, so do not offer the dialog.
+	if ( typeof dialog.showModal !== 'function' ) {
+		triggers.forEach( ( button ) => button.remove() );
+		return;
+	}
+
 	const closeButton = dialog.querySelector( '[data-edac-accessibility-close]' );
-	const browserDialog = typeof dialog.showModal === 'function';
 	let trigger = null;
 
 	const restoreFocus = () => {
@@ -31,12 +37,8 @@ export function initAccessibilityButton( root = document ) {
 	const open = ( opener ) => {
 		trigger = opener || null;
 
-		if ( browserDialog ) {
-			if ( ! dialog.open ) {
-				dialog.showModal();
-			}
-		} else {
-			dialog.setAttribute( 'open', '' );
+		if ( ! dialog.open ) {
+			dialog.showModal();
 		}
 
 		document.documentElement.classList.add( 'edac-accessibility-dialog-open' );
@@ -46,12 +48,9 @@ export function initAccessibilityButton( root = document ) {
 	};
 
 	const close = () => {
-		if ( browserDialog && typeof dialog.close === 'function' && dialog.open ) {
+		if ( dialog.open ) {
 			dialog.close();
-		} else {
-			dialog.removeAttribute( 'open' );
 		}
-		restoreFocus();
 	};
 
 	triggers.forEach( ( button ) => {
@@ -67,22 +66,6 @@ export function initAccessibilityButton( root = document ) {
 			close();
 		}
 	} );
-
-	dialog.addEventListener( 'cancel', ( event ) => {
-		if ( ! browserDialog ) {
-			event.preventDefault();
-			close();
-		}
-	} );
-
-	if ( ! browserDialog ) {
-		dialog.addEventListener( 'keydown', ( event ) => {
-			if ( event.key === 'Escape' ) {
-				event.preventDefault();
-				close();
-			}
-		} );
-	}
 
 	dialog.addEventListener( 'close', restoreFocus );
 }

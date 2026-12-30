@@ -88,10 +88,10 @@ class AccessibilityStatementTest extends WP_UnitTestCase {
 		$statement = $this->accessibility_statement->get_accessibility_statement();
 
 		$this->assertStringContainsString( '<a href="https://example.com/help">Get accessibility help.</a>', $statement );
-		$this->assertGreaterThan(
-			strpos( $statement, 'Accessibility Policy' ),
-			strpos( $statement, 'Get accessibility help.' )
-		);
+		$policy_position = strpos( $statement, 'Accessibility Policy' );
+
+		$this->assertNotFalse( $policy_position );
+		$this->assertGreaterThan( $policy_position, strpos( $statement, 'Get accessibility help.' ) );
 	}
 
 	/**

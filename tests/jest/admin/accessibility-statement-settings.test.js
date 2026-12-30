@@ -57,6 +57,33 @@ describe( 'initAccessibilityStatementSettings', () => {
 		expect( row.hidden ).toBe( false );
 	} );
 
+	it( 'keeps a hidden invalid URL from blocking the form and keeps its value', () => {
+		document.body.innerHTML = `
+			<form>
+				<input type="checkbox" id="edac_include_accessibility_help_link" checked>
+				<table><tbody><tr class="edac-help-link-dependent"><td><input type="url" name="help" value="example.com"></td></tr></tbody></table>
+			</form>
+		`;
+
+		initAccessibilityStatementSettings();
+
+		const form = document.querySelector( 'form' );
+		const toggle = document.getElementById( 'edac_include_accessibility_help_link' );
+
+		expect( form.checkValidity() ).toBe( false );
+
+		toggle.checked = false;
+		toggle.dispatchEvent( new Event( 'change' ) );
+
+		expect( form.checkValidity() ).toBe( true );
+		expect( new FormData( form ).get( 'help' ) ).toBe( 'example.com' );
+
+		toggle.checked = true;
+		toggle.dispatchEvent( new Event( 'change' ) );
+
+		expect( form.checkValidity() ).toBe( false );
+	} );
+
 	it( 'does nothing when the toggles are absent', () => {
 		document.body.innerHTML = '<table><tbody><tr class="edac-help-link-dependent"><td>Help URL</td></tr></tbody></table>';
 

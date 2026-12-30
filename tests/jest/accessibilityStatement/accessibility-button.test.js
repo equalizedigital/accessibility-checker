@@ -94,34 +94,15 @@ describe( 'initAccessibilityButton', () => {
 		expect( dialog.hasAttribute( 'open' ) ).toBe( true );
 	} );
 
-	it( 'falls back to the open attribute and handles Escape when showModal is unavailable', () => {
+	it( 'removes the buttons when the browser cannot open a modal dialog', () => {
 		const root = setupMarkup();
-		const trigger = root.querySelector( '[data-edac-accessibility-open]' );
 		const dialog = root.querySelector( '[data-edac-accessibility-dialog]' );
-		const closeButton = root.querySelector( '[data-edac-accessibility-close]' );
 		dialog.showModal = undefined;
 
 		initAccessibilityButton( root );
 
-		trigger.click();
-
-		expect( dialog.hasAttribute( 'open' ) ).toBe( true );
-		expect( document.activeElement ).toBe( closeButton );
-
-		const cancel = new Event( 'cancel', { cancelable: true } );
-		dialog.dispatchEvent( cancel );
-
-		expect( cancel.defaultPrevented ).toBe( true );
+		expect( root.querySelector( '[data-edac-accessibility-open]' ) ).toBeNull();
 		expect( dialog.hasAttribute( 'open' ) ).toBe( false );
-		expect( document.activeElement ).toBe( trigger );
-
-		trigger.click();
-		const escape = new KeyboardEvent( 'keydown', { key: 'Escape', bubbles: true, cancelable: true } );
-		dialog.dispatchEvent( escape );
-
-		expect( escape.defaultPrevented ).toBe( true );
-		expect( dialog.hasAttribute( 'open' ) ).toBe( false );
-		expect( document.activeElement ).toBe( trigger );
 	} );
 
 	it( 'does nothing when there is no dialog on the page', () => {

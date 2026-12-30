@@ -6,8 +6,9 @@
 }
 
 .edac-accessibility-button-wrapper {
-	--edac-accessibility-button-background: #1d2327;
-	--edac-accessibility-button-color: #fff;
+	// Resolved here so a theme can set the public variables on any ancestor.
+	--edac-button-background: var(--edac-accessibility-button-background, #1d2327);
+	--edac-button-color: var(--edac-accessibility-button-color, #fff);
 
 	position: fixed;
 	bottom: 20px;
@@ -28,9 +29,15 @@
 	}
 
 	&--light {
-		--edac-accessibility-button-background: #fff;
-		--edac-accessibility-button-color: #1d2327;
+		--edac-button-background: var(--edac-accessibility-button-background, #fff);
+		--edac-button-color: var(--edac-accessibility-button-color, #1d2327);
 	}
+}
+
+// Sit above the frontend highlighter toggle when both use the same corner.
+body:has(.edac-highlight-panel--left) .edac-accessibility-button-wrapper--left,
+body:has(.edac-highlight-panel--right) .edac-accessibility-button-wrapper--right {
+	bottom: 80px;
 }
 
 .edac-accessibility-button {
@@ -41,10 +48,10 @@
 	width: 48px;
 	height: 48px;
 	padding: 0;
-	border: 1px solid var(--edac-accessibility-button-color);
+	border: 1px solid var(--edac-button-color);
 	border-radius: 50%;
-	background: var(--edac-accessibility-button-background);
-	color: var(--edac-accessibility-button-color);
+	background: var(--edac-button-background);
+	color: var(--edac-button-color);
 	cursor: pointer;
 	box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
 
@@ -127,6 +134,7 @@ html.edac-accessibility-dialog-open body {
 
 	&__title {
 		margin: 0 0 12px;
+		color: inherit;
 		font-size: 1.5rem;
 		line-height: 1.25;
 	}
@@ -151,6 +159,12 @@ html.edac-accessibility-dialog-open body {
 		color: #fff;
 		font-weight: 600;
 		text-decoration: none;
+
+		&:visited,
+		&:hover,
+		&:focus {
+			color: #fff;
+		}
 
 		&:hover {
 			text-decoration: underline;

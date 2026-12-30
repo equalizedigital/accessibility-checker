@@ -2,6 +2,9 @@
 export const exclusionsArray = [
 	'#wpadminbar',
 	'#edac-highlight-panel',
+	// The plugin's own accessibility button and modal.
+	'.edac-accessibility-button-wrapper',
+	'#edac-accessibility-dialog',
 	// Query Monitor. It renders debug output on the front end for logged in
 	// users only, and the markup varies by version: older releases use
 	// #query-monitor-main, newer ones mount the panel into

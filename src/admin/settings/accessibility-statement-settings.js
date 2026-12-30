@@ -20,6 +20,10 @@ function toggleDependentRows( toggleId, rowClass ) {
 	const update = () => {
 		rows.forEach( ( row ) => {
 			row.hidden = ! toggle.checked;
+			// A read-only field is skipped by form validation but still saved.
+			row.querySelectorAll( 'input' ).forEach( ( input ) => {
+				input.readOnly = ! toggle.checked;
+			} );
 		} );
 	};
 
