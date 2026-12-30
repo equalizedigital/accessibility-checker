@@ -35,6 +35,10 @@ class Meta_Boxes {
 	 * @return void
 	 */
 	public function register_meta_boxes(): void {
+		if ( ! edac_user_can_view_results() ) {
+			return;
+		}
+
 		if ( Helpers::is_block_editor() && ! get_option( 'edac_show_metabox_in_block_editor', 1 ) ) {
 			return;
 		}

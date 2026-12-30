@@ -39,6 +39,7 @@ Each registry entry is keyed by capability slug and carries this metadata:
 
 | Capability | Gates | Owner | Floor | Default roles |
 | --- | --- | --- | --- | --- |
+| `edac_view_results` | Seeing results: editor metabox and sidebar, dashboard widget and notices, admin menu. Content is still scanned on save without it. Sites upgrading are granted it once (`edac_grant_view_results_once()`) | accessibility-checker (free) | *(none)* | every role |
 | `edac_dismiss_own_issues` | Dismiss/reopen accessibility issues on posts the user can edit (authors → their own; editors → any) | accessibility-checker (free) | `edit_posts` | editor, author, contributor |
 | `edac_dismiss_issues` | Dismiss/reopen accessibility issues on **any** post, regardless of ownership — a superset of "dismiss own" and a deliberate opt-in overstep of core `edit_post` | accessibility-checker (free) | `edit_posts` | *(none)* |
 | `edac_view_frontend_highlighter` | The front-end accessibility highlighter on published content | accessibility-checker (free) | *(none)* | editor, author |
@@ -199,6 +200,7 @@ back to `manage_options` when running against an older free plugin that predates
 
 | Helper | Capability |
 | --- | --- |
+| `edac_user_can_view_results()` | `edac_view_results` |
 | `edac_user_can_dismiss_own_issues()` | `edac_dismiss_own_issues` |
 | `edac_user_can_dismiss_issues()` | `edac_dismiss_issues` (any post) |
 | `edac_user_can_dismiss_issues_globally()` | `edac_dismiss_issues_globally` |

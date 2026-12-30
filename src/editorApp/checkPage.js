@@ -2,7 +2,14 @@
 /* global edac_editor_app */
 
 import { info, debug } from './helpers';
-import { showNotice } from './../common/helpers';
+import { showNotice as showCommonNotice } from './../common/helpers';
+
+const showNotice = ( options ) => {
+	// eslint-disable-next-line camelcase
+	if ( ! window.edac_editor_app?.hideNotices ) {
+		showCommonNotice( options );
+	}
+};
 
 const postData = async ( url = '', data = {} ) => {
 

@@ -19,6 +19,11 @@ class HelpersTest extends WP_UnitTestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
+
+		// Other tests strip synced caps, so restore the default grant.
+		foreach ( [ 'administrator', 'editor', 'author', 'contributor' ] as $role ) {
+			wp_roles()->get_role( $role )->add_cap( 'edac_view_results' );
+		}
 		update_option( 'edac_post_types', [ 'post', 'page' ] );
 	}
 

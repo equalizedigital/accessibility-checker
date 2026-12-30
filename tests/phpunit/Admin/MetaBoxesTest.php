@@ -20,6 +20,9 @@ class MetaBoxesTest extends WP_UnitTestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
+		// Other tests strip synced caps, so restore the default grant.
+		wp_roles()->get_role( 'administrator' )->add_cap( 'edac_view_results' );
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
 		update_option( 'edac_post_types', [ 'post', 'page' ] );
 		delete_option( 'edac_show_metabox_in_block_editor' );
 	}
@@ -32,6 +35,7 @@ class MetaBoxesTest extends WP_UnitTestCase {
 	protected function tearDown(): void {
 		delete_option( 'edac_post_types' );
 		delete_option( 'edac_show_metabox_in_block_editor' );
+		wp_set_current_user( 0 );
 		unset( $GLOBALS['current_screen'], $GLOBALS['wp_meta_boxes'] );
 		parent::tearDown();
 	}
