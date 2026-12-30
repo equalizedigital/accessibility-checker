@@ -87,6 +87,11 @@ export const getScanIframeUrl = ( previewUrl ) => {
  */
 const injectIframe = ( previewUrl, postID ) => {
 
+	// The post has no front-end page to scan.
+	if ( ! previewUrl ) {
+		return;
+	}
+
 	// Gen unique id for this iframe
 	const timestamp = new Date().getTime();
 	const randomNumber = Math.floor( Math.random() * 1000 );

@@ -342,6 +342,36 @@ class EnqueueAdminTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that scanUrl is empty for a post type that has no preview link.
+	 *
+	 * A scan URL made of only the query string is resolved against the editor URL, so the
+	 * scan would load an admin page instead of the post.
+	 *
+	 * @return void
+	 */
+	public function testScanUrlIsEmptyWhenPostHasNoPreviewLink() {
+		$this->assertSame( '', $this->get_scan_url_for_non_queryable_post() );
+	}
+
+	/**
+	 * Test that a filtered URL is still scanned when the post itself has no preview link.
+	 *
+	 * @return void
+	 */
+	public function testScanUrlUsesFilteredUrlWhenPostHasNoPreviewLink() {
+		$filter_callback = static function () {
+			return 'https://example.com/archive/';
+		};
+		add_filter( 'edac_get_origin_url_for_virtual_page', $filter_callback );
+
+		$scan_url = $this->get_scan_url_for_non_queryable_post();
+
+		remove_filter( 'edac_get_origin_url_for_virtual_page', $filter_callback );
+
+		$this->assertSame( 'https://example.com/archive/?edac_pageScanner=1', $scan_url );
+	}
+
+	/**
 	 * Test that the sidebar assets enqueue only in the block editor for scannable post types.
 	 */
 	public function testSidebarScriptEnqueuesInBlockEditorForScannablePost() {
@@ -831,6 +861,35 @@ class EnqueueAdminTest extends WP_UnitTestCase {
 
 		$this->assertTrue( wp_script_is( 'email-opt-in-form', 'enqueued' ) );
 		$this->assertTrue( wp_style_is( 'email-opt-in-form', 'enqueued' ) );
+	}
+
+	/**
+	 * Helper to get the scanUrl localized for a post whose type is public but not publicly queryable.
+	 *
+	 * @return string
+	 */
+	private function get_scan_url_for_non_queryable_post(): string {
+		global $post, $pagenow, $wp_scripts;
+
+		register_post_type(
+			'edac_not_queryable',
+			[
+				'public'             => true,
+				'publicly_queryable' => false,
+			]
+		);
+
+		$post    = $this->factory()->post->create_and_get( [ 'post_type' => 'edac_not_queryable' ] );
+		$pagenow = 'post.php';
+
+		$this->enqueue_admin::maybe_enqueue_admin_and_editor_app_scripts();
+
+		unregister_post_type( 'edac_not_queryable' );
+
+		$localized_data = $wp_scripts->get_data( 'edac-editor-app', 'data' );
+		$this->assertSame( 1, preg_match( '/"scanUrl":("(?:[^"\\\\]|\\\\.)*")/', $localized_data, $matches ) );
+
+		return json_decode( $matches[1] );
 	}
 
 	/**

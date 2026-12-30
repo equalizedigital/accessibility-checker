@@ -122,6 +122,32 @@ describe( 'init', () => {
 		expect( src.searchParams.get( 'edac_pageScanner' ) ).toBe( '1' );
 		expect( src.searchParams.get( 'edac_isolated' ) ).toBe( '1' );
 	} );
+
+	test( 'does not scan when there is no scan URL', () => {
+		window.edac_editor_app.scanUrl = '';
+
+		init();
+
+		expect( document.querySelector( 'iframe' ) ).toBeNull();
+	} );
+
+	test( 'does not scan after a save when there is no scan URL', () => {
+		window.edac_editor_app.scanUrl = '';
+		const isSavingPost = jest.fn( () => true );
+		window.wp.data.select.mockReturnValue( {
+			getEditedPostAttribute: () => 'draft',
+			isAutosavingPost: () => false,
+			isSavingPost,
+		} );
+
+		init();
+		const onStoreChange = window.wp.data.subscribe.mock.calls[ 0 ][ 0 ];
+		onStoreChange();
+		isSavingPost.mockReturnValue( false );
+		onStoreChange();
+
+		expect( document.querySelector( 'iframe' ) ).toBeNull();
+	} );
 } );
 
 describe( 'edac_scan_complete listener', () => {
