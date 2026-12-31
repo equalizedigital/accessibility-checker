@@ -373,3 +373,29 @@ describe( 'Empty Button Validation', () => {
 	} );
 } );
 
+describe( 'empty_button: still reported', () => {
+	test.each( [
+		{ name: 'empty button', html: '<button></button>' },
+		{ name: 'unnamed svg', html: '<button><svg><path d="M0 0h9v9z"/></svg></button>' },
+		{ name: 'empty value', html: '<input type="submit" value="">' },
+		{ name: 'input button without a value', html: '<input type="button">' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_button' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'empty_button: a button named by a label element', () => {
+	test.each( [
+		{ name: 'label for a button', html: '<label for="b">Close</label><button id="b"></button>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_button' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
