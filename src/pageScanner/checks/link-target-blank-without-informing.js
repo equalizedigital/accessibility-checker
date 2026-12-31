@@ -73,9 +73,13 @@ export default {
  * @param {HTMLElement|null} element The element.
  * @return {string} The text.
  */
-const descriptionText = ( element ) => element
-	? window.axe.commons.text.accessibleText( element, { inLabelledByContext: true } )
-	: '';
+const descriptionText = ( element ) => {
+	try {
+		return element ? window.axe.commons.text.accessibleText( element, { inLabelledByContext: true } ) : '';
+	} catch {
+		return ''; // axe has not looked at this element, such as one that no slot shows
+	}
+};
 
 /**
  * Checks that some text contains a phrase that indicates a new window or tab opener.
