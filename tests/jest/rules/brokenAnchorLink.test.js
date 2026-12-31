@@ -111,3 +111,66 @@ describe( 'Broken Anchor Link Rule', () => {
 		}
 	} );
 } );
+
+describe( 'broken_skip_anchor_link: still reported', () => {
+	test.each( [
+		{ name: 'missing target', html: '<a href="#nothing">Skip to content</a>' },
+		{ name: 'bare hashbang', html: '<a href="#!">Our services</a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'broken_skip_anchor_link' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'broken_skip_anchor_link: a link to #top', () => {
+	test.each( [
+		{ name: 'top', html: '<a href="#top">Back to the top</a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'broken_skip_anchor_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'broken_skip_anchor_link: a percent encoded name', () => {
+	test.each( [
+		{ name: 'encoded id', html: '<a href="#caf%C3%A9">To the menu</a><div id="café">Coffee and tea</div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'broken_skip_anchor_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'broken_skip_anchor_link: a text fragment', () => {
+	test.each( [
+		{ name: 'text fragment', html: '<a href="#:~:text=Coffee">To the menu</a><div>Coffee and tea</div>' },
+		{ name: 'id before a text fragment', html: '<a href="#menu:~:text=Coffee">To the menu</a><div id="menu">Coffee and tea</div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'broken_skip_anchor_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'broken_skip_anchor_link: the routes of an app', () => {
+	test.each( [
+		{ name: 'route', html: '<a href="#/settings">Settings of the app</a>' },
+		{ name: 'hashbang route', html: '<a href="#!settings">Settings of the app</a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'broken_skip_anchor_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
