@@ -111,3 +111,15 @@ describe( 'slider_present: royalSlider never being found', () => {
 		expect( results.violations.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'slider_present: a range field with the class slider', () => {
+	test.each( [
+		{ name: 'range field', html: '<label>Volume <input type="range" class="slider"></label>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'slider_present' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
