@@ -19,8 +19,9 @@ export default {
 			return true;
 		}
 
-		// HTML defines #top as the top of the page, and a text fragment is no id
-		if ( /^top$/i.test( fragment ) || fragment.startsWith( ':~:' ) ) {
+		// The top of the page, a text fragment, and the routes of an app, which are no ids.
+		// Only #! is not one: templates write it for a link that leads nowhere yet
+		if ( /^top$/i.test( fragment ) || /^(:~:|\/|!.)/.test( fragment ) ) {
 			return true;
 		}
 
