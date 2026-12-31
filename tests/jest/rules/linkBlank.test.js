@@ -165,3 +165,79 @@ describe( 'Link Target Blank Rule', () => {
 		}
 	} );
 } );
+
+describe( 'link_blank: still reported', () => {
+	test.each( [
+		{ name: 'no warning', html: '<a href="/x" target="_blank">Annual report of the council</a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'link_blank: a warning with a line break in it', () => {
+	test.each( [
+		{ name: 'line break', html: '<a href="/x" target="_blank">Annual report (opens in a new\n    tab)</a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'link_blank: a warning that comes from an svg or a second id', () => {
+	test.each( [
+		{ name: 'second id', html: '<a id="l1" href="/x" target="_blank" aria-labelledby="l1 l2">Annual report</a><span id="l2" hidden>opens in a new tab</span>' },
+		{ name: 'named svg', html: '<a href="/x" target="_blank">Annual report <svg role="img" aria-label="opens in a new tab"></svg></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+// WCAG technique G201 gives the warning this way, next to an icon that shows it
+describe( 'link_blank: a warning in the description', () => {
+	test.each( [
+		{ name: 'one id', html: '<a href="/x" target="_blank" aria-describedby="d">Annual report</a><span id="d" hidden>opens in a new window</span>' },
+		{ name: 'the second of two ids', html: '<a href="/x" target="_blank" aria-describedby="s d">Annual report</a><span id="s">2 MB</span><span id="d" hidden>Opens in a new tab</span>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+
+	test( 'reports a warning that is hidden inside the description', async () => {
+		document.body.innerHTML = '<a href="/x" target="_blank" aria-describedby="d">Annual report</a><span id="d">2 MB<span aria-hidden="true">opens in a new tab</span></span>';
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+
+	test( 'still reports when the description is not in the rendered page', async () => {
+		document.body.innerHTML = '<a href="/x" target="_blank" aria-describedby="d">Report</a><div id="host"><span id="d">2 MB</span></div>';
+		document.getElementById( 'host' ).attachShadow( { mode: 'open' } ).innerHTML = '<span>Widget</span>';
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+
+	test( 'reports a description that is not a warning', async () => {
+		document.body.innerHTML = '<a href="/x" target="_blank" aria-describedby="d">Annual report</a><span id="d">2 MB</span>';
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );

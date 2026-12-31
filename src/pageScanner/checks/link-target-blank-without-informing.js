@@ -3,6 +3,7 @@
  */
 
 import { __ } from '@wordpress/i18n';
+import { accessibleName } from '../helpers/accessibleName.js';
 
 const allowedPhrases = [
 	__( 'new window', 'accessibility-checker' ),
@@ -50,9 +51,34 @@ export default {
 			}
 		}
 
+		// Check the whole name, which can be put together from several elements.
+		if ( checkTextHasInfoCallout( accessibleName( node ) ) ) {
+			return false;
+		}
+
+		// The warning can also be in the description, as in WCAG technique G201.
+		const describedBy = ( node.getAttribute( 'aria-describedby' ) || '' ).split( /\s+/ );
+		if ( describedBy.some( ( id ) => checkTextHasInfoCallout( descriptionText( document.getElementById( id ) ) ) ) ) {
+			return false;
+		}
+
 		// Nothing so far has indicated that this is a new window/tab opener so this is a fail.
 		return true;
 	},
+};
+
+/**
+ * The text an element gives to a description that points to it, so without what is hidden inside it.
+ *
+ * @param {HTMLElement|null} element The element.
+ * @return {string} The text.
+ */
+const descriptionText = ( element ) => {
+	try {
+		return element ? window.axe.commons.text.accessibleText( element, { inLabelledByContext: true } ) : '';
+	} catch {
+		return ''; // axe has not looked at this element, such as one that no slot shows
+	}
 };
 
 /**
@@ -65,5 +91,7 @@ const checkTextHasInfoCallout = ( text ) => {
 	if ( ! text ) {
 		return false;
 	}
-	return allowedPhrases.some( ( phrase ) => text.toLowerCase().includes( phrase ) );
+	// A line break in the source is a space to the reader
+	const words = text.toLowerCase().replace( /\s+/g, ' ' );
+	return allowedPhrases.some( ( phrase ) => words.includes( phrase ) );
 };
