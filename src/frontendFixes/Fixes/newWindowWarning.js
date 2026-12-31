@@ -4,6 +4,9 @@
  * Adds an icon and tooltip to links that open in a new window, improving accessibility by informing users of the behavior.
  */
 
+import { getLinkAccessibleName, getReferencedName } from '../../common/linkName';
+import { hasNewWindowWarning } from '../../common/newWindowWarningPhrases';
+
 const classPrefix = window.edac_frontend_fixes?.new_window_warning?.classPrefix || window.anww_localized?.classPrefix || 'edac-nww';
 const localizedString = window.edac_frontend_fixes?.new_window_warning?.localizedString || window.anww_localized?.localizedString || 'opens a new window';
 const iconClass = `${ classPrefix }-external-link-icon`;
@@ -128,67 +131,20 @@ const addExternalLinkIcon = ( link ) => {
 	link.insertAdjacentHTML( 'beforeend', `<i class="${ iconClass }" aria-hidden="true"></i>` );
 };
 
-/**
- * Computes the accessible name for a link by traversing its child nodes in document order.
- * Collects text content and image alt text (for non-decorative images), skipping aria-hidden elements.
- * @param {HTMLElement} link - The link element.
- * @return {string} The computed accessible name.
- */
-const getLinkAccessibleName = ( link ) => {
-	const parts = [];
-
-	const traverse = ( node ) => {
-		if ( node.nodeType === Node.TEXT_NODE ) {
-			const text = node.textContent.trim();
-			if ( text ) {
-				parts.push( text );
-			}
-		} else if ( node.nodeType === Node.ELEMENT_NODE ) {
-			if ( node.getAttribute( 'aria-hidden' ) === 'true' ) {
-				return;
-			}
-			if ( node.hasAttribute( 'aria-label' ) ) {
-				const ariaLabel = node.getAttribute( 'aria-label' ).trim();
-				if ( ariaLabel ) {
-					parts.push( ariaLabel );
-				}
-				return;
-			}
-			if ( node.nodeName === 'IMG' ) {
-				const role = node.getAttribute( 'role' );
-				const isDecorative = role && ( role.split( /\s+/ ).includes( 'presentation' ) || role.split( /\s+/ ).includes( 'none' ) );
-				if ( ! isDecorative ) {
-					const alt = ( node.getAttribute( 'alt' ) || '' ).trim();
-					if ( alt ) {
-						parts.push( alt );
-					}
-				}
-			} else {
-				node.childNodes.forEach( traverse );
-			}
-		}
-	};
-
-	link.childNodes.forEach( traverse );
-
-	return parts.join( ' ' ).replace( /\s+/g, ' ' ).trim();
-};
-
-/**
- * Updates the aria-label of the specified link.
- * @param {HTMLElement} link - The link element to modify.
- */
 const updateAriaLabel = ( link ) => {
-	let label = '';
-
-	if ( link.hasAttribute( 'aria-label' ) ) {
-		label = link.getAttribute( 'aria-label' );
-	} else {
-		label = getLinkAccessibleName( link );
+	const referencedName = getReferencedName( link );
+	if ( referencedName ) {
+		// aria-label contributes to a referenced name only for a self reference.
+		const includesSelf = link.id && link.getAttribute( 'aria-labelledby' ).split( /\s+/ ).includes( link.id );
+		if ( ! includesSelf || hasNewWindowWarning( referencedName ) ) {
+			return;
+		}
 	}
 
-	label = label ? `${ label }, ${ localizedString }` : localizedString;
-	link.setAttribute( 'aria-label', label );
+	const label = getLinkAccessibleName( link );
+	if ( ! hasNewWindowWarning( label ) ) {
+		link.setAttribute( 'aria-label', label ? `${ label }, ${ localizedString }` : localizedString );
+	}
 };
 
 /**

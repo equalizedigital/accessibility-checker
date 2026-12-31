@@ -3,6 +3,8 @@
  */
 
 import { __ } from '@wordpress/i18n';
+import { getProcessedLinkName } from '../../common/linkName';
+import { hasNewWindowWarning } from '../../common/newWindowWarningPhrases';
 
 const allowedPhrases = [
 	__( 'new window', 'accessibility-checker' ),
@@ -22,6 +24,12 @@ export default {
 		// Bail early if not a link or not target blank.
 		if ( node.tagName.toLowerCase() !== 'a' || node.getAttribute( 'target' ) !== '_blank' ) {
 			return false;
+		}
+
+		// A processed link can already carry the warning in its title or a child label.
+		const name = getProcessedLinkName( node );
+		if ( name !== null ) {
+			return ! checkTextHasInfoCallout( name ) && ! hasNewWindowWarning( name );
 		}
 
 		// Check plain text.
