@@ -124,3 +124,15 @@ describe( 'text_justified: a justified wrapper whose text is not justified', () 
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'text_justified: a justified wrapper with its own text beside a long paragraph', () => {
+	test.each( [
+		{ name: 'its own long justified text', html: '<div style="text-align: justify">' + 'Long text to read. '.repeat( 14 ) + '<p style="text-align: left">' + 'Long text to read. '.repeat( 14 ) + '</p></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'text_justified' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
