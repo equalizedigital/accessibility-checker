@@ -367,3 +367,15 @@ describe( 'aria_hidden_validation: an icon nested deeper in a button with text',
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'aria_hidden_validation: a role none that is not the first role', () => {
+	test.each( [
+		{ name: 'a heading with none as a later role', html: '<div><h2 role="heading none" aria-hidden="true">Important heading</h2></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
