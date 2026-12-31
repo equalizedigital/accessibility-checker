@@ -3,6 +3,8 @@
  * Based on WCAG 1.1.1: Non-text Content (Level A)
  */
 
+import { hasName } from '../helpers/accessibleName.js';
+
 export default {
 	id: 'img_alt_empty_check',
 	evaluate( node ) {
@@ -65,6 +67,10 @@ function isInsideValidCaption( node ) {
 		// Check if anchor has text content that's not just the image
 		const anchorText = anchor.textContent.trim();
 		if ( anchorText !== '' && anchorText.length > 5 ) {
+			return true;
+		}
+		// A short text, such as Home, or another image
+		if ( hasName( anchor ) ) {
 			return true;
 		}
 	}
