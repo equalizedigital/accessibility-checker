@@ -585,3 +585,27 @@ describe( 'Missing Transcript Rule', () => {
 		} );
 	} );
 } );
+
+describe( 'missing_transcript: still not reported', () => {
+	test.each( [
+		{ name: 'audio with a transcript link', html: '<audio controls src="/a.mp3"></audio><p><a href="/t">Transcript of the talk</a></p>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_transcript' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'missing_transcript: a video from youtube-nocookie.com', () => {
+	test.each( [
+		{ name: 'nocookie embed without a transcript', html: '<iframe title="Talk" src="https://www.youtube-nocookie.com/embed/x"></iframe><p>Our latest talk.</p>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_transcript' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
