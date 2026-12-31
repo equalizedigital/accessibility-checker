@@ -115,3 +115,27 @@ describe( 'Text Small Validation', () => {
 		} );
 	} );
 } );
+
+describe( 'text_small: still reported', () => {
+	test.each( [
+		{ name: 'small paragraph', html: '<p style="font-size: 9px">Terms apply to all offers here.</p>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document, { runOnly: [ 'text_small' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'text_small: the spaces between elements counting as text', () => {
+	test.each( [
+		{ name: 'small wrapper around large text', html: '<div style="font-size: 10px">\n  <p style="font-size: 16px">Terms apply to all offers here.</p>\n</div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document, { runOnly: [ 'text_small' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
