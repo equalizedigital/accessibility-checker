@@ -417,3 +417,16 @@ describe( 'aria_hidden_validation: focusable hidden content in a named control',
 		expect( results.violations.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'aria_hidden_validation: focusable content that another exception lets through', () => {
+	test.each( [
+		{ name: 'a focusable child of a named button', html: '<button aria-label="Close"><span tabindex="0" aria-hidden="true">Close</span></button>' },
+		{ name: 'a focusable element inside a wrapper with role none', html: '<div><div role="none" aria-hidden="true"><a href="/x">Read the report</a></div></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
