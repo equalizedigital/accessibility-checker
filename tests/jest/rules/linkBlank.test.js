@@ -165,3 +165,27 @@ describe( 'Link Target Blank Rule', () => {
 		}
 	} );
 } );
+
+describe( 'link_blank: still reported', () => {
+	test.each( [
+		{ name: 'no warning', html: '<a href="/x" target="_blank">Annual report of the council</a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'link_blank: a warning with a line break in it', () => {
+	test.each( [
+		{ name: 'line break', html: '<a href="/x" target="_blank">Annual report (opens in a new\n    tab)</a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
