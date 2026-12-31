@@ -19,6 +19,33 @@ function isFullyTransparentColor( color ) {
 }
 
 /**
+ * The text an element shows. A form control shows its value, which is not among its children.
+ *
+ * @param {Element} node The element.
+ * @return {string} The text, or an empty string if there is none to see.
+ */
+function shownText( node ) {
+	if ( node.matches( 'textarea' ) ) {
+		return node.value || node.placeholder;
+	}
+
+	if ( ! node.matches( 'input' ) ) {
+		return node.textContent;
+	}
+
+	if ( [ 'hidden', 'checkbox', 'radio', 'range', 'color', 'image' ].includes( node.type ) ) {
+		return '';
+	}
+
+	// These show a label of the browser's own when they have no value.
+	if ( [ 'submit', 'reset', 'file', 'date', 'time', 'datetime-local', 'month', 'week' ].includes( node.type ) ) {
+		return node.value || node.type;
+	}
+
+	return node.value || node.placeholder;
+}
+
+/**
  * Axe core check for elements with underlines.
  *
  * @param {Node} node The node to evaluate.
@@ -29,7 +56,7 @@ export default {
 	id: 'element_with_underline',
 	evaluate( node ) {
 		// Browsers underline an abbreviation with dots, and without text there is nothing to see
-		if ( node.matches( 'abbr[title], acronym[title]' ) || ! node.textContent.trim() ) {
+		if ( node.matches( 'abbr[title], acronym[title]' ) || ! shownText( node ).trim() ) {
 			return false;
 		}
 
