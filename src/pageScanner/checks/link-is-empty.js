@@ -21,8 +21,12 @@ export default {
 			}
 			// For element nodes, check if they're not aria-hidden and have content
 			if ( child.nodeType === Node.ELEMENT_NODE ) {
-				return child.getAttribute( 'aria-hidden' ) !== 'true' &&
-					child.textContent.replace( /[\s\u00A0\-—_]/g, '' ) !== '';
+				if ( child.getAttribute( 'aria-hidden' ) === 'true' ) {
+					return false;
+				}
+				// Read as a browser reads it for a name, so without hidden text inside it
+				const text = window.axe.commons.text.accessibleText( child, { inLabelledByContext: true } );
+				return text.replace( /[\s\u00A0\-—_]/g, '' ) !== '';
 			}
 			return false;
 		} );
