@@ -469,3 +469,89 @@ describe( 'Table Header Detection Rule - Complex Scenarios', () => {
 		} );
 	} );
 } );
+
+describe( 'missing_table_header: still reported', () => {
+	test.each( [
+		{ name: 'no headers', html: '<table><tr><td>Name</td><td>Age</td></tr><tr><td>Ann</td><td>41</td></tr></table>' },
+		{ name: 'table without headers inside one that has them', html: '<table><tr><th>Day</th><th>Shops</th></tr><tr><td>Mon</td><td><table><tr><td>Bakery</td><td>Bank</td></tr><tr><td>8</td><td>9</td></tr></table></td></tr></table>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_table_header' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'missing_table_header: a table around another table', () => {
+	test.each( [
+		{ name: 'a data table holding a wider layout table', html: '<table><tr><th>Day</th><th>Shops</th></tr><tr><td>Mon</td><td><table role="presentation"><tr><td>Bakery</td><td>Bank</td><td>Post</td></tr></table></td></tr></table>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_table_header' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'missing_table_header: a table around another table', () => {
+	test.each( [
+		{ name: 'a table without headers around one that has them', html: '<table><tr><td>Menu</td><td>Hours</td></tr><tr><td>Bread</td><td><table><tr><th>Day</th><th>Open</th></tr><tr><td>Mon</td><td>9</td></tr></table></td></tr></table>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_table_header' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'missing_table_header: a table with a single cell', () => {
+	test.each( [
+		{ name: 'one cell', html: '<table><tr><td>Welcome to the town of Example.</td></tr></table>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_table_header' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'missing_table_header: header cells given by role', () => {
+	test.each( [
+		{ name: 'columnheader cells', html: '<table><tr><td role="columnheader">Name</td><td role="columnheader">Age</td></tr><tr><td>Ann</td><td>41</td></tr></table>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_table_header' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'missing_table_header: a role that only starts like a header role', () => {
+	test.each( [
+		{ name: 'a suffixed role', html: '<table><tr><td role="columnheader-extra">Name</td><td role="columnheader-extra">Age</td></tr><tr><td>Ann</td><td>41</td></tr></table>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_table_header' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'missing_table_header: which of two nested tables is reported', () => {
+	test.each( [
+		{ name: 'the inner table', html: '<table id="outer"><tr><th>Day</th><th>Shops</th></tr><tr><td>Mon</td><td><table id="inner"><tr><td>Bakery</td><td>Bank</td></tr><tr><td>8</td><td>9</td></tr></table></td></tr></table>', failing: '#inner' },
+		{ name: 'the outer table', html: '<table id="outer"><tr><td>Menu</td><td>Hours</td></tr><tr><td>Bread</td><td><table id="inner"><tr><th>Day</th><th>Open</th></tr><tr><td>Mon</td><td>9</td></tr></table></td></tr></table>', failing: '#outer' },
+	] )( 'reports only $name', async ( { html, failing } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_table_header' ] } );
+
+		expect( results.violations.flatMap( ( violation ) => violation.nodes.map( ( node ) => node.target[ 0 ] ) ) ).toEqual( [ failing ] );
+	} );
+} );
