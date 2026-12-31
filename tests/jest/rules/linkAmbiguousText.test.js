@@ -363,3 +363,16 @@ describe( 'link_ambiguous_text: an image name that an outer image replaces', () 
 		expect( results.violations.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'link_ambiguous_text: an image that only warns how the link opens', () => {
+	test.each( [
+		{ name: 'a vague link with a new tab icon', html: '<a href="/x">More <img src="/a.png" alt="opens in a new tab"></a>' },
+		{ name: 'a vague image link with a new tab icon', html: '<a href="/x"><img src="/a.png" alt="Read more"><img src="/b.png" alt="(opens in a new window)"></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
