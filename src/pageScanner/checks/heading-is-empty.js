@@ -1,4 +1,4 @@
-import { hasName } from '../helpers/accessible-name.js';
+import { hasName } from '../helpers/accessibleName.js';
 
 export default {
 	id: 'heading_is_empty',
