@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { accessibleName } from '../helpers/accessibleName.js';
+import { accessibleName, hasName } from '../helpers/accessibleName.js';
 
 const ambiguousPhrases = [
 	__( 'click', 'accessibility-checker' ),
@@ -93,6 +93,16 @@ const checkAmbiguousPhrase = ( text ) => {
 	return normalizedPhrases.includes( stripBehavioralPhrases( text ) );
 };
 
+// Whether an image in the link says something about where the link goes
+const hasDescriptiveImage = ( node ) => Array.from( node.querySelectorAll( 'img, svg, [role="img"]' ) )
+	.some( ( image ) => {
+		if ( ! window.axe.commons.dom.isVisibleToScreenReaders( image ) ) {
+			return false;
+		}
+		const name = accessibleName( image );
+		return hasName( image ) && ! checkAmbiguousPhrase( name );
+	} );
+
 export default {
 	id: 'has_ambiguous_text',
 	evaluate: ( node ) => {
@@ -109,8 +119,7 @@ export default {
 
 		if ( node.textContent && node.textContent.trim() !== '' ) {
 			// An image next to the text can say what it is about
-			return checkAmbiguousPhrase( node.textContent ) &&
-				( ! node.querySelector( 'img, svg, [role="img"]' ) || checkAmbiguousPhrase( accessibleName( node ) || node.textContent ) );
+			return checkAmbiguousPhrase( node.textContent ) && ! hasDescriptiveImage( node );
 		}
 
 		const images = node.querySelectorAll( 'img' );
