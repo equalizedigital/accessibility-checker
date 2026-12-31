@@ -1,3 +1,5 @@
+import { hasName } from '../helpers/accessible-name.js';
+
 export default {
 	id: 'link-is-empty',
 	evaluate( node ) {
@@ -81,6 +83,6 @@ export default {
 		}
 
 		// If we've reached here, the link is empty
-		return true;
+		return ! hasName( node );
 	},
 };
