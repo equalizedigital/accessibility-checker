@@ -17,6 +17,7 @@ const {
 	openHighlighterPanel,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
+	attemptAll,
 } = require( './e2e-fixtures' );
 
 const PREFIX = 'edac-keyboard';
@@ -77,9 +78,14 @@ test.describe( 'highlighter keyboard', () => {
 
 	test.afterAll( async ( { browser } ) => {
 		const page = await browser.newPage();
-		await deletePost( page, fixture?.id );
-		await restoreOptionSnapshot( page, snapshot );
-		await page.close();
+		try {
+			await attemptAll( [
+				() => deletePost( page, fixture?.id ),
+				() => restoreOptionSnapshot( page, snapshot ),
+			] );
+		} finally {
+			await page.close();
+		}
 	} );
 
 	test( 'the panel toggle is a focusable button reachable and operable from the keyboard', async ( { page } ) => {

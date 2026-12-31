@@ -97,9 +97,14 @@ test.describe( 'highlighter dismiss', () => {
 			title: `Dismiss fixture ${ Date.now() }-${ Math.random().toString( 36 ).slice( 2, 8 ) }`,
 			content: standardMarkup( { prefix: PREFIX } ),
 		} );
-		const seeded = await seedIssues( page, fixture.id, standardViolations( { prefix: PREFIX } ) );
-		expect( seeded.body?.success ).toBe( true );
-		return fixture;
+		try {
+			const seeded = await seedIssues( page, fixture.id, standardViolations( { prefix: PREFIX } ) );
+			expect( seeded.body?.success ).toBe( true );
+			return fixture;
+		} catch ( error ) {
+			await deletePost( page, fixture.id ).catch( () => {} );
+			throw error;
+		}
 	}
 
 	async function openFixture( page, fixture ) {

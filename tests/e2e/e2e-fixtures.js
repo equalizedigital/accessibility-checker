@@ -1,4 +1,4 @@
-/* global module */
+/* global module, process */
 /**
  * Shared fixtures for the Accessibility Checker Playwright suite.
  *
@@ -184,10 +184,7 @@ async function withOptions( page, values, callback ) {
 		}
 		return await callback();
 	} finally {
-		for ( const key of keys ) {
-			const state = before.options[ key ];
-			await setOption( page, key, state?.isSet ? state.value : null );
-		}
+		await restoreOptionSnapshot( page, before );
 	}
 }
 
@@ -209,9 +206,17 @@ async function withUserMeta( page, values, callback ) {
 		}
 		return await callback();
 	} finally {
+		const failed = [];
 		for ( const key of keys ) {
 			const state = before.meta[ key ];
-			await setUserMeta( page, key, state?.isSet ? state.value : null );
+			try {
+				await setUserMeta( page, key, state?.isSet ? state.value : null );
+			} catch ( error ) {
+				failed.push( `${ key } (${ error.message })` );
+			}
+		}
+		if ( failed.length ) {
+			throw new Error( `Could not restore user meta: ${ failed.join( ', ' ) }` );
 		}
 	}
 }
@@ -254,7 +259,10 @@ async function deletePost( page, post, type = 'pages' ) {
 		return;
 	}
 	await resetPost( page, id );
-	await request( page, `/wp-json/wp/v2/${ type }/${ id }?force=true`, 'DELETE' );
+	const res = await request( page, `/wp-json/wp/v2/${ type }/${ id }?force=true`, 'DELETE' );
+	if ( ! res.ok ) {
+		throw new Error( `Could not delete post ${ id } (HTTP ${ res.status }).` );
+	}
 }
 
 /**
@@ -556,8 +564,42 @@ async function ensureScannablePostTypes( page ) {
  * @param {Object} snapshot `{options}` from `readState()`.
  */
 async function restoreOptionSnapshot( page, snapshot ) {
-	for ( const [ key, state ] of Object.entries( snapshot.options || {} ) ) {
-		await setOption( page, key, state?.isSet ? state.value : null );
+	if ( ! snapshot?.options ) {
+		return;
+	}
+	const failed = [];
+	for ( const [ key, state ] of Object.entries( snapshot.options ) ) {
+		try {
+			await setOption( page, key, state?.isSet ? state.value : null );
+		} catch ( error ) {
+			failed.push( `${ key } (${ error.message })` );
+		}
+	}
+	if ( failed.length ) {
+		throw new Error( `Could not restore options: ${ failed.join( ', ' ) }` );
+	}
+}
+
+/**
+ * Run cleanup tasks independently, then report any that failed.
+ *
+ * One failed delete or restore must not skip the remaining cleanup steps, so each
+ * task is attempted in its own try/catch and the failures are thrown together
+ * afterwards.
+ *
+ * @param {Array<Function>} tasks Async cleanup callbacks.
+ */
+async function attemptAll( tasks ) {
+	const failed = [];
+	for ( const task of tasks ) {
+		try {
+			await task();
+		} catch ( error ) {
+			failed.push( error?.message || String( error ) );
+		}
+	}
+	if ( failed.length ) {
+		throw new Error( `Cleanup failed: ${ failed.join( ' ' ) }` );
 	}
 }
 
@@ -809,7 +851,12 @@ async function deleteUser( page, user ) {
 	if ( ! user?.id ) {
 		return;
 	}
-	await rest( page, 'DELETE', `/wp/v2/users/${ user.id }?force=true&reassign=1` ).catch( () => null );
+	const res = await rest( page, 'DELETE', `/wp/v2/users/${ user.id }?force=true&reassign=1` ).catch(
+		( error ) => ( { status: 0, error } )
+	);
+	if ( ! [ 200, 204, 404, 410 ].includes( res.status ) ) {
+		process.stderr.write( `Could not delete fixture user ${ user.id } (HTTP ${ res.status }).\n` );
+	}
 }
 
 /**
@@ -898,7 +945,10 @@ async function restoreFix( page, snapshot, fixSlug ) {
 	if ( ! fields ) {
 		return;
 	}
-	await updateFix( page, fixSlug, fields );
+	const res = await updateFix( page, fixSlug, fields );
+	if ( 200 !== res.status ) {
+		throw new Error( `Could not restore fix ${ fixSlug } (HTTP ${ res.status }).` );
+	}
 }
 
 /**
@@ -962,4 +1012,5 @@ module.exports = {
 	settingsUrl,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
+	attemptAll,
 };

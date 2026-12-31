@@ -49,8 +49,16 @@ async function withFix( page, fixSlug, settings, check ) {
  * @param {Object} snapshot Result of getFixes().
  */
 async function restoreAllFixes( page, snapshot ) {
+	const failed = [];
 	for ( const fixSlug of Object.keys( snapshot || {} ) ) {
-		await restoreFix( page, snapshot, fixSlug );
+		try {
+			await restoreFix( page, snapshot, fixSlug );
+		} catch ( error ) {
+			failed.push( `${ fixSlug } (${ error?.message || String( error ) })` );
+		}
+	}
+	if ( failed.length ) {
+		throw new Error( `Could not restore fixes: ${ failed.join( ', ' ) }` );
 	}
 }
 
@@ -204,23 +212,28 @@ test.describe( 'the Fixes tab', () => {
 
 	test( 'saving the tab with the skip link turned off keeps its configured target', async ( { page } ) => {
 		const snapshot = await getFixes( page );
+		let savedTarget;
 		try {
 			expect( ( await updateFix( page, 'skip_link', { edac_fix_add_skip_link: 1, edac_fix_add_skip_link_target_id: 'main' } ) ).status ).toBe( 200 );
 			await page.goto( FIXES_PAGE, { waitUntil: 'load' } );
 			await page.locator( '#edac_fix_add_skip_link' ).uncheck();
 			await Promise.all( [ page.waitForURL( /settings-updated=true/ ), page.locator( '#edac-fixes-page #submit' ).click() ] );
-			expect( Number( ( await getFixes( page ) ).skip_link.fields.edac_fix_add_skip_link ) ).toBe( 0 );
-
-			// Probable bug. Unchecking the skip link disables its target fields
-			// (src/admin/fixes-page/conditional-disable-settings.js), disabled fields are not
-			// submitted, and options.php saves an option it registered but did not receive
-			// as null, so the target ID the site owner typed in is wiped. Turning the skip
-			// link back on later means rediscovering the theme's main-content ID.
-			test.fail( true, 'Probable bug: saving with the skip link off wipes its target' );
-			expect( ( await getFixes( page ) ).skip_link.fields.edac_fix_add_skip_link_target_id ).toBe( 'main' );
+			const saved = await getFixes( page );
+			expect( Number( saved.skip_link.fields.edac_fix_add_skip_link ) ).toBe( 0 );
+			savedTarget = saved.skip_link.fields.edac_fix_add_skip_link_target_id;
 		} finally {
+			// Runs before test.fail(): a cleanup failure must fail the test normally, not
+			// be absorbed as the expected result.
 			await restoreAllFixes( page, snapshot );
 		}
+
+		// Probable bug. Unchecking the skip link disables its target fields
+		// (src/admin/fixes-page/conditional-disable-settings.js), disabled fields are not
+		// submitted, and options.php saves an option it registered but did not receive
+		// as null, so the target ID the site owner typed in is wiped. Turning the skip
+		// link back on later means rediscovering the theme's main-content ID.
+		test.fail( true, 'Probable bug: saving with the skip link off wipes its target' );
+		expect( savedTarget ).toBe( 'main' );
 	} );
 } );
 
@@ -253,23 +266,33 @@ test.describe( 'the fixes REST routes', () => {
 	} );
 
 	test( 'an unknown fix is a 404 and changes nothing', async ( { page } ) => {
-		const res = await updateFix( page, 'not_a_fix', { edac_fix_add_skip_link: 1 } );
-		expect( res.status ).toBe( 404 );
-		expect( res.body.code ).toBe( 'edac_fix_not_found' );
+		await withFix( page, 'skip_link', { edac_fix_add_skip_link: 0 }, async () => {
+			const res = await updateFix( page, 'not_a_fix', { edac_fix_add_skip_link: 1 } );
+			expect( res.status ).toBe( 404 );
+			expect( res.body.code ).toBe( 'edac_fix_not_found' );
+			// The rejected request must leave the option at the value the test set it to.
+			expect( Number( ( await getFixes( page ) ).skip_link.fields.edac_fix_add_skip_link ) ).toBe( 0 );
+		} );
 	} );
 
 	test( 'a setting that does not belong to the fix is ignored, so no other option can be written', async ( { page } ) => {
 		const before = await rest( page, 'GET', '/wp/v2/settings' );
+		expect( before.status ).toBe( 200 );
+		expect( before.body.description ).toEqual( expect.any( String ) );
+		const originalDescription = before.body.description;
 		try {
 			const res = await updateFix( page, 'skip_link', { blogdescription: 'pwned by e2e' } );
 			expect( res.status ).toBe( 200 );
 			expect( res.body?.success ).toBe( true );
 
 			const after = await rest( page, 'GET', '/wp/v2/settings' );
-			expect( after.body.description ).toBe( before.body.description );
+			expect( after.status ).toBe( 200 );
+			expect( after.body.description ).toEqual( expect.any( String ) );
+			expect( after.body.description ).toBe( originalDescription );
 		} finally {
 			// Only matters if the assertion above failed: put the tagline back.
-			await rest( page, 'POST', '/wp/v2/settings', { description: before.body.description } );
+			const restored = await rest( page, 'POST', '/wp/v2/settings', { description: originalDescription } );
+			expect( restored.status ).toBe( 200 );
 		}
 	} );
 
@@ -294,18 +317,21 @@ test.describe( 'the fixes REST routes', () => {
 	} );
 
 	test( 'fix-fields reports the skip link as enabled once it is turned on', async ( { page } ) => {
+		let enabled;
 		await withFix( page, 'skip_link', { edac_fix_add_skip_link: 1, edac_fix_add_skip_link_target_id: 'main' }, async () => {
 			const res = await rest( page, 'GET', `${ API }/fix-fields/skip_link` );
 			expect( res.status ).toBe( 200 );
-
-			// Probable bug. get_fix_fields() decides "enabled" from the option
-			// `edac_fix_<slug>`, but several fixes store their toggle under another name:
-			// skip_link uses edac_fix_add_skip_link, lang_and_dir uses
-			// edac_fix_add_lang_and_dir and link_underline uses edac_fix_force_link_underline.
-			// Those always read as off.
-			test.fail( true, 'Probable bug: fix-fields reads the wrong option for skip_link' );
-			expect( res.body.enabled ).toBe( true );
+			enabled = res.body.enabled;
 		} );
+
+		// Probable bug. get_fix_fields() decides "enabled" from the option
+		// `edac_fix_<slug>`, but several fixes store their toggle under another name:
+		// skip_link uses edac_fix_add_skip_link, lang_and_dir uses
+		// edac_fix_add_lang_and_dir and link_underline uses edac_fix_force_link_underline.
+		// Those always read as off. withFix() restores the fix before the marker below,
+		// so a cleanup failure fails the test normally rather than as the expected result.
+		test.fail( true, 'Probable bug: fix-fields reads the wrong option for skip_link' );
+		expect( enabled ).toBe( true );
 	} );
 } );
 

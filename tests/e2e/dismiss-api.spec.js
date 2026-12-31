@@ -193,6 +193,9 @@ test.describe( 'dismissing an issue over REST', () => {
 
 	test( 'dismissing an issue id that does not exist is reported as not found', async ( { page } ) => {
 		const res = await postDismiss( page, 987654321, { action: 'dismiss', reason: 'accessible' } );
+		// Validate the response before marking the known failure: a server crash must
+		// fail the test as a setup error, not count as the expected failure below.
+		expect( res.status ).toBeLessThan( 500 );
 
 		// Probable bug. For a user who can dismiss on any post (administrators always can),
 		// the permission check never looks the issue up, and the single-row UPDATE matching
@@ -203,9 +206,16 @@ test.describe( 'dismissing an issue over REST', () => {
 	} );
 
 	test( 'the sidebar data reflects a dismissal without the meta box refreshing it', async ( { page } ) => {
-		const before = ( await sidebarData( page, post.id ) ).body.data.summary;
+		const beforeRes = await sidebarData( page, post.id );
+		expect( beforeRes.status ).toBe( 200 );
+		const before = beforeRes.body.data.summary;
 		const row = await rowFor( page, post.id, 'empty_button' );
 		expect( ( await postDismiss( page, row.id, { action: 'dismiss', reason: 'accessible' } ) ).status ).toBe( 200 );
+
+		// Read the second response before marking the known failure, so an error body
+		// cannot throw away the expected-failure result.
+		const afterRes = await sidebarData( page, post.id );
+		expect( afterRes.status ).toBe( 200 );
 
 		// Probable bug. sidebar-data reads the cached `_edac_summary` post meta, which only
 		// Summary_Generator writes, and dismiss-issue never calls it. The meta box happens to
@@ -213,7 +223,7 @@ test.describe( 'dismissing an issue over REST', () => {
 		// default setup; with "Block Editor Metabox" turned off nothing regenerates it, and
 		// the sidebar's Problems / Dismissed cards stay at their pre-dismissal values.
 		test.fail( true, 'Probable bug: the cached summary is not regenerated after a dismissal' );
-		const after = ( await sidebarData( page, post.id ) ).body.data.summary;
+		const after = afterRes.body.data.summary;
 		expect( after.errors ).toBe( before.errors - 1 );
 		expect( after.ignored ).toBe( before.ignored + 1 );
 	} );

@@ -16,6 +16,7 @@ const {
 	openHighlighterPanel,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
+	attemptAll,
 } = require( './e2e-fixtures' );
 
 const PREFIX = 'edac-warn';
@@ -66,9 +67,14 @@ test.describe( 'highlighter description for warning rules', () => {
 
 	test.afterAll( async ( { browser } ) => {
 		const page = await browser.newPage();
-		await deletePost( page, fixture?.id );
-		await restoreOptionSnapshot( page, snapshot );
-		await page.close();
+		try {
+			await attemptAll( [
+				() => deletePost( page, fixture?.id ),
+				() => restoreOptionSnapshot( page, snapshot ),
+			] );
+		} finally {
+			await page.close();
+		}
 	} );
 
 	/**

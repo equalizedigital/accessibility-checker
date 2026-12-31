@@ -14,6 +14,7 @@ const {
 	withOptions,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
+	attemptAll,
 } = require( './e2e-fixtures' );
 
 const HIGHLIGHTER = '#edac-highlight-panel';
@@ -43,10 +44,15 @@ test.describe( 'highlighter access gates', () => {
 
 	test.afterAll( async ( { browser } ) => {
 		const page = await browser.newPage();
-		await deletePost( page, fixture?.id );
-		await deletePost( page, passwordFixture?.id );
-		await restoreOptionSnapshot( page, snapshot );
-		await page.close();
+		try {
+			await attemptAll( [
+				() => deletePost( page, fixture?.id ),
+				() => deletePost( page, passwordFixture?.id ),
+				() => restoreOptionSnapshot( page, snapshot ),
+			] );
+		} finally {
+			await page.close();
+		}
 	} );
 
 	test( 'the highlighter is not enqueued on a non-scannable post type', async ( { page } ) => {
@@ -113,16 +119,17 @@ test.describe( 'highlighter access gates', () => {
 		const page = await context.newPage();
 		await page.goto( '/', { waitUntil: 'domcontentloaded' } );
 
-		const status = await page.evaluate( async () => {
+		const response = await page.evaluate( async () => {
 			const res = await fetch( '/wp-json/accessibility-checker/v1/dismiss-issue/1', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify( { action: 'dismiss', reason: 'false_positive' } ),
 			} );
-			return res.status;
+			return { status: res.status, body: await res.json() };
 		} );
 
-		expect( status ).toBeGreaterThanOrEqual( 401 );
+		expect( [ 401, 403 ] ).toContain( response.status );
+		expect( response.body.code ).toBe( 'rest_forbidden' );
 		await context.close();
 	} );
 
@@ -131,16 +138,17 @@ test.describe( 'highlighter access gates', () => {
 		const page = await context.newPage();
 		await page.goto( '/', { waitUntil: 'domcontentloaded' } );
 
-		const status = await page.evaluate( async ( args ) => {
+		const response = await page.evaluate( async ( args ) => {
 			const res = await fetch( `/wp-json/accessibility-checker/v1/clear-issues/${ args.id }`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify( { id: args.id, flush: true } ),
 			} );
-			return res.status;
+			return { status: res.status, body: await res.json() };
 		}, { id: fixture.id } );
 
-		expect( status ).toBeGreaterThanOrEqual( 401 );
+		expect( [ 401, 403 ] ).toContain( response.status );
+		expect( response.body.code ).toBe( 'rest_forbidden' );
 		await context.close();
 	} );
 

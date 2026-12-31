@@ -13,11 +13,14 @@ const { expect } = require( '@playwright/test' );
 const PLUGIN_SLUG = 'accessibility-checker';
 
 /**
-  /**
- * Where the WordPress under test answers. One definition for the config, global
- * setup and the helpers, so E2E_PORT moves all of them together.
+ * Where the WordPress under test answers.
+ *
+ * One definition for the config, global setup and the helpers. Set `E2E_PORT` to
+ * move both together: global-setup passes it to wp-env as `WP_ENV_TESTS_PORT`, so
+ * the listener and the Playwright `baseURL` always stay on the same port.
  */
-const BASE_URL = process.env.E2E_BASE_URL || `http://localhost:${ process.env.E2E_PORT || 8889 }`;
+const E2E_PORT = process.env.E2E_PORT || 8889;
+const BASE_URL = process.env.E2E_BASE_URL || `http://localhost:${ E2E_PORT }`;
 
 /**
  * Marker global-setup.js writes when this run started the site
@@ -462,6 +465,7 @@ function expectNoPhpErrors( html ) {
 
 module.exports = {
 	PLUGIN_SLUG,
+	E2E_PORT,
 	BASE_URL,
 	DISPOSABLE_MARKER,
 	sel,

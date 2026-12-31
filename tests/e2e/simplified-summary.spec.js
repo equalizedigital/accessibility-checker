@@ -14,6 +14,7 @@ const {
 	api,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
+	attemptAll,
 } = require( './e2e-fixtures' );
 
 const SUMMARY = 'A short plain-language summary of the page.';
@@ -61,10 +62,15 @@ test.describe( 'simplified summary output', () => {
 
 	test.afterAll( async ( { browser } ) => {
 		const page = await browser.newPage();
-		await deletePost( page, fixture?.id );
-		await deletePost( page, manualFixture?.id );
-		await restoreOptionSnapshot( page, snapshot );
-		await page.close();
+		try {
+			await attemptAll( [
+				() => deletePost( page, fixture?.id ),
+				() => deletePost( page, manualFixture?.id ),
+				() => restoreOptionSnapshot( page, snapshot ),
+			] );
+		} finally {
+			await page.close();
+		}
 	} );
 
 	/**

@@ -18,6 +18,7 @@ const {
 	tooltips,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
+	attemptAll,
 } = require( './e2e-fixtures' );
 
 const PREFIX = 'edac-int';
@@ -117,11 +118,16 @@ test.describe( 'highlighter runtime interactions', () => {
 
 	test.afterAll( async ( { browser } ) => {
 		const page = await browser.newPage();
-		await deletePost( page, duplicateFixture?.id );
-		await deletePost( page, dismissedFixture?.id );
-		await deletePost( page, rescanFixture?.id );
-		await restoreOptionSnapshot( page, snapshot );
-		await page.close();
+		try {
+			await attemptAll( [
+				() => deletePost( page, duplicateFixture?.id ),
+				() => deletePost( page, dismissedFixture?.id ),
+				() => deletePost( page, rescanFixture?.id ),
+				() => restoreOptionSnapshot( page, snapshot ),
+			] );
+		} finally {
+			await page.close();
+		}
 	} );
 
 	test( 'two issues on one element produce two markers', async ( { page } ) => {
@@ -272,5 +278,14 @@ test.describe( 'highlighter runtime interactions', () => {
 		await expect( page.locator( '.edac-highlight-panel-controls-summary' ) ).toContainText( 'issues found', {
 			timeout: 240_000,
 		} );
+
+		// The summary alone could be left over from the first scan; wait for the stored
+		// results to contain the new image so the rescan is proven finished.
+		await expect.poll(
+			async () => ( await getIssues( page, rescanFixture.id ) ).some(
+				( row ) => row.rule === 'img_alt_missing' && JSON.stringify( row ).includes( `${ PREFIX }-new-img` )
+			),
+			{ timeout: 60_000 }
+		).toBe( true );
 	} );
 } );

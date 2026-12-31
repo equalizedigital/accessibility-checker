@@ -27,6 +27,7 @@ const {
 	withOptions,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
+	attemptAll,
 } = require( './e2e-fixtures' );
 
 test.describe( 'highlighter panel', () => {
@@ -68,10 +69,15 @@ test.describe( 'highlighter panel', () => {
 
 	test.afterAll( async ( { browser } ) => {
 		const page = await browser.newPage();
-		await deletePost( page, fixture?.id );
-		await deletePost( page, emptyFixture?.id );
-		await restoreOptionSnapshot( page, snapshot );
-		await page.close();
+		try {
+			await attemptAll( [
+				() => deletePost( page, fixture?.id ),
+				() => deletePost( page, emptyFixture?.id ),
+				() => restoreOptionSnapshot( page, snapshot ),
+			] );
+		} finally {
+			await page.close();
+		}
 	} );
 
 	test( 'does not render the panel on an admin screen', async ( { page } ) => {

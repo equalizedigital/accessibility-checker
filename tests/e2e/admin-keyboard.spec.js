@@ -7,7 +7,7 @@
  */
 const { test, expect } = require( '@playwright/test' );
 const { withOptions, withUserMeta } = require( './e2e-fixtures' );
-const { gotoSettings, withSettings } = require( './e2e-admin' );
+const { gotoSettings, withSettings, metaValue } = require( './e2e-admin' );
 
 const DASHBOARD = '/wp-admin/index.php';
 
@@ -145,6 +145,9 @@ test.describe( 'admin keyboard', () => {
 
 			await page.keyboard.press( 'Enter' );
 			await expect( page.locator( '#edac_dashboard_scan_summary .edac-modal' ) ).toHaveCount( 0 );
+			// The modal is removed before the request that stores the dismissal finishes;
+			// wait for the stored value so withUserMeta() does not race the late write.
+			await expect.poll( () => metaValue( page, 'edac_dashboard_cta_dismissed' ), { timeout: 30_000 } ).toBeTruthy();
 		} );
 	} );
 

@@ -356,6 +356,11 @@ test.describe( 'clearing stored issues', () => {
 		expect( trashed.status ).toBe( 200 );
 		expect( trashed.body.status ).toBe( 'trash' );
 
+		// Read and validate the sidebar response before marking the known failure, so an
+		// error response fails the test as a setup error rather than the expected failure.
+		const sidebar = await sidebarData( page, post.id );
+		expect( sidebar.status ).toBe( 200 );
+
 		// Probable bug. The purge is hooked from EDAC\Admin\Admin (wp_trash_post, and
 		// save_post via Post_Save, whose comment says it exists for Gutenberg), but that
 		// class is only set up when is_admin() is true, and a REST request is not. The block
@@ -363,6 +368,6 @@ test.describe( 'clearing stored issues', () => {
 		// orphaned-issues cron does not catch it either: it only looks for posts that are
 		// gone or not scannable.
 		test.fail( true, 'Probable bug: trashing over REST leaves the post\'s issues behind' );
-		expect( issueRows( ( await sidebarData( page, post.id ) ).body.data ) ).toHaveLength( 0 );
+		expect( issueRows( sidebar.body.data ) ).toHaveLength( 0 );
 	} );
 } );

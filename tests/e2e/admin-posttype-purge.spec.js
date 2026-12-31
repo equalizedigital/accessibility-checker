@@ -15,6 +15,8 @@ const {
 	standardViolations,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
+	attemptAll,
+	api,
 } = require( './e2e-fixtures' );
 const fs = require( 'fs' );
 const { gotoSettings, submitSettings, withSettings, isProInstalled } = require( './e2e-admin' );
@@ -49,10 +51,15 @@ test.describe( 'settings — post type purge', () => {
 
 	test.afterAll( async ( { browser } ) => {
 		const page = await browser.newPage();
-		await deletePost( page, pageFixture?.id, 'pages' );
-		await deletePost( page, postFixture?.id, 'posts' );
-		await restoreOptionSnapshot( page, snapshot );
-		await page.close();
+		try {
+			await attemptAll( [
+				() => deletePost( page, pageFixture?.id, 'pages' ),
+				() => deletePost( page, postFixture?.id, 'posts' ),
+				() => restoreOptionSnapshot( page, snapshot ),
+			] );
+		} finally {
+			await page.close();
+		}
 	} );
 
 	test( 'deselecting pages deletes the page scan rows', async ( { page } ) => {
@@ -88,6 +95,13 @@ test.describe( 'settings — post type purge', () => {
 			! DISPOSABLE_INSTANCE,
 			'This save purges scan data site-wide for the deselected post type; it only runs on the throwaway instance this run booted.'
 		);
+		// Earlier tests purged the page rows and summary meta, so seed again and
+		// prove the precondition before the destructive save.
+		await seedIssues( page, pageFixture.id, standardViolations( { prefix: 'purge-page' } ) );
+		expect( await getIssues( page, pageFixture.id ) ).toHaveLength( 3 );
+		const before = await api( page, `/post-meta?post_id=${ pageFixture.id }&keys[]=_edac_summary` );
+		expect( before.body.meta._edac_summary.isSet ).toBe( true );
+
 		await withSettings( page, [ 'edac_post_types' ], async () => {
 			await gotoSettings( page );
 			await page.locator( '#edac_post_types_page' ).uncheck();
@@ -110,10 +124,17 @@ test.describe( 'settings — post type purge', () => {
 			! DISPOSABLE_INSTANCE,
 			'This save purges scan data site-wide for the deselected post type; it only runs on the throwaway instance this run booted.'
 		);
+		// Seed before the destructive save so an empty table afterwards means the
+		// purge and the re-save did not restore the rows.
+		await seedIssues( page, pageFixture.id, standardViolations( { prefix: 'purge-page' } ) );
+		expect( await getIssues( page, pageFixture.id ) ).toHaveLength( 3 );
+
 		await withSettings( page, [ 'edac_post_types' ], async () => {
 			await gotoSettings( page );
 			await page.locator( '#edac_post_types_page' ).uncheck();
 			await submitSettings( page );
+			await expect.poll( async () => ( await getIssues( page, pageFixture.id ) ).length ).toBe( 0 );
+
 			await page.locator( '#edac_post_types_page' ).check();
 			await submitSettings( page );
 

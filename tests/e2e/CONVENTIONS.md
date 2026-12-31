@@ -87,6 +87,6 @@ working state. If a new test breaks one of these, fix the test — not the conve
 2. Imports resolve: every name destructured from the three shared modules exists.
 3. Selector check: no unknown id/class; runtime ids recorded.
 4. No `waitForTimeout`; mutating tests restore state.
-5. Pro-only tests skip when Pro is installed (`isProInstalled()`).
+5. Pro-only tests skip when Pro is not installed (`isProInstalled()`).
 6. `COVERAGE.md` rows and total updated; slow tests listed.
 7. Audit pass on the new file: would each test fail on a broken build?

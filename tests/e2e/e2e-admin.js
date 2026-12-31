@@ -9,8 +9,31 @@
 
 /* global module */
 const { expect } = require( '@playwright/test' );
-const { readState, setOption, SETTINGS_PATH } = require( './e2e-fixtures' );
+const { readState, restoreOptionSnapshot, SETTINGS_PATH } = require( './e2e-fixtures' );
 const { expectNoPhpErrors } = require( './helpers' );
+
+/**
+ * Every option the General settings form submits.
+ *
+ * options.php writes every registered field on a form save, including unchecked
+ * boxes and disabled controls (which post nothing), so a snapshot of only the
+ * keys a test changes misses options the save also rewrites.
+ */
+const GENERAL_FORM_OPTIONS = [
+	'edac_post_types',
+	'edacp_full_site_scan_speed',
+	'edacp_enable_archive_scanning',
+	'edacp_scan_all_taxonomies',
+	'edac_delete_data',
+	'edac_show_metabox_in_block_editor',
+	'edac_simplified_summary_prompt',
+	'edac_simplified_summary_position',
+	'edacp_simplified_summary_heading',
+	'edac_add_footer_accessibility_statement',
+	'edac_include_accessibility_statement_link',
+	'edac_accessibility_policy_page',
+	'edac_frontend_highlighter_position',
+];
 
 /**
  * Open the settings screen on a tab and wait for the form to be there.
@@ -61,9 +84,7 @@ async function snapshotOptions( page, keys ) {
  * @param {Object} snapshot Snapshot from `snapshotOptions()`.
  */
 async function restoreOptions( page, snapshot ) {
-	for ( const [ key, state ] of Object.entries( snapshot.options || {} ) ) {
-		await setOption( page, key, state?.isSet ? state.value : null );
-	}
+	await restoreOptionSnapshot( page, snapshot );
 }
 
 /**
@@ -75,7 +96,7 @@ async function restoreOptions( page, snapshot ) {
  * @return {Promise<*>} Callback result.
  */
 async function withSettings( page, keys, callback ) {
-	const snapshot = await snapshotOptions( page, keys );
+	const snapshot = await snapshotOptions( page, Array.from( new Set( [ ...keys, ...GENERAL_FORM_OPTIONS ] ) ) );
 	try {
 		return await callback( snapshot );
 	} finally {
@@ -148,6 +169,7 @@ async function isProInstalled( page ) {
 }
 
 module.exports = {
+	GENERAL_FORM_OPTIONS,
 	gotoSettings,
 	submitSettings,
 	snapshotOptions,

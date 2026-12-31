@@ -59,7 +59,7 @@ test.describe( 'plugin REST contracts', () => {
 			return { status: res.status, body: await res.json() };
 		} );
 
-		expect( result.status ).toBeGreaterThanOrEqual( 401 );
+		expect( [ 401, 403 ] ).toContain( result.status );
 		expect( result.body.code ).toBe( 'rest_forbidden' );
 		await context.close();
 	} );
@@ -81,7 +81,7 @@ test.describe( 'plugin REST contracts', () => {
 			return res.status;
 		} );
 
-		expect( status ).toBeGreaterThanOrEqual( 401 );
+		expect( [ 401, 403 ] ).toContain( status );
 		await context.close();
 	} );
 
@@ -114,7 +114,7 @@ test.describe( 'plugin REST contracts', () => {
 			return res.status;
 		} );
 
-		expect( status ).toBeGreaterThanOrEqual( 401 );
+		expect( [ 401, 403 ] ).toContain( status );
 		await context.close();
 	} );
 
@@ -191,7 +191,7 @@ test.describe( 'plugin REST contracts', () => {
 			return res.status;
 		} );
 
-		expect( status ).toBeGreaterThanOrEqual( 401 );
+		expect( [ 401, 403 ] ).toContain( status );
 		await context.close();
 	} );
 
@@ -246,7 +246,7 @@ test.describe( 'plugin REST contracts', () => {
 			return res.status;
 		} );
 
-		expect( status ).toBeGreaterThanOrEqual( 401 );
+		expect( [ 401, 403 ] ).toContain( status );
 		await context.close();
 	} );
 

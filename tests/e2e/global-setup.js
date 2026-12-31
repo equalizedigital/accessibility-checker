@@ -10,7 +10,7 @@ const { execFileSync } = require( 'child_process' );
 const fs = require( 'fs' );
 const path = require( 'path' );
 const { chromium } = require( '@playwright/test' );
-const { DISPOSABLE_MARKER, BASE_URL } = require( './helpers' );
+const { DISPOSABLE_MARKER, BASE_URL, E2E_PORT } = require( './helpers' );
 
 const REPO_ROOT = path.resolve( __dirname, '..', '..' );
 const AUTH_DIR = path.resolve( __dirname, '.auth' );
@@ -80,6 +80,7 @@ function wpEnv( ...args ) {
 		cwd: REPO_ROOT,
 		stdio: 'inherit',
 		timeout: BOOT_TIMEOUT,
+		env: { ...process.env, WP_ENV_TESTS_PORT: String( E2E_PORT ) },
 	} );
 }
 
@@ -113,6 +114,9 @@ module.exports = async () => {
 		// The specs call /wp-json, which needs pretty permalinks.
 		await wpEnvWhenReady( 'run', 'tests-cli', 'wp', 'rewrite', 'structure', '/%postname%/', '--hard' );
 		await wpEnvWhenReady( 'run', 'tests-cli', 'wp', 'plugin', 'activate', 'accessibility-checker' );
+		if ( ! ( await hasE2eRoutes( BASE_URL ) ) ) {
+			throw new Error( `The site on ${ BASE_URL } is missing ${ E2E_REST_NAMESPACE } REST routes. Is the e2e-helpers.php mu-plugin mapping present in .wp-env.json?` );
+		}
 		fs.writeFileSync( DISPOSABLE_MARKER, '' );
 	} else if ( ! ( await hasE2eRoutes( BASE_URL ) ) ) {
 		throw new Error( `The site on ${ BASE_URL } is missing ${ E2E_REST_NAMESPACE } REST routes. Is it this checkout's wp-env site, started from this checkout?` );

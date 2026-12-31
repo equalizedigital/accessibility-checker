@@ -342,7 +342,7 @@ add_action(
 					if ( null === $value ) {
 						delete_user_meta( $user_id, $key );
 					} else {
-						update_user_meta( $user_id, $key, $value );
+						update_user_meta( $user_id, $key, wp_slash( $value ) );
 					}
 
 					return [ 'success' => true ];
@@ -386,6 +386,16 @@ add_action(
 
 					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Test route, table name resolved above.
 					$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE postid = %d ORDER BY id ASC", $id ), ARRAY_A );
+
+					if ( $wpdb->last_error ) {
+						return new \WP_REST_Response(
+							[
+								'success' => false,
+								'message' => 'Could not read issues.',
+							],
+							500
+						);
+					}
 
 					return [
 						'success' => true,
@@ -452,6 +462,16 @@ add_action(
 
 					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Test route, table name resolved above.
 					$deleted = $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE postid = %d", $id ) );
+
+					if ( false === $deleted ) {
+						return new \WP_REST_Response(
+							[
+								'success' => false,
+								'message' => 'Could not delete issue rows.',
+							],
+							500
+						);
+					}
 
 					foreach ( [ '_edac_summary', '_edac_post_checked_js', '_edac_issue_density', '_edac_density_data' ] as $meta_key ) {
 						delete_post_meta( $id, $meta_key );
@@ -545,7 +565,7 @@ add_action(
 					if ( null === $value ) {
 						delete_post_meta( $post_id, $key );
 					} else {
-						update_post_meta( $post_id, $key, $value );
+						update_post_meta( $post_id, $key, wp_slash( $value ) );
 					}
 
 					return [ 'success' => true ];

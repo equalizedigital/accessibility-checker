@@ -19,6 +19,8 @@ const {
 	ajaxNonce,
 	metaBoxAjax,
 	loggedOutContext,
+	readState,
+	attemptAll,
 } = require( './e2e-fixtures' );
 
 const FORM = 'form[action="options.php"]';
@@ -158,6 +160,14 @@ test.describe( 'footer accessibility statement', () => {
 			await p.locator( '#edac_add_footer_accessibility_statement' ).uncheck();
 			await p.locator( '#edac_accessibility_policy_page' ).fill( '/accessibility-policy/' );
 		}, async () => {
+			// Prove the URL was stored while the statement stayed off, so a missing
+			// footer line is the statement gating it rather than a lost URL.
+			const state = await readState( page, {
+				options: [ 'edac_accessibility_policy_page', 'edac_add_footer_accessibility_statement' ],
+			} );
+			expect( state.options.edac_accessibility_policy_page.value ).toBe( '/accessibility-policy/' );
+			expect( Number( state.options.edac_add_footer_accessibility_statement.value || 0 ) ).toBe( 0 );
+
 			await page.goto( fixture.link, { waitUntil: 'domcontentloaded' } );
 			await expect( page.locator( 'p.edac-accessibility-statement' ) ).toHaveCount( 0 );
 		} );
@@ -302,14 +312,18 @@ test.describe( 'simplified summary on the front end', () => {
 	} );
 
 	test( 'the shortcode prints the summary of a published post it points at, but not of a draft', async ( { page } ) => {
-		const published = await createPost( page, { title: `Published ${ uid() }`, content: '<p>Published.</p>' } );
-		const draft = await createPost( page, { title: `Draft ${ uid() }`, content: '<p>Draft.</p>', status: 'draft' } );
-		const host = await createPost( page, {
-			title: `Host ${ uid() }`,
-			content: `[edac_simplified_summary post_id="${ published.id }"][edac_simplified_summary post_id="${ draft.id }"]<p>Host.</p>`,
-		} );
-		const context = await loggedOutContext( page.context().browser() );
+		let published;
+		let draft;
+		let host;
+		let context;
 		try {
+			published = await createPost( page, { title: `Published ${ uid() }`, content: '<p>Published.</p>' } );
+			draft = await createPost( page, { title: `Draft ${ uid() }`, content: '<p>Draft.</p>', status: 'draft' } );
+			host = await createPost( page, {
+				title: `Host ${ uid() }`,
+				content: `[edac_simplified_summary post_id="${ published.id }"][edac_simplified_summary post_id="${ draft.id }"]<p>Host.</p>`,
+			} );
+			context = await loggedOutContext( page.context().browser() );
 			expect( ( await rest( page, 'POST', `${ API }/simplified-summary/${ published.id }`, { summary: 'Public summary.' } ) ).status ).toBe( 200 );
 			expect( ( await rest( page, 'POST', `${ API }/simplified-summary/${ draft.id }`, { summary: 'Secret draft summary.' } ) ).status ).toBe( 200 );
 
@@ -323,18 +337,23 @@ test.describe( 'simplified summary on the front end', () => {
 			await expect( visitor.locator( '.edac-simplified-summary p' ) ).toHaveText( 'Public summary.' );
 			await expect( visitor.locator( 'body' ) ).not.toContainText( 'Secret draft summary.' );
 		} finally {
-			await context.close();
-			for ( const fixture of [ host, draft, published ] ) {
-				await deletePost( page, fixture );
-			}
+			await attemptAll( [
+				() => ( context ? context.close() : Promise.resolve() ),
+				() => deletePost( page, host ),
+				() => deletePost( page, draft ),
+				() => deletePost( page, published ),
+			] );
 		}
 	} );
 
 	test( 'a password-protected page keeps its summary hidden until the password is entered', async ( { page } ) => {
-		const locked = await createPost( page, { title: `Locked ${ uid() }`, content: '<p>Members only.</p>', password: 'letmein' } );
-		// A context of its own, so the post-password cookie set below dies with it.
-		const context = await page.context().browser().newContext();
+		let locked;
+		let context;
 		try {
+			locked = await createPost( page, { title: `Locked ${ uid() }`, content: '<p>Members only.</p>', password: 'letmein' } );
+			// A context of its own, so the post-password cookie set below dies with it.
+			context = await page.context().browser().newContext();
+
 			expect( ( await rest( page, 'POST', `${ API }/simplified-summary/${ locked.id }`, { summary: 'Hidden summary text.' } ) ).status ).toBe( 200 );
 			await withSettings( page, async ( p ) => {
 				await p.locator( promptRadio( 'always' ) ).check();
@@ -357,8 +376,10 @@ test.describe( 'simplified summary on the front end', () => {
 				await expect( reader.locator( '.edac-simplified-summary p' ) ).toHaveText( 'Hidden summary text.' );
 			} );
 		} finally {
-			await context.close();
-			await deletePost( page, locked );
+			await attemptAll( [
+				() => ( context ? context.close() : Promise.resolve() ),
+				() => deletePost( page, locked ),
+			] );
 		}
 	} );
 
@@ -373,7 +394,8 @@ test.describe( 'simplified summary on the front end', () => {
 			expect( res.body.simplified_summary ).toBe( 'Plain words. Bold' );
 		} finally {
 			// Put the fixture's summary back for the other tests.
-			await rest( page, 'POST', `${ API }/simplified-summary/${ post.id }`, { summary: SUMMARY } );
+			const restored = await rest( page, 'POST', `${ API }/simplified-summary/${ post.id }`, { summary: SUMMARY } );
+			expect( restored.status ).toBe( 200 );
 		}
 	} );
 
@@ -484,7 +506,8 @@ test.describe( 'settings page behaviour', () => {
 				await expect( others.nth( i ) ).toBeDisabled();
 			}
 		} finally {
-			await rest( page, 'POST', '/edac-e2e/v1/fixture-post-type', { registered: false } );
+			const unregistered = await rest( page, 'POST', '/edac-e2e/v1/fixture-post-type', { registered: false } );
+			expect( unregistered.status ).toBe( 200 );
 		}
 	} );
 

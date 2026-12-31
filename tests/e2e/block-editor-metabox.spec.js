@@ -19,6 +19,7 @@ const {
 	setOption,
 	ensureScannablePostTypes,
 	restoreOptionSnapshot,
+	attemptAll,
 } = require( './e2e-fixtures' );
 const { openBlockEditor, expandMetaBoxes } = require( './helpers' );
 
@@ -72,10 +73,15 @@ test.describe( 'block editor metabox', () => {
 
 	test.afterAll( async ( { browser } ) => {
 		const page = await browser.newPage();
-		await deletePost( page, fixture?.id );
-		await restoreOptionSnapshot( page, metaboxSnapshot );
-		await restoreOptionSnapshot( page, snapshot );
-		await page.close();
+		try {
+			await attemptAll( [
+				() => deletePost( page, fixture?.id ),
+				() => restoreOptionSnapshot( page, metaboxSnapshot ),
+				() => restoreOptionSnapshot( page, snapshot ),
+			] );
+		} finally {
+			await page.close();
+		}
 	} );
 
 	/**

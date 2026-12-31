@@ -50,6 +50,9 @@ If something already answers on the base URL, it is reused. Two things follow:
   type's saved scan data for the whole site.
 
 `E2E_WP_ENV_VERSION` (default pinned in `global-setup.js`) controls the wp-env release.
+`E2E_PORT` (default `8889`) moves both the wp-env tests listener (passed through as
+`WP_ENV_TESTS_PORT`) and the Playwright `baseURL` together — it is the one setting to
+change for a port clash. `E2E_BASE_URL` points the suite at a site that is already up.
 The first start downloads Docker images and WordPress, so it takes several minutes. Playwright
 stays on one worker: the specs share one site and some change site options. Timeouts can be
 scaled with `E2E_SLOW`; Elementor's editor has its own `E2E_EDITOR_TIMEOUT` (default 240s).

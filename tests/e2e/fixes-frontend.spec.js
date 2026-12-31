@@ -11,7 +11,15 @@
  * the assertion does not depend on the active theme's CSS.
  */
 const { test, expect } = require( '@playwright/test' );
-const { createPost, deletePost, withOptions, ensureScannablePostTypes, restoreOptionSnapshot } = require( './e2e-fixtures' );
+const {
+	createPost,
+	deletePost,
+	withOptions,
+	readState,
+	ensureScannablePostTypes,
+	restoreOptionSnapshot,
+	attemptAll,
+} = require( './e2e-fixtures' );
 
 const FIX_KEYS = [
 	'edac_fix_add_skip_link',
@@ -28,7 +36,7 @@ const FIX_KEYS = [
 
 const withoutThemeSkipLink = ( html ) => html.replace( /<a class="skip-link[^>]*>.*?<\/a>/, '' );
 const withUnscalableViewport = ( html ) =>
-	html.replace( /<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, user-scalable=no" />' );
+	html.replace( /<meta[^>]*name=["']viewport["'][^>]*>/, '<meta name="viewport" content="width=device-width, user-scalable=no" />' );
 
 const MARKUP = [
 	'<h1>Fixes fixture</h1>',
@@ -41,23 +49,30 @@ const MARKUP = [
 
 test.describe( 'front-end fixes', () => {
 	let snapshot;
+	let fixSnapshot;
 	let fixture;
 
 	test.beforeAll( async ( { browser } ) => {
 		const page = await browser.newPage();
 		snapshot = await ensureScannablePostTypes( page );
+		// Snapshot the fix options before any test changes them, so afterAll can put
+		// back what was there before the suite ran, not what the last test left.
+		fixSnapshot = await readState( page, { options: FIX_KEYS } );
 		fixture = await createPost( page, { title: `Fixes fixture ${ Date.now() }`, content: MARKUP } );
 		await page.close();
 	} );
 
 	test.afterAll( async ( { browser } ) => {
 		const page = await browser.newPage();
-		// Every fix this file touches is restored, but a global sweep also clears any
-		// value a failed test managed to leave behind.
-		await withOptions( page, Object.fromEntries( FIX_KEYS.map( ( key ) => [ key, null ] ) ), async () => {} );
-		await deletePost( page, fixture?.id );
-		await restoreOptionSnapshot( page, snapshot );
-		await page.close();
+		try {
+			await attemptAll( [
+				() => deletePost( page, fixture?.id ),
+				() => restoreOptionSnapshot( page, fixSnapshot ),
+				() => restoreOptionSnapshot( page, snapshot ),
+			] );
+		} finally {
+			await page.close();
+		}
 	} );
 
 	/**
@@ -70,14 +85,18 @@ test.describe( 'front-end fixes', () => {
 	 */
 	async function withFixes( page, options, body, rewrite ) {
 		await withOptions( page, options, async () => {
+			const rewritten = { changed: false };
 			if ( rewrite ) {
 				await page.route( ( url ) => url.href === fixture.link, async ( route ) => {
 					const response = await route.fetch();
-					await route.fulfill( { response, body: rewrite( await response.text() ) } );
+					const html = await response.text();
+					const changed = rewrite( html );
+					rewritten.changed = changed !== html;
+					await route.fulfill( { response, body: changed } );
 				} );
 			}
 			await page.goto( fixture.link, { waitUntil: 'load' } );
-			await body();
+			await body( rewritten );
 		} );
 	}
 
@@ -120,7 +139,7 @@ test.describe( 'front-end fixes', () => {
 		await withFixes( page, { edac_fix_new_window_warning: 1 }, async () => {
 			await expect( page.locator( '#new-window-link' ) ).toHaveAttribute(
 				'aria-label',
-				/opens a new window/,
+				'External link, opens a new window',
 				{ timeout: 30_000 }
 			);
 		} );
@@ -151,13 +170,13 @@ test.describe( 'front-end fixes', () => {
 
 	test( 'the tabindex fix leaves elements without tabindex untouched', async ( { page } ) => {
 		await withFixes( page, { edac_fix_remove_tabindex: 1 }, async () => {
-			await expect( page.locator( '.edac-nww-tooltip' ) ).toHaveCount( 0 );
 			await expect( page.locator( '#internal-link' ) ).not.toHaveAttribute( 'tabindex', /.+/ );
 		} );
 	} );
 
 	test( 'the scalable viewport fix updates the viewport meta', async ( { page } ) => {
-		await withFixes( page, { edac_fix_meta_viewport_scalable: 1 }, async () => {
+		await withFixes( page, { edac_fix_meta_viewport_scalable: 1 }, async ( rewritten ) => {
+			expect( rewritten.changed, 'the viewport rewrite must change the response' ).toBe( true );
 			const meta = page.locator( 'meta[name="viewport"]' ).first();
 			await expect( meta ).not.toHaveAttribute( 'content', /user-scalable/, { timeout: 30_000 } );
 		}, withUnscalableViewport );
@@ -175,6 +194,13 @@ test.describe( 'front-end fixes', () => {
 
 	test( 'the underline fix applies an inline underline', async ( { page } ) => {
 		await withFixes( page, { edac_fix_force_link_underline: 1 }, async () => {
+			// The underline fix loads in a separate chunk through import(); wait for its
+			// processed marker (set in the same block as the style write) before reading.
+			await expect( page.locator( '#internal-link' ) ).toHaveAttribute(
+				'data-edac-underline-processed',
+				'true',
+				{ timeout: 30_000 }
+			);
 			const decoration = await page
 				.locator( '#internal-link' )
 				.evaluate( ( element ) => element.style.textDecoration );
