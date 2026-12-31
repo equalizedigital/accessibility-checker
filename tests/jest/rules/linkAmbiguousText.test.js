@@ -313,3 +313,15 @@ describe( 'link_ambiguous_text: an image that says what a vague link text is abo
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'link_ambiguous_text: a vague image link with space around the image', () => {
+	test.each( [
+		{ name: 'vague alt with line breaks around the image', html: '<a href="/x">\n  <img src="/a.png" alt="Read more">\n</a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
