@@ -20,6 +20,11 @@ export default {
 			return true;
 		}
 
+		// One cell has nothing to be the header of
+		if ( rows.reduce( ( count, row ) => count + row.cells.length, 0 ) <= 1 ) {
+			return true;
+		}
+
 		// Helper function to calculate the actual column span of cells in a row
 		const getEffectiveColumnCount = ( row ) => {
 			let columnCount = 0;
