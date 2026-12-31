@@ -14,5 +14,8 @@ export function checkAriaReferences( node, attributeName ) {
 		return false; // An empty one is a mistake too
 	}
 	const ids = attrValue.split( /\s+/ ).filter( ( id ) => id.trim() );
-	return ids.every( ( id ) => document.getElementById( id ) !== null );
+	// Inside shadow DOM, ids are those of that part
+	const root = node.getRootNode();
+	const find = ( id ) => ( root.getElementById ? root : document ).getElementById( id );
+	return ids.every( ( id ) => find( id ) !== null );
 }
