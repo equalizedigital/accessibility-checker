@@ -3,7 +3,7 @@
  * Based on WCAG 1.1.1: Non-text Content (Level A)
  */
 
-import { hasName } from '../helpers/accessible-name.js';
+import { hasName } from '../helpers/accessibleName.js';
 
 export default {
 	id: 'img_alt_empty_check',
