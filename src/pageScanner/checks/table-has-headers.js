@@ -13,7 +13,8 @@ export default {
 			return true;
 		}
 
-		const rows = Array.from( node.querySelectorAll( 'tr' ) );
+		// Not those of a table inside this one, which is checked by itself
+		const rows = Array.from( node.rows );
 
 		if ( rows.length === 0 ) {
 			return true;
