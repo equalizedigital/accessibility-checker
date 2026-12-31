@@ -518,3 +518,15 @@ describe( 'missing_table_header: a table with a single cell', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'missing_table_header: header cells given by role', () => {
+	test.each( [
+		{ name: 'columnheader cells', html: '<table><tr><td role="columnheader">Name</td><td role="columnheader">Age</td></tr><tr><td>Ann</td><td>41</td></tr></table>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_table_header' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
