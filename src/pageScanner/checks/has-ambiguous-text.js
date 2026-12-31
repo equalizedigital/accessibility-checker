@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import { accessibleName } from '../helpers/accessible-name.js';
 
 const ambiguousPhrases = [
 	__( 'click', 'accessibility-checker' ),
@@ -107,7 +108,9 @@ export default {
 		}
 
 		if ( node.textContent && node.textContent !== '' ) {
-			return checkAmbiguousPhrase( node.textContent );
+			// An image next to the text can say what it is about
+			return checkAmbiguousPhrase( node.textContent ) &&
+				( ! node.querySelector( 'img, svg, [role="img"]' ) || checkAmbiguousPhrase( accessibleName( node ) || node.textContent ) );
 		}
 
 		const images = node.querySelectorAll( 'img' );
