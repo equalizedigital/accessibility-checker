@@ -251,3 +251,27 @@ describe( 'Empty Link Validation', () => {
 		} );
 	} );
 } );
+
+describe( 'empty_link: still reported', () => {
+	test.each( [
+		{ name: 'empty link', html: '<a href="/x"></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_link' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'empty_link: text in an element with aria-hidden false', () => {
+	test.each( [
+		{ name: 'aria-hidden false', html: '<a href="/x"><span aria-hidden="false">Home</span></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
