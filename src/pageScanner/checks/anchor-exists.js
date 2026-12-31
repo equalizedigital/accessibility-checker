@@ -10,8 +10,8 @@ export default {
 	evaluate: ( node ) => {
 		const href = node.getAttribute( 'href' );
 
-		// Extract the fragment identifier (remove the # prefix)
-		const fragment = href.slice( 1 );
+		// Extract the fragment identifier (remove the # prefix, and a text fragment after it)
+		const fragment = href.slice( 1 ).replace( /(?<=.):~:[^]*$/, '' );
 
 		// If the fragment is empty, we can't check for existence, this shouldn't be possible
 		// due to the selectors passed here - but adding for type safety
@@ -19,8 +19,8 @@ export default {
 			return true;
 		}
 
-		// HTML defines #top as the top of the page
-		if ( /^top$/i.test( fragment ) ) {
+		// HTML defines #top as the top of the page, and a text fragment is no id
+		if ( /^top$/i.test( fragment ) || fragment.startsWith( ':~:' ) ) {
 			return true;
 		}
 
