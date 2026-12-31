@@ -112,3 +112,15 @@ describe( 'text_justified: one justified text counted again for each element aro
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'text_justified: a justified wrapper whose text is not justified', () => {
+	test.each( [
+		{ name: 'justified wrapper around short left aligned paragraphs', html: '<div style="text-align: justify"><p style="text-align: left">' + 'Short text here. '.repeat( 6 ) + '</p><p style="text-align: left">' + 'Short text here. '.repeat( 6 ) + '</p></div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'text_justified' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
