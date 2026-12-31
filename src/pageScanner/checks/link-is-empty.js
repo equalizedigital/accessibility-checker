@@ -19,7 +19,7 @@ export default {
 			}
 			// For element nodes, check if they're not aria-hidden and have content
 			if ( child.nodeType === Node.ELEMENT_NODE ) {
-				return ! child.hasAttribute( 'aria-hidden' ) &&
+				return child.getAttribute( 'aria-hidden' ) !== 'true' &&
 					child.textContent.replace( /[\s\u00A0\-—_]/g, '' ) !== '';
 			}
 			return false;
