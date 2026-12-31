@@ -17,8 +17,9 @@ export default {
 			return true;
 		}
 
-		const role = node.getAttribute( 'role' );
-		if ( role?.split( /\s+/ ).some( ( token ) => [ 'presentation', 'none' ].includes( token ) ) ) {
+		// The first role a browser knows counts, so not a none that only follows another
+		const role = window.axe.commons.aria.getExplicitRole( node, { fallback: true } );
+		if ( [ 'presentation', 'none' ].includes( role ) ) {
 			return true;
 		}
 
