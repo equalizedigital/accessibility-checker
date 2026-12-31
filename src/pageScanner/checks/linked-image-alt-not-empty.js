@@ -45,8 +45,9 @@ export default {
 				return true;
 			}
 
-			// Check for null, empty string, or whitespace-only alt text
-			return alt !== null && alt.trim() !== '';
+			// Check for empty string, or whitespace-only alt text. No alt at all is what
+			// linked_image_alt_present is about
+			return alt === null || alt.trim() !== '';
 		} );
 	},
 };
