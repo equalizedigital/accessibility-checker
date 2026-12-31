@@ -404,3 +404,16 @@ describe( 'aria_hidden_validation: a nested icon in a control with a fallback ro
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'aria_hidden_validation: focusable hidden content in a named control', () => {
+	test.each( [
+		{ name: 'a hidden element in the tab order', html: '<button title="Close"><span><span tabindex="0" role="none" aria-hidden="true">Close</span></span></button>' },
+		{ name: 'a hidden wrapper of a focusable element', html: '<button title="Close"><span><span aria-hidden="true"><span tabindex="0">Close</span></span></span></button>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
