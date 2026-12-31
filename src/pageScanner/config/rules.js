@@ -69,6 +69,7 @@ import imageAnimatedCheck from '../checks/img-animated-check';
 import linkTextIsUrl from '../rules/link-text-is-url';
 import linkTextIsUrlCheck from '../checks/link-text-is-url';
 import alwaysFail from '../checks/always-fail';
+import axeRules from './axe-rules.json';
 
 // Define all the custom rules to be used.
 const customRulesArray = [
@@ -109,25 +110,15 @@ const customRulesArray = [
 	linkTextIsUrl,
 ];
 
-// Stock axe-core rules whose axe impact differs from the rule's PHP severity.
-// PHP severity maps to axe impact as 1 Critical -> critical, 2 High -> serious,
-// 3 Medium -> moderate, 4 Low -> minor.
-const standardRuleImpactOverrides = [
-	{ id: 'area-alt', impact: 'critical' },
-	{ id: 'blink', impact: 'critical' },
-	{ id: 'document-title', impact: 'serious' },
-	{ id: 'form-field-multiple-labels', impact: 'moderate' },
-	{ id: 'frame-title', impact: 'serious' },
-	{ id: 'heading-order', impact: 'serious' },
-	{ id: 'html-has-lang', impact: 'serious' },
-	{ id: 'html-lang-valid', impact: 'serious' },
-	{ id: 'marquee', impact: 'critical' },
-	{ id: 'meta-viewport', impact: 'critical' },
-	{ id: 'tabindex', impact: 'serious' },
-];
+// Define custom rule IDs from the custom rules array.
+export const customRuleIdsArray = customRulesArray.map( ( rule ) => rule.id );
 
-// Everything passed to axe.configure(): custom rules plus stock-rule overrides.
-export const rulesArray = [ ...customRulesArray, ...standardRuleImpactOverrides ];
+// Stock axe-core rules to run, with the impact that matches the severity in src/rules/. The file is generated from
+// there by `npm run build:rules`. A custom rule that replaces an axe-core rule, such as `label`, takes precedence.
+const standardRulesArray = axeRules.filter( ( { id } ) => ! customRuleIdsArray.includes( id ) );
+
+// Everything passed to axe.configure(): custom rules plus the impacts of the stock rules.
+export const rulesArray = [ ...customRulesArray, ...standardRulesArray ];
 
 // Define all the custom checks to be used.
 export const checksArray = [
@@ -175,19 +166,4 @@ export const checksArray = [
 ];
 
 // Define the standard axe core rules to be used.
-export const standardRuleIdsArray = [
-	'meta-viewport',
-	'blink',
-	'marquee',
-	'document-title',
-	'tabindex',
-	'html-lang-valid',
-	'html-has-lang',
-	'form-field-multiple-labels',
-	'heading-order',
-	'frame-title',
-	'area-alt',
-];
-
-// Define custom rule IDs from the custom rules array.
-export const customRuleIdsArray = customRulesArray.map( ( rule ) => rule.id );
+export const standardRuleIdsArray = standardRulesArray.map( ( rule ) => rule.id );

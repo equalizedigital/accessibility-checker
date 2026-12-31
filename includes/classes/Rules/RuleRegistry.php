@@ -12,70 +12,13 @@ namespace EqualizeDigital\AccessibilityChecker\Rules;
  */
 class RuleRegistry {
 	/**
-	 * Load all rules from known rule classes.
+	 * Load all rules.
 	 *
-	 * @return array Combined array of all rule definitions.
+	 * They are maintained in src/rules/, from which `npm run build:rules` makes rules.php.
+	 *
+	 * @return array Array of all rule definitions.
 	 */
 	public static function load_rules(): array {
-		$rules = [];
-
-		// List of rule class names - add new rules here.
-		$rule_classes = [
-			'AriaHiddenRule',
-			'BrokenAriaReferenceRule',
-			'BrokenSkipAnchorLinkRule',
-			'ColorContrastFailureRule',
-			'DuplicateFormLabelRule',
-			'EmptyButtonRule',
-			'EmptyHeadingTagRule',
-			'EmptyLinkRule',
-			'EmptyParagraphTagRule',
-			'EmptyTableHeaderRule',
-			'IframeMissingTitleRule',
-			'ImageMapMissingAltTextRule',
-			'ImgAltEmptyRule',
-			'ImgAltInvalidRule',
-			'ImgAltLongRule',
-			'ImgAltMissingRule',
-			'ImgAltRedundantRule',
-			'ImgAnimatedGifRule',
-			'ImgLinkedAltEmptyRule',
-			'ImgLinkedAltMissingRule',
-			'IncorrectHeadingOrderRule',
-			'LinkAmbiguousTextRule',
-			'LinkBlankRule',
-			'LinkImproperRule',
-			'LinkMsOfficeFileRule',
-			'LinkTextIsUrlRule',
-			'LinkNonHtmlFileRule',
-			'LinkPdfRule',
-			'LongDescriptionInvalidRule',
-			'MetaViewportRule',
-			'MissingFormLabelRule',
-			'MissingHeadingsRule',
-			'MissingLangAttrRule',
-			'MissingTableHeaderRule',
-			'MissingTitleRule',
-			'MissingTranscriptRule',
-			'PossibleHeadingRule',
-			'SliderPresentRule',
-			'TabOrderModifiedRule',
-			'TextBlinkingScrollingRule',
-			'TextJustifiedRule',
-			'TextSmallRule',
-			'UnderlinedTextRule',
-			'VideoPresentRule',
-		];
-
-		foreach ( $rule_classes as $class_name ) {
-			$full_class_name = __NAMESPACE__ . '\\Rule\\' . $class_name;
-
-			// PSR-4 autoloader will handle loading the class.
-			if ( is_subclass_of( $full_class_name, RuleInterface::class ) ) {
-				$rules[] = $full_class_name::get_rule();
-			}
-		}
-
-		return $rules;
+		return require __DIR__ . '/rules.php';
 	}
 }

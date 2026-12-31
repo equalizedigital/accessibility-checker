@@ -1,0 +1,26 @@
+{
+	"title": "Ambiguous Anchor Text",
+	"rule_type": "error",
+	"severity": 1,
+	"wcag": "2.4.4",
+	"summary": "This link uses generic or vague anchor text that does not describe its purpose.",
+	"summary_plural": "These links use generic or vague anchor text that does not describe their purpose.",
+	"why_it_matters": "Screen reader users often browse a list of links out of context. If links use ambiguous phrases like \"click here\" or \"learn more,\" users will not understand where the link goes or what it does. This can lead to confusion and reduce the usability of your website.",
+	"how_to_fix": "Revise the anchor text to clearly describe the destination or purpose of the link. For example, instead of \"click here,\" use \"download the annual report\" or \"learn more about us.\" Additional context can be added to links with an {1:`aria-label`} attribute or a screen-reader-text class.",
+	"references": [
+		{
+			"text": "MDN Web Docs: a element – Accessible names",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#accessibility_concerns"
+		},
+		{
+			"text": "MDN Web Docs: ARIA: aria-label attribute",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label"
+		},
+		{
+			"text": "Screen Reader Text Format Plugin (for the block editor)",
+			"url": "https://wordpress.org/plugins/screen-reader-text-format/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1944",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive", "mobility" ]
+}

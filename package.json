@@ -8,6 +8,7 @@
   "scripts": {
     "postinstall": "patch-package && ./scripts/prepare.sh",
     "build": "npx webpack",
+    "build:rules": "node scripts/build-rules.js",
     "dev": "npx webpack --watch --mode development",
     "dist": "npx webpack --mode production && composer install --no-dev && composer dump-autoload --no-dev -o && ./scripts/dist.sh && composer install",
     "dist:dotorg": "npm run dist:keep-build-folder",

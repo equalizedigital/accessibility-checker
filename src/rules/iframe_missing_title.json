@@ -1,0 +1,23 @@
+{
+	"combines": [ "frame-title" ],
+	"title": "iframe Missing Title",
+	"rule_type": "error",
+	"severity": 2,
+	"wcag": "4.1.2",
+	"summary": "This {1:`<iframe>`} does not have a descriptive title attribute.",
+	"summary_plural": "These {1:`<iframe>`} do not have descriptive title attributes.",
+	"why_it_matters": "Screen readers rely on the title attribute of an iframe to describe its purpose or content. Without a title, users may not understand what the embedded content is, making the page harder to navigate and use.",
+	"how_to_fix": "Add a title attribute to the {1:`<iframe>`} tag that accurately describes the content or function of the embedded frame. If the iframe is added by a plugin and the title cannot be edited directly, check the plugin settings for an accessibility option, or contact the developer for support. Consider switching to a WordPress core embed instead.",
+	"references": [
+		{
+			"text": "W3C: Techniques for WCAG 2.1 - H64: Using the title attribute of the iframe element",
+			"url": "https://www.w3.org/WAI/WCAG21/Techniques/html/H64"
+		},
+		{
+			"text": "MDN Web Docs: <iframe>",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/iframe"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1953",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "mobility" ]
+}

@@ -1,0 +1,26 @@
+{
+	"title": "Empty Link",
+	"rule_type": "error",
+	"severity": 1,
+	"wcag": "2.4.4",
+	"summary": "This is an empty link that does not contain any meaningful content for assistive technologies.",
+	"summary_plural": "These are empty links that do not contain any meaningful content for assistive technologies.",
+	"why_it_matters": "Screen reader users rely on link text to understand the purpose or destination of a link. An empty link provides no information, making it difficult or impossible for users to decide whether or not to follow it.",
+	"how_to_fix": "Add descriptive text inside the `<a>` element. If the link uses only an icon (e.g., SVG or webfont), hide the icon with `aria-hidden=\"true\"` and add a descriptive `aria-label` to the link or include screen reader-only text to explain where the link goes.",
+	"references": [
+		{
+			"text": "W3C Technique H30: Providing link text that describes the purpose of a link",
+			"url": "https://www.w3.org/WAI/WCAG21/Techniques/html/H30"
+		},
+		{
+			"text": "WebAIM: Links and Hypertext",
+			"url": "https://webaim.org/techniques/hypertext/"
+		},
+		{
+			"text": "WordPress: The CSS class screen-reader-text",
+			"url": "https://make.wordpress.org/accessibility/handbook/markup/the-css-class-screen-reader-text/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help4108",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive" ]
+}

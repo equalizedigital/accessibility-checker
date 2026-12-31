@@ -1,0 +1,46 @@
+{
+	"title": "Link to MS Office File",
+	"rule_type": "warning",
+	"severity": 2,
+	"wcag": "0.3",
+	"summary": "This is a link to a Microsoft Office file, such as a Word, Excel, or PowerPoint document. All linked documents must be manually tested for accessibility.",
+	"summary_plural": "These are links to Microsoft Office files, such as Word, Excel, or PowerPoint documents. All linked documents must be manually tested for accessibility.",
+	"why_it_matters": "Documents in Word, Excel, or PowerPoint format may not be accessible to all users, especially if they are not tagged correctly or do not follow accessibility best practices. Accessibility laws require that documents posted on web pages also conform to WCAG. Additionally, users should be warned when a link opens a downloadable file instead of a webpage.",
+	"how_to_fix": "Ensure that the linked file is tested and remediated for accessibility. When you know it is accessible, dismiss this warning in Accessibility Checker. Include the file extension and size in the link text to inform users (enable the 'Add File Size & Type To Links' fix in Accessibility Checker settings to do this site-wide). If the document is embedded using a plugin, also provide a direct link to download it. If making the document accessible is difficult, consider putting the content on a web page instead.",
+	"references": [
+		{
+			"text": "Microsoft: Accessibility best practices with Excel spreadsheets",
+			"url": "https://support.microsoft.com/en-us/office/accessibility-best-practices-with-excel-spreadsheets-6cc05fc5-1314-48b5-8eb3-683e49b3e593"
+		},
+		{
+			"text": "Microsoft: Make your PowerPoint presentations accessible to people with disabilities",
+			"url": "https://support.microsoft.com/en-us/office/make-your-word-documents-accessible-to-people-with-disabilities-6f7772b2-2f33-4bd2-8ca7-dae3b2b3ef25"
+		},
+		{
+			"text": "Microsoft: Make your Word documents accessible to people with disabilities",
+			"url": "https://support.microsoft.com/en-us/office/make-your-word-documents-accessible-to-people-with-disabilities-d9bf3683-87ac-47ea-b91a-78dcacb3c66d"
+		},
+		{
+			"text": "Google: Make your document, presentation, sheets & videos more accessible",
+			"url": "https://support.google.com/docs/answer/6199477?hl=en"
+		},
+		{
+			"text": "WebAIM: Creating Accessible Word Documents",
+			"url": "https://webaim.org/techniques/word/"
+		},
+		{
+			"text": "WebAIM: Creating Accessible PowerPoint Presentations",
+			"url": "https://webaim.org/techniques/powerpoint/"
+		},
+		{
+			"text": "WebAIM: Creating Accessible Excel Spreadsheets",
+			"url": "https://webaim.org/techniques/excel/"
+		},
+		{
+			"text": "Section 508.gov: Create Accessible Documents (Webinar)",
+			"url": "https://www.section508.gov/create/documents/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1970",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive", "mobility", "colorblind" ]
+}

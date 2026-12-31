@@ -1,0 +1,22 @@
+{
+	"title": "Empty Heading Tag",
+	"rule_type": "error",
+	"severity": 3,
+	"wcag": "1.3.1",
+	"summary": "This is an empty `<h#></h#>` heading that doesn't contain any content.",
+	"summary_plural": "These are empty `<h#></h#>` headings that don't contain any content.",
+	"why_it_matters": "Headings help structure content and provide important navigation points for screen reader users. An empty heading communicates no useful information and may cause confusion or disorientation when navigating by headings.",
+	"how_to_fix": "Add meaningful content inside the heading tag to describe the section that follows. If the heading is not needed, remove it entirely to avoid misleading assistive technologies.",
+	"references": [
+		{
+			"text": "MDN: HTML heading elements",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/Heading_Elements"
+		},
+		{
+			"text": "W3C: Techniques for WCAG 2.1 – H42: Using h1–h6 to identify headings",
+			"url": "https://www.w3.org/WAI/WCAG21/Techniques/html/H42"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1957",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind" ]
+}

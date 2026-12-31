@@ -1,0 +1,26 @@
+{
+	"title": "Empty Button",
+	"rule_type": "error",
+	"severity": 1,
+	"wcag": "4.1.2",
+	"summary": "This element is a `<button>` or `<input>` with no accessible label or text.",
+	"summary_plural": "These elements are `<button>` or `<input>` with no accessible label or text.",
+	"why_it_matters": "Buttons must clearly describe the action they perform. An empty button provides no information to screen readers or keyboard users, making it impossible to understand what clicking the button will do. This creates a barrier for people relying on assistive technologies.",
+	"how_to_fix": "Add visible text inside the `<button>` element, set a `value` attribute on an input button, or include an `alt` attribute on a button image. If the button uses only an icon (e.g., SVG or webfont), hide the icon with `aria-hidden=\"true\"` and add a descriptive `aria-label` to the button or include screen reader-only text.  Each button must have a label that clearly describes its purpose or action.",
+	"references": [
+		{
+			"text": "MDN Web Docs: <button>",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button"
+		},
+		{
+			"text": "W3C Technique H44: Using the button element",
+			"url": "https://www.w3.org/WAI/WCAG21/Techniques/html/H44"
+		},
+		{
+			"text": "WordPress: The CSS class screen-reader-text",
+			"url": "https://make.wordpress.org/accessibility/handbook/markup/the-css-class-screen-reader-text/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1960",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive" ]
+}

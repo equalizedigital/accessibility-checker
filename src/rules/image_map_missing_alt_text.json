@@ -1,0 +1,23 @@
+{
+	"combines": [ "area-alt" ],
+	"title": "Image Map Missing Alternative Text",
+	"rule_type": "error",
+	"severity": 1,
+	"wcag": "1.1.1",
+	"summary": "One or more {1:`<area>`} elements in an image map are missing alternative text.",
+	"summary_plural": "One or more {1:`<area>`} elements in image maps are missing alternative text.",
+	"why_it_matters": "Image maps use area elements to define interactive regions. Without alternative text, screen reader users won't know what each clickable area does, making it impossible to understand or interact with the map.",
+	"how_to_fix": "Add a descriptive {2:`alt=\"\"`} attribute to each {1:`<area>`} element in your image map. The text should explain the function or destination of the link, not what the area looks like.",
+	"references": [
+		{
+			"text": "W3C: HTML Image Maps",
+			"url": "https://www.w3.org/WAI/tutorials/images/imagemap/"
+		},
+		{
+			"text": "MDN Web Docs: <area>",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/area"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1938",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind" ]
+}

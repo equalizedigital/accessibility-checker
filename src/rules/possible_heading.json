@@ -1,0 +1,22 @@
+{
+	"title": "Possible Heading",
+	"rule_type": "warning",
+	"severity": 2,
+	"wcag": "1.3.1",
+	"summary": "This text appears visually styled like a heading but is not marked up with a heading tag.",
+	"summary_plural": "These text elements appear visually styled like headings but are not marked up with heading tags.",
+	"why_it_matters": "Screen reader users and other assistive technologies rely on heading tags to understand page structure and navigate efficiently. Text that looks like a heading but is not coded as one can make it difficult for screen reader users to navigate the page.",
+	"how_to_fix": "Review the flagged text and determine if it should be a heading. If it is, change the element to the appropriate `<h1>`–`<h6>` tag. If it is not intended as a heading, you can dismiss this warning in Accessibility Checker.",
+	"references": [
+		{
+			"text": "W3C: Using HTML headings to identify headings",
+			"url": "https://www.w3.org/WAI/WCAG21/Techniques/html/H42"
+		},
+		{
+			"text": "MDN: HTML heading elements",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/Heading_Elements"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1969",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive" ]
+}

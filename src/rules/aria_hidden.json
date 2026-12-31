@@ -1,0 +1,23 @@
+{
+	"combines": [ "aria_hidden_validation" ],
+	"title": "ARIA Hidden",
+	"rule_type": "warning",
+	"severity": 3,
+	"wcag": "1.3.1",
+	"summary": "This element uses `aria-hidden=\"true\"`, which hides it from screen readers.",
+	"summary_plural": "These elements use `aria-hidden=\"true\"`, which hides them from screen readers.",
+	"why_it_matters": "The aria-hidden attribute is used to hide content from assistive technologies. While this is useful for decorative or redundant elements, it can cause accessibility issues if applied to important content that screen reader users need to access.",
+	"how_to_fix": "Check whether the element should truly be hidden from screen reader users. If it contains important content or functionality, remove `aria-hidden=\"true\"`. If it's decorative or redundant, leave the element alone and dismiss this warning in Accessibility Checker.",
+	"references": [
+		{
+			"text": "W3C: ARIA Authoring Practices - aria-hidden",
+			"url": "https://www.w3.org/WAI/ARIA/apg/practices/hiding/"
+		},
+		{
+			"text": "MDN Web Docs: aria-hidden - Accessibility Attribute",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-hidden"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1979",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind" ]
+}

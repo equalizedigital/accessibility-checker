@@ -1,0 +1,26 @@
+{
+	"title": "Long Description Invalid",
+	"rule_type": "error",
+	"severity": 2,
+	"wcag": "1.1.1",
+	"summary": "This element uses the `longdesc=\"\"` attribute with an invalid or unsupported value.",
+	"summary_plural": "These elements use the `longdesc=\"\"` attribute with invalid or unsupported values.",
+	"why_it_matters": "The longdesc attribute is intended to provide a URL to a long description of an image for screen reader users. However, it is no longer supported in HTML5 and is not reliably recognized by browsers or assistive technologies. Invalid values or blank longdesc attributes may confuse users or fail to convey important information.",
+	"how_to_fix": "Remove the `longdesc` attribute from the image element. If a long description is needed, include it in nearby visible text like a caption, use a link to a separate description page, or use ARIA techniques such as aria-describedby.",
+	"references": [
+		{
+			"text": "W3C: Techniques for WCAG 2.1 – H45: Using longdesc",
+			"url": "https://www.w3.org/WAI/WCAG21/Techniques/html/H45"
+		},
+		{
+			"text": "MDN Web Docs: longdesc – HTML attribute",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/img#longdesc"
+		},
+		{
+			"text": "MDN Web Docs: ARIA: aria-describedby attribute",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-describedby"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1948",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind" ]
+}

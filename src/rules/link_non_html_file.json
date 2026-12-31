@@ -1,0 +1,13 @@
+{
+	"title": "Link to Non-HTML File",
+	"rule_type": "warning",
+	"severity": 3,
+	"wcag": "0.3",
+	"summary": "This element is a link to a non-HTML document format with one of the following file extensions: .rtf, .wpd, .ods, .odt, .odp, .sxw, .sxc, .sxd, .sxi, .pages, or .key",
+	"summary_plural": "These elements are links to non-HTML document formats with one of the following file extensions: .rtf, .wpd, .ods, .odt, .odp, .sxw, .sxc, .sxd, .sxi, .pages, or .key",
+	"why_it_matters": "Non-HTML document formats may not be fully accessible to assistive technologies unless tested and remediated. Users should be warned when a link opens a downloadable file rather than a standard web page.",
+	"how_to_fix": "Ensure the linked document is accessible. When you know it is accessible, dismiss this warning in Accessibility Checker. Include the file extension in the visible link text (e.g., “Meeting Notes (ODT)”) so users know what to expect (enable the 'Add File Size & Type To Links' fix in Accessibility Checker settings to do this site-wide). If the document is embedded, provide a direct download link as well. If making the document accessible is difficult, consider putting the content on a web page instead.",
+	"references": [],
+	"info_url": "https://a11ychecker.com/help1973",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive", "mobility", "colorblind" ]
+}

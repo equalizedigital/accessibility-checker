@@ -1,0 +1,22 @@
+{
+	"title": "Image Missing Alternative Text",
+	"rule_type": "error",
+	"severity": 1,
+	"wcag": "1.1.1",
+	"summary": "This image does not have an alt attribute (`alt=\"\"`) contained in the image tag (`<img>`).",
+	"summary_plural": "These images do not have an alt attribute (`alt=\"\"`) contained in their image tags (`<img>`).",
+	"why_it_matters": "Alternative text is used by screen readers to describe images to people who cannot see them. If the alt attribute is missing, the screen reader will only say 'Image' or may read out the file URL. Alternative text is also used by search engines to understand the content of the image. If an image does not have alternative text, it can create a poor user experience for people with visual impairments and can negatively impact your site's SEO.",
+	"how_to_fix": "Add an alt attribute to the image with appropriate text describing the purpose of the image in the page. If the image is decorative, the alt attribute can be empty, but the HTML {1:`alt=\"\"`} attribute still needs to be present.",
+	"references": [
+		{
+			"text": "HTML Standard: The img element",
+			"url": "https://html.spec.whatwg.org/multipage/images.html#the-img-element"
+		},
+		{
+			"text": "Alt Decision Tree",
+			"url": "https://www.w3.org/WAI/tutorials/images/decision-tree/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1927",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind" ]
+}

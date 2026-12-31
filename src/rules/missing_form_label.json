@@ -1,0 +1,24 @@
+{
+	"combines": [ "label" ],
+	"title": "Missing Form Label",
+	"rule_type": "error",
+	"severity": 1,
+	"wcag": "1.3.1",
+	"summary": "This element is an `<input>`, `<textarea>`, or `<select>` form field without an associated label.",
+	"summary_plural": "These elements are `<input>`, `<textarea>`, or `<select>` form fields without associated labels.",
+	"why_it_matters": "Form fields must be clearly labeled so that users of screen readers and voice input technologies can understand their purpose. Without labels, users may not know what information to enter or how the form will behave.",
+	"how_to_fix": "Add a visible `<label>` element that describes the field. Connect it to the corresponding form element using the `for=\"\"` attribute, or use aria-label or aria-labelledby if needed. To fix all unlabelled fields automatically, enable the 'Label Form Fields' fix in Accessibility Checker settings.",
+	"references": [
+		{
+			"text": "W3C: Labeling Controls",
+			"url": "https://www.w3.org/WAI/tutorials/forms/labels/"
+		},
+		{
+			"text": "MDN: label element",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/label"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1949",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive", "mobility" ],
+	"fixes": [ "add_label_to_unlabelled_form_fields", "comment-search-label" ]
+}

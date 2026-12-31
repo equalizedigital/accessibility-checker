@@ -1,0 +1,18 @@
+{
+	"title": "Image Long Alternative Text",
+	"rule_type": "warning",
+	"severity": 4,
+	"wcag": "1.1.1",
+	"summary": "This image has alternative text longer than {300} characters.",
+	"summary_plural": "These images have alternative text longer than {300} characters.",
+	"why_it_matters": "Alternative text should be concise and focused on describing the purpose or meaning of the image. Overly long alt text may overwhelm screen reader users, reduce readability, and distract from other content on the page.",
+	"how_to_fix": "Shorten the alt text to fewer than {300} characters while still describing the image's function or purpose. Keep descriptions simple and avoid repeating surrounding content. If the image's alt text does not need to be changed, dismiss this warning in Accessibility Checker.",
+	"references": [
+		{
+			"text": "W3C Tutorial: Informative Images",
+			"url": "https://www.w3.org/WAI/tutorials/images/informative/"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1966",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive" ]
+}

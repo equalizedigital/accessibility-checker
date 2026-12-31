@@ -1,0 +1,18 @@
+{
+	"title": "Link Text is URL",
+	"rule_type": "warning",
+	"severity": 2,
+	"wcag": "2.4.4",
+	"summary": "This link uses a URL for its anchor text rather than a meaningful word or phrase.",
+	"summary_plural": "These links use URLs for their anchor text rather than meaningful words or phrases.",
+	"why_it_matters": "Link text that is just a URL may not provide meaningful context about the link destination. Additionally, long URLs can be difficult to understand when read by a screen reader which may announce every letter, number, and character individually. Users rely on descriptive link text to understand where a link will take them; using URLs for your link text reduces usability, increases cognitive load, and can be confusing or misleading.",
+	"how_to_fix": "Replace the URL in the link text with a concise, descriptive word or phrase that explains the destination or purpose of the link (for example, \"Read the accessibility guide\" instead of \"https://example.com/guide\"). If the URL is necessary for context and is very short, you can dismiss this warning by using the \"Dismiss\" feature in Accessibility Checker.",
+	"references": [
+		{
+			"text": "W3C: Technique G91: Providing link text that describes the purpose of a link",
+			"url": "https://www.w3.org/WAI/WCAG22/Techniques/general/G91"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help10283",
+	"affected_disabilities": [ "blind", "low_vision" ]
+}

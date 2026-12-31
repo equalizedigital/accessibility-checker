@@ -1,0 +1,25 @@
+{
+	"combines": [ "html-lang-valid", "html-has-lang" ],
+	"title": "Missing Language Declaration",
+	"rule_type": "error",
+	"severity": 2,
+	"wcag": "3.1.1",
+	"summary": "This element is a top-level `<html>` tag that is missing a language attribute such as `lang` or `xml:lang`, or has an empty language attribute.",
+	"summary_plural": "These elements are top-level `<html>` tags that are missing a language attribute such as `lang` or `xml:lang`, or have an empty language attribute.",
+	"why_it_matters": "Screen readers and other assistive technologies use the language attribute to determine how to pronounce and interpret the content. Without it, the content may be read incorrectly, which can be confusing or misleading for users.",
+	"how_to_fix": "Edit your theme's header file to ensure the <html> tag includes a valid lang attribute (e.g., `lang=\"en\"`). If your theme receives updates, make this change in a child theme to prevent it from being overwritten. To fix this automatically site-wide, enable the 'Add \"lang\" & \"dir\" Attributes' fix in Accessibility Checker settings.",
+	"references": [
+		{
+			"text": "W3C: Language of Page",
+			"url": "https://www.w3.org/WAI/WCAG21/Techniques/html/H57"
+		},
+		{
+			"text": "MDN: The HTML lang attribute",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/lang"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help4429",
+	"affected_disabilities": [ "blind", "deafblind" ],
+	"fixes": [ "lang_and_dir" ],
+	"viewable": false
+}

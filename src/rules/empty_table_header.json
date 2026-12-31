@@ -1,0 +1,22 @@
+{
+	"title": "Empty Table Header",
+	"rule_type": "error",
+	"severity": 2,
+	"wcag": "1.3.1",
+	"summary": "This element is a table header cell (`<th>`) with no text content.",
+	"summary_plural": "These elements are table header cells (`<th>`) with no text content.",
+	"why_it_matters": "Table headers provide context for the data in rows and columns. When a table header is empty, screen readers and other assistive technologies cannot convey the meaning of the associated data, making the table difficult or impossible to interpret.",
+	"how_to_fix": "Add descriptive text inside each `<th>` element that explains the purpose of the row or column. Avoid using empty header cells or placeholder text that lacks meaning. If necessary, you can visually hide text in a table header cell with a screen-reader-text class.",
+	"references": [
+		{
+			"text": "W3C: Tables Tutorial",
+			"url": "https://www.w3.org/WAI/tutorials/tables/"
+		},
+		{
+			"text": "MDN Web Docs: <th>",
+			"url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/th"
+		}
+	],
+	"info_url": "https://a11ychecker.com/help1963",
+	"affected_disabilities": [ "blind", "low_vision", "deafblind", "cognitive" ]
+}
