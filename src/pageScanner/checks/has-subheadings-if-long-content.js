@@ -8,7 +8,14 @@ export default {
 		}
 
 		// Count words in text content (excluding scripts, styles)
-		const text = node.textContent.replace( /\s+/g, ' ' ).trim();
+		let text = '';
+		const walker = document.createTreeWalker( node, NodeFilter.SHOW_TEXT );
+		while ( walker.nextNode() ) {
+			if ( ! walker.currentNode.parentElement.closest( 'script, style, noscript, template' ) ) {
+				text += ` ${ walker.currentNode.data }`;
+			}
+		}
+		text = text.trim();
 		const wordCount = text.split( /\s+/ ).length;
 
 		if ( wordCount < LONG_CONTENT_THRESHOLD ) {
