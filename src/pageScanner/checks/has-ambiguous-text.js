@@ -96,7 +96,9 @@ const checkAmbiguousPhrase = ( text ) => {
 // Whether an image in the link says something about where the link goes
 const hasDescriptiveImage = ( node ) => Array.from( node.querySelectorAll( 'img, svg, [role="img"]' ) )
 	.some( ( image ) => {
-		if ( ! window.axe.commons.dom.isVisibleToScreenReaders( image ) ) {
+		// The name of an image around this one is read in its place
+		const outer = image.parentElement.closest( 'svg, [role="img"]' );
+		if ( ( outer && node.contains( outer ) && hasName( outer ) ) || ! window.axe.commons.dom.isVisibleToScreenReaders( image ) ) {
 			return false;
 		}
 		const name = accessibleName( image );
