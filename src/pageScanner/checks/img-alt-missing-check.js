@@ -28,7 +28,11 @@ export default {
 		// Handle aria-labelledby
 		if ( node.hasAttribute( 'aria-labelledby' ) ) {
 			const labelIds = node.getAttribute( 'aria-labelledby' ).split( /\s+/ );
-			if ( labelIds.some( ( id ) => document.getElementById( id )?.textContent.trim() ) ) {
+			// Read as a browser reads it: hidden text counts only if the element referred to is itself hidden
+			const labelText = ( element ) => element
+				? window.axe.commons.text.accessibleText( element, { inLabelledByContext: true } ).trim()
+				: '';
+			if ( labelIds.some( ( id ) => labelText( document.getElementById( id ) ) ) ) {
 				return false;
 			}
 		}
