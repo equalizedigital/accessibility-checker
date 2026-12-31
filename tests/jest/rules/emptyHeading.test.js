@@ -224,3 +224,40 @@ describe( 'Empty Heading Validation', () => {
 		} );
 	} );
 } );
+
+describe( 'empty_heading_tag: still reported', () => {
+	test.each( [
+		{ name: 'empty heading', html: '<h2></h2>' },
+		{ name: 'non breaking space only', html: '<h2>&nbsp;</h2>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_heading_tag' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'empty_heading_tag: still not reported', () => {
+	test.each( [
+		{ name: 'image with alt', html: '<h2><img src="/a.png" alt="Roads"></h2>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_heading_tag' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'empty_heading_tag: a heading named by an element with role img', () => {
+	test.each( [
+		{ name: 'element with role img', html: '<h2><span role="img" aria-label="Roads"></span></h2>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_heading_tag' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
