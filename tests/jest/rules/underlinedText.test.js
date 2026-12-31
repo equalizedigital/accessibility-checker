@@ -271,3 +271,28 @@ describe( 'Underlined Text Validation', () => {
 		} );
 	} );
 } );
+
+describe( 'underlined_text: still reported', () => {
+	test.each( [
+		{ name: 'u element', html: '<p>We are <u>open</u> today, come in.</p>' },
+		{ name: 'underlined span', html: '<p>We are <span style="text-decoration: underline">open</span> today, come in.</p>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document, { runOnly: [ 'underlined_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'underlined_text: an abbreviation with a title', () => {
+	test.each( [
+		{ name: 'abbr with a title', html: '<p>Rules of the <abbr title="World Wide Web Consortium" style="text-decoration: underline dotted">W3C</abbr> apply to this.</p>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document, { runOnly: [ 'underlined_text' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
