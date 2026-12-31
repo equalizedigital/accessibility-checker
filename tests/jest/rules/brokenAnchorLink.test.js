@@ -148,3 +148,16 @@ describe( 'broken_skip_anchor_link: a percent encoded name', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'broken_skip_anchor_link: a text fragment', () => {
+	test.each( [
+		{ name: 'text fragment', html: '<a href="#:~:text=Coffee">To the menu</a><div>Coffee and tea</div>' },
+		{ name: 'id before a text fragment', html: '<a href="#menu:~:text=Coffee">To the menu</a><div id="menu">Coffee and tea</div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'broken_skip_anchor_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
