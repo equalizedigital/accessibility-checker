@@ -27,9 +27,8 @@ export default {
 
 		// Handle aria-labelledby
 		if ( node.hasAttribute( 'aria-labelledby' ) ) {
-			const labelId = node.getAttribute( 'aria-labelledby' );
-			const labelElement = document.getElementById( labelId );
-			if ( labelElement && labelElement.textContent.trim() !== '' ) {
+			const labelIds = node.getAttribute( 'aria-labelledby' ).split( /\s+/ );
+			if ( labelIds.some( ( id ) => document.getElementById( id )?.textContent.trim() ) ) {
 				return false;
 			}
 		}
