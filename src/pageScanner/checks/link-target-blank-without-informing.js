@@ -58,7 +58,7 @@ export default {
 
 		// The warning can also be in the description, as in WCAG technique G201.
 		const describedBy = ( node.getAttribute( 'aria-describedby' ) || '' ).split( /\s+/ );
-		if ( describedBy.some( ( id ) => checkTextHasInfoCallout( document.getElementById( id )?.textContent ) ) ) {
+		if ( describedBy.some( ( id ) => checkTextHasInfoCallout( descriptionText( document.getElementById( id ) ) ) ) ) {
 			return false;
 		}
 
@@ -66,6 +66,16 @@ export default {
 		return true;
 	},
 };
+
+/**
+ * The text an element gives to a description that points to it, so without what is hidden inside it.
+ *
+ * @param {HTMLElement|null} element The element.
+ * @return {string} The text.
+ */
+const descriptionText = ( element ) => element
+	? window.axe.commons.text.accessibleText( element, { inLabelledByContext: true } )
+	: '';
 
 /**
  * Checks that some text contains a phrase that indicates a new window or tab opener.
