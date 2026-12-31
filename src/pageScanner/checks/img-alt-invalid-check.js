@@ -29,12 +29,13 @@ export default {
 		// Check if string begins with problematic phrases
 		const startsWithKeywords = [
 			'graphic of',
-			'bullet',
+			'bullet point',
 			'image of',
 			'an image',
 		];
 		for ( const keyword of startsWithKeywords ) {
-			if ( altTrimmed.startsWith( keyword ) ) {
+			// As a word, not the start of a longer one
+			if ( altTrimmed === keyword || new RegExp( `^${ keyword }[^\\p{L}\\p{N}]`, 'u' ).test( altTrimmed ) ) {
 				return false;
 			}
 		}
@@ -45,7 +46,8 @@ export default {
 			'graphic',
 		];
 		for ( const keyword of endsWithKeywords ) {
-			if ( altTrimmed.endsWith( keyword ) ) {
+			// Not the end of a word such as infographic
+			if ( altTrimmed === keyword || new RegExp( `[^\\p{L}\\p{N}]${ keyword }$`, 'u' ).test( altTrimmed ) ) {
 				return false;
 			}
 		}

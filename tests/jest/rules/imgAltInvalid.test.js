@@ -89,6 +89,11 @@ describe( 'Image Alt Invalid Validation', () => {
 			html: '<img src="test.jpg" alt="   ">',
 			shouldPass: false,
 		},
+		{
+			name: 'should fail for alt text where a comma follows the listed phrase',
+			html: '<img src="test.jpg" alt="an image, showing a cat">',
+			shouldPass: false,
+		},
 
 		// Passing cases
 		{
@@ -144,5 +149,45 @@ describe( 'Image Alt Invalid Validation', () => {
 				expect( results.violations.length ).toBeGreaterThan( 0 );
 			}
 		} );
+	} );
+} );
+
+describe( 'img_alt_invalid: still reported', () => {
+	test.each( [
+		{ name: 'file name', html: '<img src="/a.png" alt="DSC1234.jpg">' },
+		{ name: 'the word image', html: '<img src="/a.png" alt="image">' },
+		{ name: 'number', html: '<img src="/a.png" alt="0001">' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_invalid' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'img_alt_invalid: words that only start like a listed word', () => {
+	test.each( [
+		{ name: 'bulletin', html: '<img src="/a.png" alt="Bulletin board in the town hall">' },
+		{ name: 'bullet train', html: '<img src="/a.png" alt="Bullet train at the station in Tokyo">' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_invalid' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'img_alt_invalid: words that only end like a listed word', () => {
+	test.each( [
+		{ name: 'infographic', html: '<img src="/a.png" alt="How we recycle glass, an infographic">' },
+		{ name: 'demographic', html: '<img src="/a.png" alt="Visitors by demographic">' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_invalid' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
