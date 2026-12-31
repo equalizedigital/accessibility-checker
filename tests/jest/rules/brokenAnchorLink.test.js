@@ -161,3 +161,16 @@ describe( 'broken_skip_anchor_link: a text fragment', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'broken_skip_anchor_link: the routes of an app', () => {
+	test.each( [
+		{ name: 'route', html: '<a href="#/settings">Settings of the app</a>' },
+		{ name: 'hashbang route', html: '<a href="#!settings">Settings of the app</a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'broken_skip_anchor_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
