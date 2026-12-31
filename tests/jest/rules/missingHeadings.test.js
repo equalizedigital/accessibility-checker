@@ -55,3 +55,28 @@ describe( 'Missing Headings Rule', () => {
 		}
 	} );
 } );
+
+describe( 'missing_headings: still reported', () => {
+	test.each( [
+		{ name: 'long text without headings', html: '<p>' + 'word '.repeat( 500 ) + '</p>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_headings' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'missing_headings: words of scripts and styles being counted', () => {
+	test.each( [
+		{ name: 'long script', html: '<p>Short page.</p><script type="text/plain">' + 'word '.repeat( 500 ) + '</script>' },
+		{ name: 'long style', html: '<p>Short page.</p><style>/* ' + 'word '.repeat( 500 ) + '*/</style>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_headings' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
