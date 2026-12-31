@@ -46,7 +46,8 @@ export default {
 			'graphic',
 		];
 		for ( const keyword of endsWithKeywords ) {
-			if ( altTrimmed.endsWith( keyword ) ) {
+			// Not the end of a word such as infographic
+			if ( altTrimmed === keyword || new RegExp( `[^\\p{L}\\p{N}]${ keyword }$`, 'u' ).test( altTrimmed ) ) {
 				return false;
 			}
 		}
