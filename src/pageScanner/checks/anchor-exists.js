@@ -36,7 +36,17 @@ export default {
 		// Also escape the fragment for the name attribute selector
 		const namedAnchor = document.querySelector( `a[name="${ CSS.escape( fragment ) }"]` );
 
-		return namedAnchor !== null;
+		if ( namedAnchor !== null ) {
+			return true;
+		}
+
+		// Browsers look for the decoded name next, such as café for caf%C3%A9
+		try {
+			const decoded = CSS.escape( decodeURIComponent( fragment ) );
+			return document.querySelector( `#${ decoded }, a[name="${ decoded }"]` ) !== null;
+		} catch {
+			return false; // it is not encoded
+		}
 	},
 };
 
