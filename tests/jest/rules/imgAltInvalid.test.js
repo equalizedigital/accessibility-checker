@@ -89,6 +89,11 @@ describe( 'Image Alt Invalid Validation', () => {
 			html: '<img src="test.jpg" alt="   ">',
 			shouldPass: false,
 		},
+		{
+			name: 'should fail for alt text where a comma follows the listed phrase',
+			html: '<img src="test.jpg" alt="an image, showing a cat">',
+			shouldPass: false,
+		},
 
 		// Passing cases
 		{
