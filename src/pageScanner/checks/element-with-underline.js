@@ -28,6 +28,11 @@ function isFullyTransparentColor( color ) {
 export default {
 	id: 'element_with_underline',
 	evaluate( node ) {
+		// Browsers underline an abbreviation with dots by themselves
+		if ( node.matches( 'abbr[title], acronym[title]' ) ) {
+			return false;
+		}
+
 		const computedStyle = window.getComputedStyle( node );
 		const textDecoration = computedStyle.getPropertyValue( 'text-decoration' );
 		const textDecorationLine = computedStyle.getPropertyValue( 'text-decoration-line' );
