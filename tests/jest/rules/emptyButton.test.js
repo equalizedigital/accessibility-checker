@@ -425,3 +425,16 @@ describe( 'empty_button: a button named by an element with role img or an svg na
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'empty_button: a label whose text is hidden', () => {
+	test.each( [
+		{ name: 'a label with only aria-hidden text', html: '<label for="b"><span aria-hidden="true">Close</span></label><button id="b"></button>' },
+		{ name: 'a label with only text that has the hidden attribute', html: '<label for="b"><span hidden>Close</span></label><button id="b"></button>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_button' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
