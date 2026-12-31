@@ -275,3 +275,16 @@ describe( 'empty_link: text in an element with aria-hidden false', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'empty_link: a link named by an svg or an element with role img', () => {
+	test.each( [
+		{ name: 'named svg', html: '<a href="/x"><svg role="img" aria-label="Home"></svg></a>' },
+		{ name: 'element with role img', html: '<a href="/x"><span role="img" aria-label="Home"></span></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
