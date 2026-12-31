@@ -80,6 +80,12 @@ const stripBehavioralPhrases = ( text ) => {
 	return stripped;
 };
 
+// Whether a name says only how the link opens
+const isBehaviorOnly = ( name ) => {
+	const stripped = stripBehavioralPhrases( normalizePhrase( name ) );
+	return [ ...behavioralPhrases, ...getInjectedPhrases() ].map( normalizePhrase ).includes( stripped );
+};
+
 const checkAmbiguousPhrase = ( text ) => {
 	if ( ! text ) {
 		return false;
@@ -102,7 +108,7 @@ const hasDescriptiveImage = ( node ) => Array.from( node.querySelectorAll( 'img,
 			return false;
 		}
 		const name = accessibleName( image );
-		return hasName( image ) && ! checkAmbiguousPhrase( name );
+		return hasName( image ) && ! checkAmbiguousPhrase( name ) && ! isBehaviorOnly( name );
 	} );
 
 export default {
