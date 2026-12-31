@@ -179,3 +179,50 @@ describe( 'Broken ARIA Reference Validation', () => {
 		} );
 	} );
 } );
+
+describe( 'aria_broken_reference: still reported', () => {
+	test.each( [
+		{ name: 'missing reference', html: '<section aria-labelledby="none"><p>Some text here.</p></section>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_broken_reference' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'aria_broken_reference: still not reported', () => {
+	test.each( [
+		{ name: 'both references exist', html: '<b id="r3">Name</b><i id="r4">First and last</i><input aria-labelledby="r3" aria-describedby="r4">' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_broken_reference' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'aria_broken_reference: a good reference hiding a broken one', () => {
+	test.each( [
+		{ name: 'broken description next to a good label', html: '<b id="r1">Name</b><input aria-labelledby="r1" aria-describedby="none">' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_broken_reference' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'aria_broken_reference: label inside a shadow root', () => {
+	test( 'does not report a reference to an id in the same shadow root', async () => {
+		document.body.innerHTML = '<div id="host"></div>';
+		document.getElementById( 'host' ).attachShadow( { mode: 'open' } ).innerHTML = '<b id="s1">Name</b><input aria-labelledby="s1">';
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_broken_reference' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
