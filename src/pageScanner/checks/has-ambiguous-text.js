@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import { accessibleName, hasName } from '../helpers/accessibleName.js';
 
 const ambiguousPhrases = [
 	__( 'click', 'accessibility-checker' ),
@@ -79,6 +80,14 @@ const stripBehavioralPhrases = ( text ) => {
 	return stripped;
 };
 
+// Whether a name says only how the link opens
+const isBehaviorOnly = ( name ) => {
+	const text = normalizePhrase( name );
+	const phrases = [ ...behavioralPhrases, ...getInjectedPhrases() ].map( normalizePhrase );
+	// The whole name first, as a configured warning can contain a standard one
+	return phrases.includes( text ) || phrases.includes( stripBehavioralPhrases( text ) );
+};
+
 const checkAmbiguousPhrase = ( text ) => {
 	if ( ! text ) {
 		return false;
@@ -91,6 +100,18 @@ const checkAmbiguousPhrase = ( text ) => {
 	// added text describes behavior, not the link's destination.
 	return normalizedPhrases.includes( stripBehavioralPhrases( text ) );
 };
+
+// Whether an image in the link says something about where the link goes
+const hasDescriptiveImage = ( node ) => Array.from( node.querySelectorAll( 'img, svg, [role="img"]' ) )
+	.some( ( image ) => {
+		// The name of an image around this one is read in its place
+		const outer = image.parentElement.closest( 'svg, [role="img"]' );
+		if ( ( outer && node.contains( outer ) && hasName( outer ) ) || ! window.axe.commons.dom.isVisibleToScreenReaders( image ) ) {
+			return false;
+		}
+		const name = accessibleName( image );
+		return hasName( image ) && ! checkAmbiguousPhrase( name ) && ! isBehaviorOnly( name );
+	} );
 
 export default {
 	id: 'has_ambiguous_text',
@@ -106,8 +127,13 @@ export default {
 			return checkAmbiguousPhrase( labelText );
 		}
 
-		if ( node.textContent && node.textContent !== '' ) {
-			return checkAmbiguousPhrase( node.textContent );
+		if ( node.textContent && node.textContent.trim() !== '' ) {
+			// An image next to the text can say what it is about
+			return checkAmbiguousPhrase( node.textContent ) && ! hasDescriptiveImage( node );
+		}
+
+		if ( hasDescriptiveImage( node ) ) {
+			return false;
 		}
 
 		const images = node.querySelectorAll( 'img' );

@@ -287,3 +287,107 @@ describe( 'Link Ambiguous Text Rule', () => {
 		} );
 	} );
 } );
+
+describe( 'link_ambiguous_text: still reported', () => {
+	test.each( [
+		{ name: 'click here', html: '<a href="/x">Click here</a>' },
+		{ name: 'vague image alt', html: '<a href="/x"><img src="/a.png" alt="Read more"></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'link_ambiguous_text: an image that says what a vague link text is about', () => {
+	test.each( [
+		{ name: 'image with alt', html: '<a href="/x">More <img src="/a.png" alt="about roads"></a>' },
+		{ name: 'named svg', html: '<a href="/x">More <svg role="img" aria-label="about roads"></svg></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'link_ambiguous_text: a vague image link with space around the image', () => {
+	test.each( [
+		{ name: 'vague alt with line breaks around the image', html: '<a href="/x">\n  <img src="/a.png" alt="Read more">\n</a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'link_ambiguous_text: an image that adds nothing to a vague link text', () => {
+	test.each( [
+		{ name: 'vague text and vague image alt', html: '<a href="/x">More <img src="/a.png" alt="Read more"></a>' },
+		{ name: 'a descriptive image hidden from screen readers', html: '<a href="/x">More <img src="/a.png" alt="about roads" aria-hidden="true"></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'link_ambiguous_text: an image link with a descriptive second image', () => {
+	test.each( [
+		{ name: 'two images with line breaks', html: '<a href="/roads">\n<img src="/a.png" alt="Read more">\n<img src="/b.png" alt="about roads">\n</a>' },
+		{ name: 'two images with no space', html: '<a href="/roads"><img src="/a.png" alt="Read more"><img src="/b.png" alt="about roads"></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'link_ambiguous_text: an image name that an outer image replaces', () => {
+	test.each( [
+		{ name: 'a vague label over a descriptive image', html: '<a href="/x">More <span role="img" aria-label="Read more"><img src="/a.png" alt="about roads"></span></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'link_ambiguous_text: an image that only warns how the link opens', () => {
+	test.each( [
+		{ name: 'a vague link with a new tab icon', html: '<a href="/x">More <img src="/a.png" alt="opens in a new tab"></a>' },
+		{ name: 'a vague image link with a new tab icon', html: '<a href="/x"><img src="/a.png" alt="Read more"><img src="/b.png" alt="(opens in a new window)"></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'link_ambiguous_text: a configured warning that contains a standard one', () => {
+	afterEach( () => {
+		delete window.anww_localized;
+	} );
+
+	test( 'reports a vague link with that warning as its image', async () => {
+		window.anww_localized = { localizedString: 'This link opens in a new tab' };
+		document.body.innerHTML = '<a href="/x">More <img src="/a.png" alt="This link opens in a new tab"></a>';
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
