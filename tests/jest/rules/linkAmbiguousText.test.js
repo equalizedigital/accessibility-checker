@@ -287,3 +287,29 @@ describe( 'Link Ambiguous Text Rule', () => {
 		} );
 	} );
 } );
+
+describe( 'link_ambiguous_text: still reported', () => {
+	test.each( [
+		{ name: 'click here', html: '<a href="/x">Click here</a>' },
+		{ name: 'vague image alt', html: '<a href="/x"><img src="/a.png" alt="Read more"></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'link_ambiguous_text: an image that says what a vague link text is about', () => {
+	test.each( [
+		{ name: 'image with alt', html: '<a href="/x">More <img src="/a.png" alt="about roads"></a>' },
+		{ name: 'named svg', html: '<a href="/x">More <svg role="img" aria-label="about roads"></svg></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
