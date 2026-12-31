@@ -87,3 +87,52 @@ describe( 'Slider Detection Rule', () => {
 		}
 	} );
 } );
+
+describe( 'slider_present: still reported', () => {
+	test.each( [
+		{ name: 'swiper container', html: '<div class="swiper-container"><div>One</div></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'slider_present' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'slider_present: royalSlider never being found', () => {
+	test.each( [
+		{ name: 'royalSlider', html: '<div class="royalSlider"><div>One</div></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'slider_present' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'slider_present: a range field with the class slider', () => {
+	test.each( [
+		{ name: 'range field', html: '<label>Volume <input type="range" class="slider"></label>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'slider_present' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'slider_present: a form field with another slider marker', () => {
+	test.each( [
+		{ name: 'range field with the class carousel', html: '<input type="range" class="carousel" aria-label="Volume">' },
+		{ name: 'range field with a slider data attribute', html: '<input type="range" data-jssor-slider="1" aria-label="Volume">' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'slider_present' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );

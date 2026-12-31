@@ -13,7 +13,7 @@ const sliderClassKeywords = [
 	'metaslider',
 	'master-slider',
 	'rev_slider',
-	'royalSlider',
+	'royalslider',
 	'wonderpluginslider',
 	'meteor-slides',
 	'flexslider',
@@ -36,7 +36,9 @@ const sliderDetected = {
 	evaluate: ( node ) => {
 		const className = node.getAttribute( 'class' ) || '';
 		const classTokens = className.toLowerCase().split( /\s+/ );
-		const matchesClass = sliderClassKeywords.some( ( keyword ) => classTokens.includes( keyword ) );
+		// Themes often give a range field the class slider, which does not make it one
+		const isRangeField = node.matches( 'input[type="range" i]' );
+		const matchesClass = sliderClassKeywords.some( ( keyword ) => classTokens.includes( keyword ) && ! ( isRangeField && keyword === 'slider' ) );
 
 		const hasDataAttr = node.hasAttribute( 'data-jssor-slider' ) || node.hasAttribute( 'data-layerslider-uid' );
 
