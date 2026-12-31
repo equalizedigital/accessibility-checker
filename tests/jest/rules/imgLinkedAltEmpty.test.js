@@ -37,7 +37,7 @@ describe( 'Linked Image Empty Alternative Text Rule', () => {
 		{
 			name: 'fails when image has empty alt and anchor has less than 5 characters',
 			html: '<a href="#"><img src="icon.png" alt=""> hi</a>',
-			shouldPass: false,
+			shouldPass: true,
 		},
 
 		// ✅ Passing cases
@@ -160,5 +160,43 @@ describe( 'Linked Image Empty Alternative Text Rule', () => {
 		} else {
 			expect( results.violations.length ).toBeGreaterThan( 0 );
 		}
+	} );
+} );
+
+describe( 'img_linked_alt_empty: still reported', () => {
+	test.each( [
+		{ name: 'image with empty alt as the only content', html: '<a href="/x"><img src="/a.png" alt=""></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_linked_alt_empty' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'img_linked_alt_empty: a link named by short text, aria-labelledby or another element', () => {
+	test.each( [
+		{ name: 'short link text', html: '<a href="/"><img src="/a.png" alt=""> Home</a>' },
+		{ name: 'link labelled from outside', html: '<a href="/x" aria-labelledby="k2"><img src="/a.png" alt=""></a><b id="k2">Annual report</b>' },
+		{ name: 'named svg beside the image', html: '<a href="/x"><img src="/a.png" alt=""><svg role="img" aria-label="Annual report"></svg></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_linked_alt_empty' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'img_linked_alt_empty: an image without any alt reported as empty', () => {
+	test.each( [
+		{ name: 'image without alt', html: '<a href="/x"><img src="/a.png"></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_linked_alt_empty' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );

@@ -8,6 +8,7 @@
  * - The anchor has aria-label or title attributes
  */
 
+import { hasName } from '../helpers/accessibleName.js';
 import { isInHiddenSubtree } from '../helpers/helpers.js';
 import { getVisibleImages, hasAccessibleText } from '../helpers/linkedImageUtils.js';
 
@@ -24,7 +25,8 @@ export default {
 			return true;
 		}
 
-		if ( hasAccessibleText( node ) ) {
+		// Also a short text, such as Home, aria-labelledby, or another image in the link
+		if ( hasAccessibleText( node ) || hasName( node ) ) {
 			return true;
 		}
 
@@ -43,8 +45,9 @@ export default {
 				return true;
 			}
 
-			// Check for null, empty string, or whitespace-only alt text
-			return alt !== null && alt.trim() !== '';
+			// Check for empty string, or whitespace-only alt text. No alt at all is what
+			// linked_image_alt_present is about
+			return alt === null || alt.trim() !== '';
 		} );
 	},
 };
