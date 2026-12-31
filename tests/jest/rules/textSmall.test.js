@@ -139,3 +139,28 @@ describe( 'text_small: the spaces between elements counting as text', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'text_small: text in an element the rule does not look at', () => {
+	test.each( [
+		{ name: 'small text in a mark between spaces', html: '<div style="font-size: 9px"> <mark style="font-size: 9px">Terms apply.</mark> </div>' },
+		{ name: 'a small mark next to normal text', html: '<p style="font-size: 16px">Offers: <mark style="font-size: 9px">terms apply.</mark></p>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document, { runOnly: [ 'text_small' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+
+	test.each( [
+		{ name: 'large text in a mark inside a small wrapper', html: '<div style="font-size: 9px"> <mark style="font-size: 16px">Terms apply.</mark> </div>' },
+		{ name: 'a script inside a small wrapper', html: '<div style="font-size: 9px"><script type="text/plain">var terms;</script></div>' },
+		{ name: 'a hidden element inside a small wrapper', html: '<div style="font-size: 9px"><mark style="display: none">Terms apply.</mark></div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document, { runOnly: [ 'text_small' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
