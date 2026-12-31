@@ -111,3 +111,28 @@ describe( 'Broken Anchor Link Rule', () => {
 		}
 	} );
 } );
+
+describe( 'broken_skip_anchor_link: still reported', () => {
+	test.each( [
+		{ name: 'missing target', html: '<a href="#nothing">Skip to content</a>' },
+		{ name: 'bare hashbang', html: '<a href="#!">Our services</a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'broken_skip_anchor_link' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'broken_skip_anchor_link: a link to #top', () => {
+	test.each( [
+		{ name: 'top', html: '<a href="#top">Back to the top</a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'broken_skip_anchor_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
