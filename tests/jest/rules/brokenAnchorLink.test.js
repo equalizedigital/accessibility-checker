@@ -136,3 +136,15 @@ describe( 'broken_skip_anchor_link: a link to #top', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'broken_skip_anchor_link: a percent encoded name', () => {
+	test.each( [
+		{ name: 'encoded id', html: '<a href="#caf%C3%A9">To the menu</a><div id="café">Coffee and tea</div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'broken_skip_anchor_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
