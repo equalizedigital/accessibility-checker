@@ -10,7 +10,8 @@ export default {
 		description: 'Ensures ARIA attributes reference existing elements',
 		help: 'ARIA attributes that reference other elements must point to elements that exist in the DOM',
 	},
-	all: [],
-	any: [ 'aria_label_not_found', 'aria_describedby_not_found', 'aria_owns_not_found' ],
+	// Each of them, so that a good label doesn't hide a broken description
+	all: [ 'aria_label_not_found', 'aria_describedby_not_found', 'aria_owns_not_found' ],
+	any: [],
 	none: [],
 };

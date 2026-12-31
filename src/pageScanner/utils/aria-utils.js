@@ -3,13 +3,16 @@
  *
  * @param {Node}   node          The node to evaluate.
  * @param {string} attributeName The ARIA attribute name to check (e.g., 'aria-labelledby').
- * @return {boolean} True if a non-empty references exist, false otherwise.
+ * @return {boolean} True if the element doesn't have it, or all that it refers to exists, false otherwise.
  */
 export function checkAriaReferences( node, attributeName ) {
-	const attrValue = node.getAttribute( attributeName ) || '';
+	if ( ! node.hasAttribute( attributeName ) ) {
+		return true;
+	}
+	const attrValue = node.getAttribute( attributeName );
 	if ( ! attrValue.trim() ) {
-		return false; // Skip empty values
+		return false; // An empty one is a mistake too
 	}
 	const ids = attrValue.split( /\s+/ ).filter( ( id ) => id.trim() );
-	return ids.length === 0 || ids.every( ( id ) => document.getElementById( id ) !== null );
+	return ids.every( ( id ) => document.getElementById( id ) !== null );
 }
