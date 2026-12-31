@@ -343,3 +343,15 @@ describe( 'aria_hidden_validation: role none not being accepted', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'aria_hidden_validation: an icon in a button named by its title', () => {
+	test.each( [
+		{ name: 'button with a title', html: '<button title="Close"><svg aria-hidden="true"></svg></button>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
