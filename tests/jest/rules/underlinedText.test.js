@@ -309,3 +309,28 @@ describe( 'underlined_text: an underlined element without text', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'underlined_text: form controls', () => {
+	test.each( [
+		{ name: 'text input with a value', html: '<input type="text" value="Open" style="text-decoration: underline">' },
+		{ name: 'text input with a placeholder', html: '<input type="text" placeholder="Search" style="text-decoration: underline">' },
+		{ name: 'submit button with its default label', html: '<input type="submit" style="text-decoration: underline">' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document, { runOnly: [ 'underlined_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+
+	test.each( [
+		{ name: 'empty text input', html: '<input type="text" style="text-decoration: underline">' },
+		{ name: 'checkbox', html: '<input type="checkbox" value="yes" style="text-decoration: underline">' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document, { runOnly: [ 'underlined_text' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
