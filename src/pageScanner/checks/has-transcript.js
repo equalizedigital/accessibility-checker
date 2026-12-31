@@ -5,7 +5,7 @@
  * to ensure compliance with accessibility guidelines.
  */
 
-const videoEmbedKeywords = [ 'youtube.com', 'youtu.be', 'vimeo.com' ];
+const videoEmbedKeywords = [ 'youtube.com', 'youtube-nocookie.com', 'youtu.be', 'vimeo.com' ];
 const mediaExtensions = /\.(3gp|asf|asx|avi|flv|m4a|m4p|mov|mp3|mp4|mpeg|mpeg2|mpg|mpv|ogg|oga|ogv|qtl|smi|smil|wav|wax|webm|wmv|wmp|wmx)(\?.*)?$/i;
 
 const MAX_SIBLINGS_TO_CHECK = 5;
