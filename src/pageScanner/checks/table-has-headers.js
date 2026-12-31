@@ -27,7 +27,7 @@ export default {
 
 		// A cell can also be a header by its role
 		const isHeader = ( cell ) => cell.tagName.toLowerCase() === 'th' ||
-			/^\s*(columnheader|rowheader)\b/i.test( cell.getAttribute( 'role' ) || '' );
+			/^\s*(columnheader|rowheader)(\s|$)/i.test( cell.getAttribute( 'role' ) || '' );
 
 		// Helper function to calculate the actual column span of cells in a row
 		const getEffectiveColumnCount = ( row ) => {
