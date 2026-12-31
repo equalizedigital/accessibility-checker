@@ -86,3 +86,53 @@ describe( 'Text Justified Rule', () => {
 		} );
 	} );
 } );
+
+describe( 'text_justified: still reported', () => {
+	test.each( [
+		{ name: 'justified paragraph', html: '<p style="text-align: justify">' + 'Long text to read. '.repeat( 14 ) + '</p>' },
+		{ name: 'text split over short spans', html: '<p style="text-align: justify"><span>' + 'Short text here. '.repeat( 6 ) + '</span><span>' + 'Short text here. '.repeat( 6 ) + '</span></p>' },
+		{ name: 'long text in an element the rule does not look at', html: '<p style="text-align: justify"><code>' + 'Long text to read. '.repeat( 14 ) + '</code></p>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'text_justified' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'text_justified: one justified text counted again for each element around it', () => {
+	test.each( [
+		{ name: 'justified wrapper around a long left aligned paragraph', html: '<div style="text-align: justify"><p style="text-align: left">' + 'Long text to read. '.repeat( 14 ) + '</p></div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'text_justified' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'text_justified: a justified wrapper whose text is not justified', () => {
+	test.each( [
+		{ name: 'justified wrapper around short left aligned paragraphs', html: '<div style="text-align: justify"><p style="text-align: left">' + 'Short text here. '.repeat( 6 ) + '</p><p style="text-align: left">' + 'Short text here. '.repeat( 6 ) + '</p></div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'text_justified' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'text_justified: a justified wrapper with its own text beside a long paragraph', () => {
+	test.each( [
+		{ name: 'its own long justified text', html: '<div style="text-align: justify">' + 'Long text to read. '.repeat( 14 ) + '<p style="text-align: left">' + 'Long text to read. '.repeat( 14 ) + '</p></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'text_justified' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
