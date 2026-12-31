@@ -166,3 +166,27 @@ describe( 'Image Alt Missing Validation', () => {
 		} );
 	} );
 } );
+
+describe( 'img_alt_missing: still reported', () => {
+	test.each( [
+		{ name: 'no name', html: '<img src="/a.png">' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_missing' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'img_alt_missing: an image named by aria-label', () => {
+	test.each( [
+		{ name: 'aria-label', html: '<img src="/a.png" aria-label="Town hall at night">' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_missing' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
