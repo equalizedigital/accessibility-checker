@@ -8,7 +8,7 @@
  * - The anchor has aria-label or title attributes
  */
 
-import { hasName } from '../helpers/accessible-name.js';
+import { hasName } from '../helpers/accessibleName.js';
 import { isInHiddenSubtree } from '../helpers/helpers.js';
 import { getVisibleImages, hasAccessibleText } from '../helpers/linkedImageUtils.js';
 
