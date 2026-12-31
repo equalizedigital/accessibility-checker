@@ -16,6 +16,15 @@ const videoExtensions = [
 const videoKeywords = [ 'youtube', 'youtu.be', 'vimeo' ];
 const videoRoles = [ 'video' ];
 
+// By its address without what comes after a question mark: buttons to follow someone on YouTube are no video.
+// A player of another website, such as Embedly's, has the address of the video there
+const videoAddress = /(youtube(-nocookie)?\.com(\/|%2f)(embed|watch|shorts|live)|youtu\.be(\/|%2f)|vimeo\.com(\/|%2f)((video|channels(\/|%2f)[\w-]+|groups(\/|%2f)[\w-]+(\/|%2f)videos)(\/|%2f))?\d)/;
+const isFromVideoWebsite = ( src ) => {
+	const srcLower = src.toLowerCase();
+	const address = srcLower.split( /[?#]/, 1 )[ 0 ];
+	return videoKeywords.some( ( keyword ) => address.includes( keyword ) ) || videoAddress.test( srcLower );
+};
+
 export default {
 	id: 'is_video_detected',
 	evaluate: ( node ) => {
@@ -27,8 +36,7 @@ export default {
 
 		// Check for iframe with video source
 		if ( tag === 'iframe' && src ) {
-			const iframeSrcLower = src.toLowerCase();
-			if ( videoKeywords.some( ( keyword ) => iframeSrcLower.includes( keyword ) ) ) {
+			if ( isFromVideoWebsite( src ) ) {
 				return true; // Fail check → trigger violation
 			}
 		}
@@ -64,7 +72,7 @@ export default {
 		// contains one of these words, such as a screenshot named
 		// "...-youtube.jpg" used as a featured image.
 		const matchesKeyword = ( tag === 'iframe' || tag === 'embed' ) &&
-			videoKeywords.some( ( keyword ) => srcLower.includes( keyword ) );
+			isFromVideoWebsite( src );
 
 		const matchesType = type.toLowerCase().startsWith( 'video/' );
 
