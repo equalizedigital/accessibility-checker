@@ -216,6 +216,14 @@ describe( 'link_blank: a warning in the description', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 
+	test( 'reports a warning that is hidden inside the description', async () => {
+		document.body.innerHTML = '<a href="/x" target="_blank" aria-describedby="d">Annual report</a><span id="d">2 MB<span aria-hidden="true">opens in a new tab</span></span>';
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+
 	test( 'reports a description that is not a warning', async () => {
 		document.body.innerHTML = '<a href="/x" target="_blank" aria-describedby="d">Annual report</a><span id="d">2 MB</span>';
 
