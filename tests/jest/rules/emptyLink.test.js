@@ -251,3 +251,53 @@ describe( 'Empty Link Validation', () => {
 		} );
 	} );
 } );
+
+describe( 'empty_link: still reported', () => {
+	test.each( [
+		{ name: 'empty link', html: '<a href="/x"></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_link' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'empty_link: text in an element with aria-hidden false', () => {
+	test.each( [
+		{ name: 'aria-hidden false', html: '<a href="/x"><span aria-hidden="false">Home</span></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'empty_link: a link named by an svg or an element with role img', () => {
+	test.each( [
+		{ name: 'named svg', html: '<a href="/x"><svg role="img" aria-label="Home"></svg></a>' },
+		{ name: 'element with role img', html: '<a href="/x"><span role="img" aria-label="Home"></span></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_link' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'empty_link: text hidden inside a visible element', () => {
+	test.each( [
+		{ name: 'hidden text inside an aria-hidden false element', html: '<a href="/x"><span aria-hidden="false"><span aria-hidden="true">Home</span></span></a>' },
+		{ name: 'hidden text inside a plain element', html: '<a href="/x"><span><span aria-hidden="true">Home</span></span></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_link' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );

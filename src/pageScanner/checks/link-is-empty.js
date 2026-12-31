@@ -1,3 +1,5 @@
+import { hasName } from '../helpers/accessibleName.js';
+
 export default {
 	id: 'link-is-empty',
 	evaluate( node ) {
@@ -19,8 +21,12 @@ export default {
 			}
 			// For element nodes, check if they're not aria-hidden and have content
 			if ( child.nodeType === Node.ELEMENT_NODE ) {
-				return ! child.hasAttribute( 'aria-hidden' ) &&
-					child.textContent.replace( /[\s\u00A0\-—_]/g, '' ) !== '';
+				if ( child.getAttribute( 'aria-hidden' ) === 'true' ) {
+					return false;
+				}
+				// Read as a browser reads it for a name, so without hidden text inside it
+				const text = window.axe.commons.text.accessibleText( child, { inLabelledByContext: true } );
+				return text.replace( /[\s\u00A0\-—_]/g, '' ) !== '';
 			}
 			return false;
 		} );
@@ -81,6 +87,6 @@ export default {
 		}
 
 		// If we've reached here, the link is empty
-		return true;
+		return ! hasName( node );
 	},
 };
