@@ -5,7 +5,11 @@
  * @return {boolean} True if the aria-hidden usage is valid, false otherwise.
  */
 
+import { hasName } from '../helpers/accessibleName.js';
 import { isScreenReaderOnly } from '../helpers/helpers';
+
+const isControl = ( element ) => element.matches( 'button, a' ) ||
+	[ 'button', 'link' ].includes( window.axe.commons.aria.getExplicitRole( element, { fallback: true } ) );
 
 export default {
 	id: 'aria_hidden_valid_usage',
@@ -16,19 +20,36 @@ export default {
 			return true;
 		}
 
-		const role = node.getAttribute( 'role' );
-		if ( role?.split( /\s+/ ).includes( 'presentation' ) ) {
+		const parentNode = node.parentElement;
+
+		// Check if parent is hidden with CSS
+		const parentStyle = parentNode && window.getComputedStyle( parentNode );
+		if ( parentStyle && ( parentStyle.display === 'none' || parentStyle.visibility === 'hidden' ) ) {
 			return true;
 		}
 
-		const parentNode = node.parentElement;
+		// Nothing that a keyboard can reach may be hidden from assistive technology, whatever else is around it
+		if ( [ node, ...node.querySelectorAll( '*' ) ].some( ( element ) => window.axe.commons.dom.isInTabOrder( element ) ) ) {
+			return false;
+		}
+
+		// The first role a browser knows counts, so not a none that only follows another
+		const role = window.axe.commons.aria.getExplicitRole( node, { fallback: true } );
+		// Browsers ignore none on an element that can take focus
+		if ( [ 'presentation', 'none' ].includes( role ) && ! window.axe.commons.dom.isFocusable( node ) ) {
+			return true;
+		}
+
 		if ( ! parentNode ) {
 			return false;
 		}
 
-		// Check if parent is hidden with CSS
-		const parentStyle = window.getComputedStyle( parentNode );
-		if ( parentStyle.display === 'none' || parentStyle.visibility === 'hidden' ) {
+		// An icon in a button or link that has a name without it, however deep it is in there
+		let control = parentNode;
+		while ( control && ! isControl( control ) ) {
+			control = control.parentElement;
+		}
+		if ( control && hasName( control ) ) {
 			return true;
 		}
 

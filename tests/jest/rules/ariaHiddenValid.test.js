@@ -320,3 +320,113 @@ describe( 'Aria Hidden Validation', () => {
 	} );
 } );
 
+describe( 'aria_hidden_validation: still reported', () => {
+	test.each( [
+		{ name: 'hidden paragraph', html: '<div><p aria-hidden="true">The office is closed today.</p></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'aria_hidden_validation: role none not being accepted', () => {
+	test.each( [
+		{ name: 'role none', html: '<div><svg role="none" aria-hidden="true"></svg></div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'aria_hidden_validation: an icon in a button named by its title', () => {
+	test.each( [
+		{ name: 'button with a title', html: '<button title="Close"><svg aria-hidden="true"></svg></button>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'aria_hidden_validation: an icon nested deeper in a button with text', () => {
+	test.each( [
+		{ name: 'nested icon beside text', html: '<button><span><svg aria-hidden="true"></svg></span> Close</button>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'aria_hidden_validation: a role none that is not the first role', () => {
+	test.each( [
+		{ name: 'a heading with none as a later role', html: '<div><h2 role="heading none" aria-hidden="true">Important heading</h2></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'aria_hidden_validation: a focusable element with role none', () => {
+	test.each( [
+		{ name: 'a text input', html: '<div><input type="text" role="none" aria-hidden="true"></div>' },
+		{ name: 'an element in the tab order', html: '<div><div tabindex="0" role="presentation" aria-hidden="true">Menu</div></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'aria_hidden_validation: a nested icon in a control with a fallback role', () => {
+	test.each( [
+		{ name: 'role button link', html: '<div><div role="button link" aria-label="Close"><span><svg aria-hidden="true"></svg></span></div></div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'aria_hidden_validation: focusable hidden content in a named control', () => {
+	test.each( [
+		{ name: 'a hidden element in the tab order', html: '<button title="Close"><span><span tabindex="0" role="none" aria-hidden="true">Close</span></span></button>' },
+		{ name: 'a hidden wrapper of a focusable element', html: '<button title="Close"><span><span aria-hidden="true"><span tabindex="0">Close</span></span></span></button>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'aria_hidden_validation: focusable content that another exception lets through', () => {
+	test.each( [
+		{ name: 'a focusable child of a named button', html: '<button aria-label="Close"><span tabindex="0" aria-hidden="true">Close</span></button>' },
+		{ name: 'a focusable element inside a wrapper with role none', html: '<div><div role="none" aria-hidden="true"><a href="/x">Read the report</a></div></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
