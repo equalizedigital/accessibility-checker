@@ -3,6 +3,7 @@
  */
 
 import { __ } from '@wordpress/i18n';
+import { accessibleName } from '../helpers/accessible-name.js';
 
 const allowedPhrases = [
 	__( 'new window', 'accessibility-checker' ),
@@ -48,6 +49,11 @@ export default {
 			if ( checkTextHasInfoCallout( image.getAttribute( 'alt' ) ) ) {
 				return false;
 			}
+		}
+
+		// Check the whole name, which can be put together from several elements.
+		if ( checkTextHasInfoCallout( accessibleName( node ) ) ) {
+			return false;
 		}
 
 		// Nothing so far has indicated that this is a new window/tab opener so this is a fail.
