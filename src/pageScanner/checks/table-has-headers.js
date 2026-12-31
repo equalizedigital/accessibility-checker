@@ -25,6 +25,10 @@ export default {
 			return true;
 		}
 
+		// A cell can also be a header by its role
+		const isHeader = ( cell ) => cell.tagName.toLowerCase() === 'th' ||
+			/^\s*(columnheader|rowheader)\b/i.test( cell.getAttribute( 'role' ) || '' );
+
 		// Helper function to calculate the actual column span of cells in a row
 		const getEffectiveColumnCount = ( row ) => {
 			let columnCount = 0;
@@ -39,7 +43,7 @@ export default {
 		const getHeaderColumnCount = ( row ) => {
 			let headerColumnCount = 0;
 			Array.from( row.children ).forEach( ( cell ) => {
-				if ( cell.tagName.toLowerCase() === 'th' ) {
+				if ( isHeader( cell ) ) {
 					const colspan = parseInt( cell.getAttribute( 'colspan' ) || '1', 10 );
 					headerColumnCount += colspan;
 				}
@@ -75,7 +79,7 @@ export default {
 		// Case 1: Valid row-header table (every row starts with <th scope="row">)
 		const isRowHeaderTable = rows.every( ( row ) => {
 			const firstCell = row.children[ 0 ];
-			if ( ! firstCell || firstCell.tagName.toLowerCase() !== 'th' ) {
+			if ( ! firstCell || ! isHeader( firstCell ) ) {
 				return false;
 			}
 
@@ -90,9 +94,7 @@ export default {
 
 		// Case 2: Check for tables with header rows (including complex structures)
 		const headerRows = rows.filter( ( row ) =>
-			Array.from( row.children ).some( ( cell ) =>
-				cell.tagName.toLowerCase() === 'th'
-			)
+			Array.from( row.children ).some( isHeader )
 		);
 
 		if ( headerRows.length === 0 ) {
@@ -114,9 +116,7 @@ export default {
 
 		// Find data rows (rows without any th elements)
 		const dataRows = rows.filter( ( row ) =>
-			! Array.from( row.children ).some( ( cell ) =>
-				cell.tagName.toLowerCase() === 'th'
-			)
+			! Array.from( row.children ).some( isHeader )
 		);
 
 		// Validate that data rows don't exceed the column structure
