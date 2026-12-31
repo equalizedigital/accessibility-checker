@@ -8,7 +8,14 @@ export default {
 		}
 
 		// Count words in text content (excluding scripts, styles)
-		const text = node.textContent.replace( /\s+/g, ' ' ).trim();
+		let text = '';
+		const walker = document.createTreeWalker( node, NodeFilter.SHOW_TEXT );
+		while ( walker.nextNode() ) {
+			if ( ! walker.currentNode.parentElement.closest( 'script, style, noscript, template' ) ) {
+				text += walker.currentNode.data;
+			}
+		}
+		text = text.trim();
 		const wordCount = text.split( /\s+/ ).length;
 
 		if ( wordCount < LONG_CONTENT_THRESHOLD ) {
@@ -17,7 +24,7 @@ export default {
 
 		// Find all headings (both HTML and ARIA)
 		const headings = [
-			'h2, [role="heading"][aria-level="2"]',
+			'h2, [role="heading"][aria-level="2"], [role="heading"]:not([aria-level])', // 2 if none is given
 			'h3, [role="heading"][aria-level="3"]',
 			'h4, [role="heading"][aria-level="4"]',
 			'h5, [role="heading"][aria-level="5"]',
