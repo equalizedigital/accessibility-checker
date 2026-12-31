@@ -1,4 +1,4 @@
-import { hasName } from '../helpers/accessible-name.js';
+import { hasName } from '../helpers/accessibleName.js';
 
 export default {
 	id: 'button_is_empty',
