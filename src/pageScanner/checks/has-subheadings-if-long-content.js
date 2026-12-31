@@ -24,7 +24,7 @@ export default {
 
 		// Find all headings (both HTML and ARIA)
 		const headings = [
-			'h2, [role="heading"][aria-level="2"]',
+			'h2, [role="heading"][aria-level="2"], [role="heading"]:not([aria-level])', // 2 if none is given
 			'h3, [role="heading"][aria-level="3"]',
 			'h4, [role="heading"][aria-level="4"]',
 			'h5, [role="heading"][aria-level="5"]',
