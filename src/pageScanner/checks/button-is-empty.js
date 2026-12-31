@@ -138,6 +138,11 @@ export default {
 			return false;
 		}
 
+		// Browsers name a submit or reset button without a value by themselves
+		if ( node.matches( 'input[type="submit"]:not([value]), input[type="reset"]:not([value])' ) ) {
+			return false;
+		}
+
 		// If none of the above checks pass, the button is empty
 		return true;
 	},
