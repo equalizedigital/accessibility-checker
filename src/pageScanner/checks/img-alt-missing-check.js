@@ -27,11 +27,19 @@ export default {
 
 		// Handle aria-labelledby
 		if ( node.hasAttribute( 'aria-labelledby' ) ) {
-			const labelId = node.getAttribute( 'aria-labelledby' );
-			const labelElement = document.getElementById( labelId );
-			if ( labelElement && labelElement.textContent.trim() !== '' ) {
+			const labelIds = node.getAttribute( 'aria-labelledby' ).split( /\s+/ );
+			// Read as a browser reads it: hidden text counts only if the element referred to is itself hidden
+			const labelText = ( element ) => element
+				? window.axe.commons.text.accessibleText( element, { inLabelledByContext: true } ).trim()
+				: '';
+			if ( labelIds.some( ( id ) => labelText( document.getElementById( id ) ) ) ) {
 				return false;
 			}
+		}
+
+		// These name an image as well
+		if ( node.getAttribute( 'aria-label' )?.trim() || node.getAttribute( 'title' )?.trim() ) {
+			return false;
 		}
 
 		// Check if alt attribute exists AND has a value
