@@ -325,3 +325,16 @@ describe( 'link_ambiguous_text: a vague image link with space around the image',
 		expect( results.violations.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'link_ambiguous_text: an image that adds nothing to a vague link text', () => {
+	test.each( [
+		{ name: 'vague text and vague image alt', html: '<a href="/x">More <img src="/a.png" alt="Read more"></a>' },
+		{ name: 'a descriptive image hidden from screen readers', html: '<a href="/x">More <img src="/a.png" alt="about roads" aria-hidden="true"></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
