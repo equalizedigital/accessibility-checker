@@ -65,5 +65,7 @@ const checkTextHasInfoCallout = ( text ) => {
 	if ( ! text ) {
 		return false;
 	}
-	return allowedPhrases.some( ( phrase ) => text.toLowerCase().includes( phrase ) );
+	// A line break in the source is a space to the reader
+	const words = text.toLowerCase().replace( /\s+/g, ' ' );
+	return allowedPhrases.some( ( phrase ) => words.includes( phrase ) );
 };
