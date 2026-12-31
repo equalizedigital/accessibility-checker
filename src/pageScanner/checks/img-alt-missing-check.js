@@ -34,6 +34,11 @@ export default {
 			}
 		}
 
+		// aria-label names an image as well
+		if ( node.getAttribute( 'aria-label' )?.trim() ) {
+			return false;
+		}
+
 		// Check if alt attribute exists AND has a value
 		const hasAlt = node.hasAttribute( 'alt' ) && node.getAttribute( 'alt' ) !== null;
 
