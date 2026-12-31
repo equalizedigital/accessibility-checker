@@ -379,3 +379,16 @@ describe( 'aria_hidden_validation: a role none that is not the first role', () =
 		expect( results.violations.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'aria_hidden_validation: a focusable element with role none', () => {
+	test.each( [
+		{ name: 'a text input', html: '<div><input type="text" role="none" aria-hidden="true"></div>' },
+		{ name: 'an element in the tab order', html: '<div><div tabindex="0" role="presentation" aria-hidden="true">Menu</div></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
