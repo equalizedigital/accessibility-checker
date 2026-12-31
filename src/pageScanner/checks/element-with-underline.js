@@ -28,8 +28,8 @@ function isFullyTransparentColor( color ) {
 export default {
 	id: 'element_with_underline',
 	evaluate( node ) {
-		// Browsers underline an abbreviation with dots by themselves
-		if ( node.matches( 'abbr[title], acronym[title]' ) ) {
+		// Browsers underline an abbreviation with dots, and without text there is nothing to see
+		if ( node.matches( 'abbr[title], acronym[title]' ) || ! node.textContent.trim() ) {
 			return false;
 		}
 

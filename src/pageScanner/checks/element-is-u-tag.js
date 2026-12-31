@@ -8,6 +8,6 @@
 export default {
 	id: 'element_is_u_tag',
 	evaluate( node ) {
-		return node.tagName && node.tagName.toLowerCase() === 'u';
+		return node.tagName && node.tagName.toLowerCase() === 'u' && node.textContent.trim() !== '';
 	},
 };
