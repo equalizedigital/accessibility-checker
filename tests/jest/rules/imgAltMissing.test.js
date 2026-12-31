@@ -203,3 +203,15 @@ describe( 'img_alt_missing: an image named by title', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'img_alt_missing: an image named by several ids', () => {
+	test.each( [
+		{ name: 'two ids', html: '<img src="/a.png" aria-labelledby="i1 i2"><b id="i1">Town hall</b> <b id="i2">at night</b>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_missing' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
