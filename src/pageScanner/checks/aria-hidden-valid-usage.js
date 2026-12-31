@@ -19,7 +19,8 @@ export default {
 
 		// The first role a browser knows counts, so not a none that only follows another
 		const role = window.axe.commons.aria.getExplicitRole( node, { fallback: true } );
-		if ( [ 'presentation', 'none' ].includes( role ) ) {
+		// Browsers ignore none on an element that can take focus
+		if ( [ 'presentation', 'none' ].includes( role ) && ! window.axe.commons.dom.isFocusable( node ) ) {
 			return true;
 		}
 
