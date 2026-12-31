@@ -34,8 +34,8 @@ export default {
 			}
 		}
 
-		// aria-label names an image as well
-		if ( node.getAttribute( 'aria-label' )?.trim() ) {
+		// These name an image as well
+		if ( node.getAttribute( 'aria-label' )?.trim() || node.getAttribute( 'title' )?.trim() ) {
 			return false;
 		}
 
