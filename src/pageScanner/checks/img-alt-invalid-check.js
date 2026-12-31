@@ -35,7 +35,7 @@ export default {
 		];
 		for ( const keyword of startsWithKeywords ) {
 			// As a word, not the start of a longer one
-			if ( altTrimmed === keyword || altTrimmed.startsWith( `${ keyword } ` ) || altTrimmed.startsWith( `${ keyword }:` ) ) {
+			if ( altTrimmed === keyword || new RegExp( `^${ keyword }[^\\p{L}\\p{N}]`, 'u' ).test( altTrimmed ) ) {
 				return false;
 			}
 		}
