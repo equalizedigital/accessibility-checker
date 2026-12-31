@@ -542,3 +542,16 @@ describe( 'missing_table_header: a role that only starts like a header role', ()
 		expect( results.violations.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'missing_table_header: which of two nested tables is reported', () => {
+	test.each( [
+		{ name: 'the inner table', html: '<table id="outer"><tr><th>Day</th><th>Shops</th></tr><tr><td>Mon</td><td><table id="inner"><tr><td>Bakery</td><td>Bank</td></tr><tr><td>8</td><td>9</td></tr></table></td></tr></table>', failing: '#inner' },
+		{ name: 'the outer table', html: '<table id="outer"><tr><td>Menu</td><td>Hours</td></tr><tr><td>Bread</td><td><table id="inner"><tr><th>Day</th><th>Open</th></tr><tr><td>Mon</td><td>9</td></tr></table></td></tr></table>', failing: '#outer' },
+	] )( 'reports only $name', async ( { html, failing } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_table_header' ] } );
+
+		expect( results.violations.flatMap( ( violation ) => violation.nodes.map( ( node ) => node.target[ 0 ] ) ) ).toEqual( [ failing ] );
+	} );
+} );
