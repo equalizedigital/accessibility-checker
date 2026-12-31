@@ -5,6 +5,7 @@
  * @return {boolean} True if the aria-hidden usage is valid, false otherwise.
  */
 
+import { hasName } from '../helpers/accessible-name.js';
 import { isScreenReaderOnly } from '../helpers/helpers';
 
 export default {
@@ -29,6 +30,11 @@ export default {
 		// Check if parent is hidden with CSS
 		const parentStyle = window.getComputedStyle( parentNode );
 		if ( parentStyle.display === 'none' || parentStyle.visibility === 'hidden' ) {
+			return true;
+		}
+
+		// An icon in a button or link that has a name without it
+		if ( parentNode.matches( 'button, a, [role="button"], [role="link"]' ) && hasName( parentNode ) ) {
 			return true;
 		}
 
