@@ -376,3 +376,18 @@ describe( 'link_ambiguous_text: an image that only warns how the link opens', ()
 		expect( results.violations.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'link_ambiguous_text: a configured warning that contains a standard one', () => {
+	afterEach( () => {
+		delete window.anww_localized;
+	} );
+
+	test( 'reports a vague link with that warning as its image', async () => {
+		window.anww_localized = { localizedString: 'This link opens in a new tab' };
+		document.body.innerHTML = '<a href="/x">More <img src="/a.png" alt="This link opens in a new tab"></a>';
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
