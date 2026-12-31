@@ -17,7 +17,7 @@ export default {
 		}
 
 		const role = node.getAttribute( 'role' );
-		if ( role?.split( /\s+/ ).includes( 'presentation' ) ) {
+		if ( role?.split( /\s+/ ).some( ( token ) => [ 'presentation', 'none' ].includes( token ) ) ) {
 			return true;
 		}
 
