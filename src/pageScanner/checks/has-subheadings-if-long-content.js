@@ -12,7 +12,7 @@ export default {
 		const walker = document.createTreeWalker( node, NodeFilter.SHOW_TEXT );
 		while ( walker.nextNode() ) {
 			if ( ! walker.currentNode.parentElement.closest( 'script, style, noscript, template' ) ) {
-				text += ` ${ walker.currentNode.data }`;
+				text += walker.currentNode.data;
 			}
 		}
 		text = text.trim();
