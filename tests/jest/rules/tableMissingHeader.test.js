@@ -506,3 +506,15 @@ describe( 'missing_table_header: a table around another table', () => {
 		expect( results.violations.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'missing_table_header: a table with a single cell', () => {
+	test.each( [
+		{ name: 'one cell', html: '<table><tr><td>Welcome to the town of Example.</td></tr></table>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_table_header' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
