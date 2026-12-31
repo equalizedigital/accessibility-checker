@@ -158,4 +158,23 @@ class SimplifiedSummaryShortcodeTest extends WP_UnitTestCase {
 			[ 'private' ],
 		];
 	}
+
+	/**
+	 * Tests that init_hooks registers the render callback for the shortcode tag.
+	 *
+	 * @return void
+	 */
+	public function test_init_hooks_registers_the_render_callback() {
+		$original = $GLOBALS['shortcode_tags'][ SimplifiedSummaryShortcode::SHORTCODE ] ?? null;
+		$this->assertNotNull( $original, 'The plugin registers the shortcode on load.' );
+
+		$shortcode = new SimplifiedSummaryShortcode();
+		$shortcode->init_hooks();
+
+		try {
+			$this->assertSame( [ $shortcode, 'render' ], $GLOBALS['shortcode_tags'][ SimplifiedSummaryShortcode::SHORTCODE ] );
+		} finally {
+			add_shortcode( SimplifiedSummaryShortcode::SHORTCODE, $original );
+		}
+	}
 }
