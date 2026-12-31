@@ -188,3 +188,15 @@ describe( 'img_linked_alt_empty: a link named by short text, aria-labelledby or 
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'img_linked_alt_empty: an image without any alt reported as empty', () => {
+	test.each( [
+		{ name: 'image without alt', html: '<a href="/x"><img src="/a.png"></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_linked_alt_empty' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
