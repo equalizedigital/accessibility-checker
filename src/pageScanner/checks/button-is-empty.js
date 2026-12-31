@@ -133,6 +133,11 @@ export default {
 			}
 		}
 
+		// Check for a <label>
+		if ( Array.from( node.labels || [] ).some( ( label ) => label.textContent.trim() ) ) {
+			return false;
+		}
+
 		// If none of the above checks pass, the button is empty
 		return true;
 	},
