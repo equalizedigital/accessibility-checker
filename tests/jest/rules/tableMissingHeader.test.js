@@ -530,3 +530,15 @@ describe( 'missing_table_header: header cells given by role', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'missing_table_header: a role that only starts like a header role', () => {
+	test.each( [
+		{ name: 'a suffixed role', html: '<table><tr><td role="columnheader-extra">Name</td><td role="columnheader-extra">Age</td></tr><tr><td>Ann</td><td>41</td></tr></table>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_table_header' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
