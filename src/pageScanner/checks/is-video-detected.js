@@ -18,7 +18,7 @@ const videoRoles = [ 'video' ];
 
 // By its address without what comes after a question mark: buttons to follow someone on YouTube are no video.
 // A player of another website, such as Embedly's, has the address of the video there
-const videoAddress = /(youtube(-nocookie)?\.com(\/|%2f)(embed|watch|shorts|live)|youtu\.be(\/|%2f)|vimeo\.com(\/|%2f)(video(\/|%2f))?\d)/;
+const videoAddress = /(youtube(-nocookie)?\.com(\/|%2f)(embed|watch|shorts|live)|youtu\.be(\/|%2f)|vimeo\.com(\/|%2f)((video|channels(\/|%2f)[\w-]+|groups(\/|%2f)[\w-]+(\/|%2f)videos)(\/|%2f))?\d)/;
 const isFromVideoWebsite = ( src ) => {
 	const srcLower = src.toLowerCase();
 	const address = srcLower.split( /[?#]/, 1 )[ 0 ];
