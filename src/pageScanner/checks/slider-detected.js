@@ -34,14 +34,11 @@ const sliderClassKeywords = [
 const sliderDetected = {
 	id: 'slider_detected',
 	evaluate: ( node ) => {
-		// A field for a number, which themes often give this class
-		if ( node.matches( 'input' ) ) {
-			return true;
-		}
-
 		const className = node.getAttribute( 'class' ) || '';
 		const classTokens = className.toLowerCase().split( /\s+/ );
-		const matchesClass = sliderClassKeywords.some( ( keyword ) => classTokens.includes( keyword ) );
+		// Themes often give a range field the class slider, which does not make it one
+		const isRangeField = node.matches( 'input[type="range" i]' );
+		const matchesClass = sliderClassKeywords.some( ( keyword ) => classTokens.includes( keyword ) && ! ( isRangeField && keyword === 'slider' ) );
 
 		const hasDataAttr = node.hasAttribute( 'data-jssor-slider' ) || node.hasAttribute( 'data-layerslider-uid' );
 
