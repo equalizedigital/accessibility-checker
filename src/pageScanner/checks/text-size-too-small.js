@@ -20,7 +20,7 @@ export default {
 		// Check if the node has any direct text nodes as children. For a node with no
 		// children, or with TEXT_NODE children, evaluate the nodes font size. This
 		// handles both leaf nodes and container elements with mixed content.
-		const hasTextChild = Array.from( node.childNodes ).some( ( child ) => child.nodeType === Node.TEXT_NODE );
+		const hasTextChild = Array.from( node.childNodes ).some( ( child ) => child.nodeType === Node.TEXT_NODE && child.data.trim() ); // not the spaces between elements
 		if ( ! node.childNodes.length || hasTextChild ) {
 			// Screen-reader-only elements are visually hidden intentionally — font size
 			// is irrelevant for text that sighted users never see.
