@@ -33,8 +33,9 @@ export default {
 			return true;
 		}
 
-		// An icon in a button or link that has a name without it
-		if ( parentNode.matches( 'button, a, [role="button"], [role="link"]' ) && hasName( parentNode ) ) {
+		// An icon in a button or link that has a name without it, however deep it is in there
+		const control = parentNode.closest( 'button, a, [role="button"], [role="link"]' );
+		if ( control && hasName( control ) ) {
 			return true;
 		}
 
