@@ -87,3 +87,27 @@ describe( 'Slider Detection Rule', () => {
 		}
 	} );
 } );
+
+describe( 'slider_present: still reported', () => {
+	test.each( [
+		{ name: 'swiper container', html: '<div class="swiper-container"><div>One</div></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'slider_present' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'slider_present: royalSlider never being found', () => {
+	test.each( [
+		{ name: 'royalSlider', html: '<div class="royalSlider"><div>One</div></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'slider_present' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
