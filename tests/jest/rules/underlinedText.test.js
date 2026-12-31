@@ -296,3 +296,16 @@ describe( 'underlined_text: an abbreviation with a title', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'underlined_text: an underlined element without text', () => {
+	test.each( [
+		{ name: 'empty underlined span', html: '<p>We are open today.<span style="text-decoration: underline"></span></p>' },
+		{ name: 'empty u element', html: '<p>We are open today.<u></u></p>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document, { runOnly: [ 'underlined_text' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
