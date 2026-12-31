@@ -203,3 +203,29 @@ describe( 'video_present rule', () => {
 		} );
 	} );
 } );
+
+describe( 'video_present: still reported', () => {
+	test.each( [
+		{ name: 'video element', html: '<video controls src="/a.mp4"></video>' },
+		{ name: 'youtube embed', html: '<iframe title="Talk" src="https://www.youtube.com/embed/x"></iframe>' },
+		{ name: 'player of another website', html: '<iframe title="Talk" src="/media.html?src=https%3A%2F%2Fwww.youtube.com%2Fembed%2Fx&amp;type=text"></iframe>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'video_present' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'video_present: a frame with youtube only in its query', () => {
+	test.each( [
+		{ name: 'follow buttons', html: '<iframe title="Follow us" src="/widget.html?show=facebook,youtube"></iframe>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'video_present' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
