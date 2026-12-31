@@ -43,7 +43,7 @@ export default {
 		while ( control && ! isControl( control ) ) {
 			control = control.parentElement;
 		}
-		if ( control && hasName( control ) ) {
+		if ( control && hasName( control ) && ! [ node, ...node.querySelectorAll( '*' ) ].some( ( element ) => window.axe.commons.dom.isInTabOrder( element ) ) ) {
 			return true;
 		}
 
