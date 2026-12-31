@@ -189,3 +189,16 @@ describe( 'link_blank: a warning with a line break in it', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'link_blank: a warning that comes from an svg or a second id', () => {
+	test.each( [
+		{ name: 'second id', html: '<a id="l1" href="/x" target="_blank" aria-labelledby="l1 l2">Annual report</a><span id="l2" hidden>opens in a new tab</span>' },
+		{ name: 'named svg', html: '<a href="/x" target="_blank">Annual report <svg role="img" aria-label="opens in a new tab"></svg></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
