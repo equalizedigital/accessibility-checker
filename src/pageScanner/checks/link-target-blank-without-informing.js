@@ -56,6 +56,12 @@ export default {
 			return false;
 		}
 
+		// The warning can also be in the description, as in WCAG technique G201.
+		const describedBy = ( node.getAttribute( 'aria-describedby' ) || '' ).split( /\s+/ );
+		if ( describedBy.some( ( id ) => checkTextHasInfoCallout( document.getElementById( id )?.textContent ) ) ) {
+			return false;
+		}
+
 		// Nothing so far has indicated that this is a new window/tab opener so this is a fail.
 		return true;
 	},
