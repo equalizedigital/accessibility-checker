@@ -173,3 +173,16 @@ describe( 'img_alt_invalid: words that only start like a listed word', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'img_alt_invalid: words that only end like a listed word', () => {
+	test.each( [
+		{ name: 'infographic', html: '<img src="/a.png" alt="How we recycle glass, an infographic">' },
+		{ name: 'demographic', html: '<img src="/a.png" alt="Visitors by demographic">' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_invalid' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
