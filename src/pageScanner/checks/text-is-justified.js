@@ -5,24 +5,29 @@
  * @return {boolean} True if the node is justified, false otherwise.
  */
 
-import textJustified from '../rules/text-justified';
+import textJustified, { TEXT_JUSTIFIED_CHECK_THRESHOLD } from '../rules/text-justified';
 
 export default {
 	id: 'text_is_justified',
 	evaluate: ( node ) => {
-		// Alignment is inherited, so leave a long text to the innermost element the rule looks at.
-		if ( Array.from( node.querySelectorAll( textJustified.selector ) ).some( textJustified.matches ) ) {
-			return false;
-		}
-
 		const isJustified = ( element ) => window.getComputedStyle( element ).textAlign.toLowerCase() === 'justify';
 		if ( ! isJustified( node ) ) {
 			return false;
 		}
 
+		// Alignment is inherited, so a long text is left to the innermost element the rule looks at.
+		const reportedByItself = ( element ) => element !== node &&
+			( ( element.matches( textJustified.selector ) && textJustified.matches( element ) ) || reportedByItself( element.parentElement ) );
+
 		// A wrapper can be justified while the elements holding its text are not.
+		let ownText = '';
+		let justifiedText = false;
 		const walker = document.createTreeWalker( node, NodeFilter.SHOW_TEXT );
 		while ( walker.nextNode() ) {
+			if ( reportedByItself( walker.currentNode.parentElement ) ) {
+				continue;
+			}
+			ownText += walker.currentNode.data;
 			if ( ! walker.currentNode.data.trim() ) {
 				continue;
 			}
@@ -31,10 +36,8 @@ export default {
 			while ( element !== node && ! window.getComputedStyle( element ).textAlign ) {
 				element = element.parentElement;
 			}
-			if ( isJustified( element ) ) {
-				return true;
-			}
+			justifiedText ||= isJustified( element );
 		}
-		return false;
+		return justifiedText && ownText.trim().length >= TEXT_JUSTIFIED_CHECK_THRESHOLD;
 	},
 };
