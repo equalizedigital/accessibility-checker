@@ -95,13 +95,13 @@ test.describe( 'dismissals after page edits', () => {
  * Real blocks, whose generated ids and classes can depend on what else is on the page. Everything
  * flagged is dismissed, something is added above, and every dismissal should still be there.
  */
-const search = ( label ) => `<!-- wp:search {"label":"${ label }","showLabel":false,"buttonText":"Go","buttonUseIcon":true} /-->`;
+const search = ( label ) => `<!-- wp:search {"label":"${ label }","showLabel":false,"buttonText":"Go","buttonPosition":"button-only","buttonUseIcon":true} /-->`;
 const image = ( name, attrs = '' ) => `<!-- wp:image ${ attrs } --><figure class="wp-block-image"><img src="https://example.com/${ name }.png" alt=""/></figure><!-- /wp:image -->`;
 const lightbox = ( name ) => image( name, '{"lightbox":{"enabled":true}}' );
 const gallery = ( names ) => `<!-- wp:gallery {"linkTo":"none"} --><figure class="wp-block-gallery has-nested-images columns-default is-cropped">${ names.map( ( name ) => image( name ) ).join( '' ) }</figure><!-- /wp:gallery -->`;
 const columns = ( inner ) => `<!-- wp:columns --><div class="wp-block-columns"><!-- wp:column --><div class="wp-block-column">${ inner }</div><!-- /wp:column --></div><!-- /wp:columns -->`;
 const buttons = ( href ) => `<!-- wp:buttons --><div class="wp-block-buttons"><!-- wp:button --><div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="${ href }">click here</a></div><!-- /wp:button --></div><!-- /wp:buttons -->`;
-const details = ( inner ) => `<!-- wp:details --><details class="wp-block-details"><summary>More</summary>${ inner }</details><!-- /wp:details -->`;
+const details = ( inner ) => `<!-- wp:details --><details class="wp-block-details" open><summary>More</summary>${ inner }</details><!-- /wp:details -->`;
 
 const BLOCKS = [
 	{ name: 'search block, another search added above', before: search( 'Second' ), added: search( 'First' ) },

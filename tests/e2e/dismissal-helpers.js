@@ -61,7 +61,10 @@ async function scan( page, fixture, rule ) {
 	expect( status ).toBe( 200 );
 
 	const rows = await rest( page, `/edac-e2e/v1/issues/${ fixture.id }` );
-	return rule ? rows.filter( ( row ) => row.rule === rule ) : rows;
+	// Anything the theme renders outside the post content (header, footer, widgets) is not
+	// what these specs are about, so only keep issues inside the page's main region.
+	const inContent = rows.filter( ( row ) => /\bmain\b/.test( row.ancestry || '' ) );
+	return rule ? inContent.filter( ( row ) => row.rule === rule ) : inContent;
 }
 
 const dismiss = ( page, id ) => rest( page, `/accessibility-checker/v1/dismiss-issue/${ id }`, {
