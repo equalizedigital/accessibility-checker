@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { accessibleName } from '../helpers/accessible-name.js';
+import { accessibleName } from '../helpers/accessibleName.js';
 
 const ambiguousPhrases = [
 	__( 'click', 'accessibility-checker' ),
