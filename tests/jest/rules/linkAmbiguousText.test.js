@@ -351,3 +351,15 @@ describe( 'link_ambiguous_text: an image link with a descriptive second image', 
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'link_ambiguous_text: an image name that an outer image replaces', () => {
+	test.each( [
+		{ name: 'a vague label over a descriptive image', html: '<a href="/x">More <span role="img" aria-label="Read more"><img src="/a.png" alt="about roads"></span></a>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
