@@ -1,3 +1,5 @@
+import { hasName } from '../helpers/accessibleName.js';
+
 export default {
 	id: 'heading_is_empty',
 	evaluate( node ) {
@@ -68,6 +70,6 @@ export default {
 			}
 		}
 
-		return hasValidText || hasAriaLabel || hasImageWithAlt || hasSvgWithAccessibleText || hasAriaLabelledby;
+		return hasValidText || hasAriaLabel || hasImageWithAlt || hasSvgWithAccessibleText || hasAriaLabelledby || hasName( node );
 	},
 };
