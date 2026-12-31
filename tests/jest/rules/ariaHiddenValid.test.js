@@ -355,3 +355,15 @@ describe( 'aria_hidden_validation: an icon in a button named by its title', () =
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'aria_hidden_validation: an icon nested deeper in a button with text', () => {
+	test.each( [
+		{ name: 'nested icon beside text', html: '<button><span><svg aria-hidden="true"></svg></span> Close</button>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
