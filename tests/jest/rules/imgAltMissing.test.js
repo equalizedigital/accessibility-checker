@@ -215,3 +215,29 @@ describe( 'img_alt_missing: an image named by several ids', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'img_alt_missing: aria-labelledby text that is hidden', () => {
+	test.each( [
+		{ name: 'a list of ids whose only text is hidden', html: '<img src="/a.png" aria-labelledby="i1 i2"><span id="i1"><span hidden>Not a label</span></span><span id="i2"></span>' },
+		{ name: 'one id whose only text is aria-hidden', html: '<img src="/a.png" aria-labelledby="i1"><span id="i1"><span aria-hidden="true">Not a label</span></span>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_missing' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'img_alt_missing: names that aria-labelledby still gives', () => {
+	test.each( [
+		{ name: 'a list where only a later id has text', html: '<img src="/a.png" aria-labelledby="missing i2"><b id="i2">Town hall at night</b>' },
+		{ name: 'a hidden element that is referred to itself', html: '<img src="/a.png" aria-labelledby="i1"><span id="i1" hidden>Town hall at night</span>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_missing' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
