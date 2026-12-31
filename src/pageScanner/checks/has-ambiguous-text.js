@@ -122,6 +122,10 @@ export default {
 			return checkAmbiguousPhrase( node.textContent ) && ! hasDescriptiveImage( node );
 		}
 
+		if ( hasDescriptiveImage( node ) ) {
+			return false;
+		}
+
 		const images = node.querySelectorAll( 'img' );
 		for ( const image of images ) {
 			const altText = image.getAttribute( 'alt' );
