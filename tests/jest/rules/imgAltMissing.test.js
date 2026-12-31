@@ -190,3 +190,16 @@ describe( 'img_alt_missing: an image named by aria-label', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'img_alt_missing: an image named by title', () => {
+	test.each( [
+		{ name: 'title', html: '<img src="/a.png" title="Town hall at night">' },
+		{ name: 'title on an image button', html: '<input type="image" src="/a.png" title="Search">' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_missing' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
