@@ -8,6 +8,9 @@
 import { hasName } from '../helpers/accessibleName.js';
 import { isScreenReaderOnly } from '../helpers/helpers';
 
+const isControl = ( element ) => element.matches( 'button, a' ) ||
+	[ 'button', 'link' ].includes( window.axe.commons.aria.getExplicitRole( element, { fallback: true } ) );
+
 export default {
 	id: 'aria_hidden_valid_usage',
 	evaluate: ( node ) => {
@@ -36,7 +39,10 @@ export default {
 		}
 
 		// An icon in a button or link that has a name without it, however deep it is in there
-		const control = parentNode.closest( 'button, a, [role="button"], [role="link"]' );
+		let control = parentNode;
+		while ( control && ! isControl( control ) ) {
+			control = control.parentElement;
+		}
 		if ( control && hasName( control ) ) {
 			return true;
 		}
