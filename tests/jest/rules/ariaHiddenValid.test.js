@@ -320,3 +320,26 @@ describe( 'Aria Hidden Validation', () => {
 	} );
 } );
 
+describe( 'aria_hidden_validation: still reported', () => {
+	test.each( [
+		{ name: 'hidden paragraph', html: '<div><p aria-hidden="true">The office is closed today.</p></div>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'aria_hidden_validation: role none not being accepted', () => {
+	test.each( [
+		{ name: 'role none', html: '<div><svg role="none" aria-hidden="true"></svg></div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
