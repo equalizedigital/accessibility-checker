@@ -187,3 +187,40 @@ describe( 'Image Alt Empty Validation', () => {
 		} );
 	} );
 } );
+
+describe( 'img_alt_empty: still reported', () => {
+	test.each( [
+		{ name: 'image on its own', html: '<img src="/a.png" alt="">' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_empty' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'img_alt_empty: still not reported', () => {
+	test.each( [
+		{ name: 'presentation image', html: '<img src="/a.png" alt="" role="presentation">' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_empty' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'img_alt_empty: a decorative image in a link named by short text or another element', () => {
+	test.each( [
+		{ name: 'short link text', html: '<a href="/"><img src="/a.png" alt=""> Home</a>' },
+		{ name: 'link labelled from outside', html: '<a href="/x" aria-labelledby="k3"><img src="/a.png" alt=""></a><b id="k3">Annual report</b>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'img_alt_empty' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
