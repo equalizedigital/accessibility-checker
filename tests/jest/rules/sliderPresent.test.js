@@ -123,3 +123,16 @@ describe( 'slider_present: a range field with the class slider', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'slider_present: a form field with another slider marker', () => {
+	test.each( [
+		{ name: 'range field with the class carousel', html: '<input type="range" class="carousel" aria-label="Volume">' },
+		{ name: 'range field with a slider data attribute', html: '<input type="range" data-jssor-slider="1" aria-label="Volume">' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'slider_present' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
