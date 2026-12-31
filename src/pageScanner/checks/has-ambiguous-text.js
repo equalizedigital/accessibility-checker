@@ -107,7 +107,7 @@ export default {
 			return checkAmbiguousPhrase( labelText );
 		}
 
-		if ( node.textContent && node.textContent !== '' ) {
+		if ( node.textContent && node.textContent.trim() !== '' ) {
 			// An image next to the text can say what it is about
 			return checkAmbiguousPhrase( node.textContent ) &&
 				( ! node.querySelector( 'img, svg, [role="img"]' ) || checkAmbiguousPhrase( accessibleName( node ) || node.textContent ) );
