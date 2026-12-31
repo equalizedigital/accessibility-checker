@@ -27,6 +27,7 @@
  * @covers ::edac_user_can_export_data
  * @covers ::edac_user_can_run_full_site_scan
  * @covers ::edac_user_can_use_frontend_highlighter
+ * @covers ::edac_post_allows_own_issue_dismissal
  */
 class OptionsPageUserCanHelpersTest extends WP_UnitTestCase {
 
@@ -219,5 +220,28 @@ class OptionsPageUserCanHelpersTest extends WP_UnitTestCase {
 		$user->add_cap( $capability );
 
 		return $user_id;
+	}
+
+	/**
+	 * The per-post dismissal check short-circuits for a non-positive post id.
+	 *
+	 * A filter that allows the dismissal on any post must not be able to reach a
+	 * missing post, while it still applies to a real one.
+	 *
+	 * @return void
+	 */
+	public function test_post_dismissal_check_is_false_without_a_post(): void {
+		wp_set_current_user( self::factory()->user->create() );
+		$post_id = self::factory()->post->create();
+		$filter  = static function () {
+			return true;
+		};
+		add_filter( 'edac_post_allows_own_issue_dismissal', $filter );
+
+		$this->assertFalse( edac_post_allows_own_issue_dismissal( 0 ), 'A zero post id must short-circuit before the filter runs.' );
+		$this->assertFalse( edac_post_allows_own_issue_dismissal( -1 ) );
+		$this->assertTrue( edac_post_allows_own_issue_dismissal( $post_id ), 'Precondition: the filter must still apply to a real post.' );
+
+		remove_filter( 'edac_post_allows_own_issue_dismissal', $filter );
 	}
 }

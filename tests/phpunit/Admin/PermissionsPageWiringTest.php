@@ -19,6 +19,7 @@ use EqualizeDigital\AccessibilityChecker\Admin\AdminPage\PermissionsPage;
  * @covers \EqualizeDigital\AccessibilityChecker\Admin\AdminPage\PermissionsPage::register_request_handlers
  * @covers \EqualizeDigital\AccessibilityChecker\Admin\AdminPage\PermissionsPage::enqueue_assets
  * @covers \EqualizeDigital\AccessibilityChecker\Admin\AdminPage\PermissionsPage::build_matrix_payload
+ * @covers \EqualizeDigital\AccessibilityChecker\Admin\AdminPage\PermissionsPage::add_permissions_tab_content
  */
 class PermissionsPageWiringTest extends WP_UnitTestCase {
 
@@ -333,5 +334,26 @@ class PermissionsPageWiringTest extends WP_UnitTestCase {
 			'another admin page' => [ 'administrator', 'edit.php', 'permissions' ],
 			'editor on the tab'  => [ 'editor', 'accessibility_checker_settings', 'permissions' ],
 		];
+	}
+
+	/**
+	 * The Permissions tab partial renders only when its own tab is active.
+	 *
+	 * @return void
+	 */
+	public function test_add_permissions_tab_content_renders_only_for_the_permissions_tab(): void {
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+		$this->assertTrue( current_user_can( 'manage_options' ), 'Precondition: the administrator must pass the capability gate.' );
+
+		ob_start();
+		$this->page->add_permissions_tab_content( 'general' );
+		$other_tab = (string) ob_get_clean();
+
+		ob_start();
+		$this->page->add_permissions_tab_content( PermissionsPage::PAGE_TAB_SLUG );
+		$permissions_tab = (string) ob_get_clean();
+
+		$this->assertSame( '', $other_tab, 'Another tab must not render the permissions partial.' );
+		$this->assertStringContainsString( 'edac-settings-permissions', $permissions_tab );
 	}
 }
