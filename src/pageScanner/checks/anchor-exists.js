@@ -19,6 +19,11 @@ export default {
 			return true;
 		}
 
+		// HTML defines #top as the top of the page
+		if ( /^top$/i.test( fragment ) ) {
+			return true;
+		}
+
 		// Use CSS.escape() to safely handle special characters in selectors
 		const idSelector = `#${ CSS.escape( fragment ) }`;
 
