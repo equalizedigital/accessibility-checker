@@ -166,3 +166,28 @@ describe( 'Empty Table Header Validation', () => {
 		} );
 	} );
 } );
+
+describe( 'empty_table_header: still reported', () => {
+	test.each( [
+		{ name: 'empty header cell', html: '<table><tr><th></th><th>Age</th></tr><tr><td>Ann</td><td>41</td></tr></table>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_table_header' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'empty_table_header: a header named by its checkbox or svg', () => {
+	test.each( [
+		{ name: 'labelled checkbox', html: '<table><tr><th><input type="checkbox" aria-label="Select all"></th><th>Age</th></tr></table>' },
+		{ name: 'named svg', html: '<table><tr><th><svg role="img" aria-label="Paid"></svg></th><th>Age</th></tr></table>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_table_header' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
