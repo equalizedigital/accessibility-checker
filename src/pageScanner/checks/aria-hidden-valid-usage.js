@@ -5,7 +5,7 @@
  * @return {boolean} True if the aria-hidden usage is valid, false otherwise.
  */
 
-import { hasName } from '../helpers/accessible-name.js';
+import { hasName } from '../helpers/accessibleName.js';
 import { isScreenReaderOnly } from '../helpers/helpers';
 
 export default {
