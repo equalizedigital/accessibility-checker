@@ -399,3 +399,16 @@ describe( 'empty_button: a button named by a label element', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'empty_button: submit and reset buttons without a value', () => {
+	test.each( [
+		{ name: 'submit without a value', html: '<form><input type="submit"></form>' },
+		{ name: 'reset without a value', html: '<form><input type="reset"></form>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_button' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
