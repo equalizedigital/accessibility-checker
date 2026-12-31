@@ -338,3 +338,16 @@ describe( 'link_ambiguous_text: an image that adds nothing to a vague link text'
 		expect( results.violations.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'link_ambiguous_text: an image link with a descriptive second image', () => {
+	test.each( [
+		{ name: 'two images with line breaks', html: '<a href="/roads">\n<img src="/a.png" alt="Read more">\n<img src="/b.png" alt="about roads">\n</a>' },
+		{ name: 'two images with no space', html: '<a href="/roads"><img src="/a.png" alt="Read more"><img src="/b.png" alt="about roads"></a>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_ambiguous_text' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
