@@ -82,8 +82,10 @@ const stripBehavioralPhrases = ( text ) => {
 
 // Whether a name says only how the link opens
 const isBehaviorOnly = ( name ) => {
-	const stripped = stripBehavioralPhrases( normalizePhrase( name ) );
-	return [ ...behavioralPhrases, ...getInjectedPhrases() ].map( normalizePhrase ).includes( stripped );
+	const text = normalizePhrase( name );
+	const phrases = [ ...behavioralPhrases, ...getInjectedPhrases() ].map( normalizePhrase );
+	// The whole name first, as a configured warning can contain a standard one
+	return phrases.includes( text ) || phrases.includes( stripBehavioralPhrases( text ) );
 };
 
 const checkAmbiguousPhrase = ( text ) => {
