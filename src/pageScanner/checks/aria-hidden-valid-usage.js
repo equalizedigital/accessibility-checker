@@ -20,6 +20,19 @@ export default {
 			return true;
 		}
 
+		const parentNode = node.parentElement;
+
+		// Check if parent is hidden with CSS
+		const parentStyle = parentNode && window.getComputedStyle( parentNode );
+		if ( parentStyle && ( parentStyle.display === 'none' || parentStyle.visibility === 'hidden' ) ) {
+			return true;
+		}
+
+		// Nothing that a keyboard can reach may be hidden from assistive technology, whatever else is around it
+		if ( [ node, ...node.querySelectorAll( '*' ) ].some( ( element ) => window.axe.commons.dom.isInTabOrder( element ) ) ) {
+			return false;
+		}
+
 		// The first role a browser knows counts, so not a none that only follows another
 		const role = window.axe.commons.aria.getExplicitRole( node, { fallback: true } );
 		// Browsers ignore none on an element that can take focus
@@ -27,15 +40,8 @@ export default {
 			return true;
 		}
 
-		const parentNode = node.parentElement;
 		if ( ! parentNode ) {
 			return false;
-		}
-
-		// Check if parent is hidden with CSS
-		const parentStyle = window.getComputedStyle( parentNode );
-		if ( parentStyle.display === 'none' || parentStyle.visibility === 'hidden' ) {
-			return true;
 		}
 
 		// An icon in a button or link that has a name without it, however deep it is in there
@@ -43,7 +49,7 @@ export default {
 		while ( control && ! isControl( control ) ) {
 			control = control.parentElement;
 		}
-		if ( control && hasName( control ) && ! [ node, ...node.querySelectorAll( '*' ) ].some( ( element ) => window.axe.commons.dom.isInTabOrder( element ) ) ) {
+		if ( control && hasName( control ) ) {
 			return true;
 		}
 
