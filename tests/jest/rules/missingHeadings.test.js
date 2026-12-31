@@ -92,3 +92,13 @@ describe( 'missing_headings: a heading role without a level', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'missing_headings: words split by inline markup', () => {
+	test( 'counts a word once when part of it is in its own element', async () => {
+		document.body.innerHTML = '<p>' + 'foo<span>bar</span> '.repeat( 200 ) + '</p>';
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_headings' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
