@@ -136,7 +136,9 @@ export default {
 		}
 
 		// Check for a <label>
-		if ( Array.from( node.labels || [] ).some( ( label ) => label.textContent.trim() ) ) {
+		// Read as a browser reads it for a name, so without hidden text inside it
+		const labelText = ( label ) => window.axe.commons.text.accessibleText( label, { inLabelledByContext: true } );
+		if ( Array.from( node.labels || [] ).some( ( label ) => labelText( label ).trim() ) ) {
 			return false;
 		}
 
