@@ -42,6 +42,7 @@ class EnqueueFrontendTest extends WP_UnitTestCase {
 		$this->added_filters = [];
 
 		delete_option( 'edac_post_types' );
+		unset( $_GET['edac_pageScanner'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Cleared so a failed test cannot leak the scanner flag into the next one.
 
 		global $wp_scripts, $wp_styles, $post;
 		unset( $wp_scripts, $wp_styles, $post, $GLOBALS['current_screen'] );
@@ -651,5 +652,50 @@ class EnqueueFrontendTest extends WP_UnitTestCase {
 			$expected ? [ Enqueue_Frontend::SCAN_ISOLATION_HEADER ] : [],
 			$this->get_scan_headers_sent_for( $query )
 		);
+	}
+
+	/**
+	 * The enqueue entry point runs both the highlighter and the screen-reader-only styles.
+	 *
+	 * @return void
+	 */
+	public function testEnqueueRunsTheHighlighterAndTheSrOnlyStyles(): void {
+		wp_set_current_user( $this->factory()->user->create( [ 'role' => 'administrator' ] ) );
+		$this->set_current_screen_context( 'front' );
+
+		global $post;
+		$post = $this->factory()->post->create_and_get( [ 'post_type' => 'post' ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Setting up the loop for the test.
+
+		Enqueue_Frontend::enqueue();
+
+		$this->assertTrue( wp_script_is( 'edac-frontend-highlighter-app', 'enqueued' ) );
+		$this->assertTrue( wp_style_is( 'edac-sr-only-format', 'enqueued' ) );
+	}
+
+	/**
+	 * The highlighter does not load inside an iframe that is running a page scan.
+	 *
+	 * @return void
+	 */
+	public function testHighlighterDoesNotLoadForAPageScannerRequest(): void {
+		wp_set_current_user( $this->factory()->user->create( [ 'role' => 'administrator' ] ) );
+		$this->set_current_screen_context( 'front' );
+
+		global $post;
+		$post = $this->factory()->post->create_and_get( [ 'post_type' => 'post' ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Setting up the loop for the test.
+
+		// Precondition: the same request without the scanner flag loads the highlighter.
+		Enqueue_Frontend::maybe_enqueue_frontend_highlighter();
+		$this->assertTrue( wp_script_is( 'edac-frontend-highlighter-app', 'enqueued' ) );
+
+		global $wp_scripts, $wp_styles;
+		$wp_scripts = new \WP_Scripts();
+		$wp_styles  = new \WP_Styles();
+
+		$_GET['edac_pageScanner'] = '1'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Simulating the scanner iframe request.
+		Enqueue_Frontend::maybe_enqueue_frontend_highlighter();
+		unset( $_GET['edac_pageScanner'] );
+
+		$this->assertFalse( wp_script_is( 'edac-frontend-highlighter-app', 'enqueued' ) );
 	}
 }
