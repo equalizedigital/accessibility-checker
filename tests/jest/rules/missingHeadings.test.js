@@ -80,3 +80,15 @@ describe( 'missing_headings: words of scripts and styles being counted', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'missing_headings: a heading role without a level', () => {
+	test.each( [
+		{ name: 'role heading without a level', html: '<div role="heading">Roads</div><p>' + 'word '.repeat( 500 ) + '</p>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'missing_headings' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
