@@ -1,3 +1,5 @@
+import { hasName } from '../helpers/accessible-name.js';
+
 export default {
 	id: 'button_is_empty',
 	evaluate( node ) {
@@ -143,7 +145,12 @@ export default {
 			return false;
 		}
 
-		// If none of the above checks pass, the button is empty
-		return true;
+		// axe names an empty value or image button by itself, but that says nothing
+		if ( node.tagName.toLowerCase() === 'input' && ( node.type === 'image' || node.hasAttribute( 'value' ) ) ) {
+			return true;
+		}
+
+		// Any other way to name it, such as an image by its role
+		return ! hasName( node );
 	},
 };
