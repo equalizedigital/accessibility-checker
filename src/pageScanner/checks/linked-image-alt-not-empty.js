@@ -8,6 +8,7 @@
  * - The anchor has aria-label or title attributes
  */
 
+import { hasName } from '../helpers/accessible-name.js';
 import { isInHiddenSubtree } from '../helpers/helpers.js';
 import { getVisibleImages, hasAccessibleText } from '../helpers/linkedImageUtils.js';
 
@@ -24,7 +25,8 @@ export default {
 			return true;
 		}
 
-		if ( hasAccessibleText( node ) ) {
+		// Also a short text, such as Home, aria-labelledby, or another image in the link
+		if ( hasAccessibleText( node ) || hasName( node ) ) {
 			return true;
 		}
 
