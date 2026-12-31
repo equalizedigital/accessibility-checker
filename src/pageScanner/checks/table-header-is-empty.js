@@ -1,3 +1,5 @@
+import { hasName } from '../helpers/accessibleName.js';
+
 export default {
 	id: 'table_header_is_empty',
 	evaluate( node ) {
@@ -57,7 +59,7 @@ export default {
 			}
 		}
 
-		// If we've reached here, the table header is empty
-		return true;
+		// Any other way to name it, such as a checkbox to select all rows
+		return ! hasName( node );
 	},
 };
