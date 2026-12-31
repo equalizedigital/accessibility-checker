@@ -13,7 +13,7 @@ const sliderClassKeywords = [
 	'metaslider',
 	'master-slider',
 	'rev_slider',
-	'royalSlider',
+	'royalslider',
 	'wonderpluginslider',
 	'meteor-slides',
 	'flexslider',
