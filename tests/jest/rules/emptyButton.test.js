@@ -373,3 +373,68 @@ describe( 'Empty Button Validation', () => {
 	} );
 } );
 
+describe( 'empty_button: still reported', () => {
+	test.each( [
+		{ name: 'empty button', html: '<button></button>' },
+		{ name: 'unnamed svg', html: '<button><svg><path d="M0 0h9v9z"/></svg></button>' },
+		{ name: 'empty value', html: '<input type="submit" value="">' },
+		{ name: 'input button without a value', html: '<input type="button">' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_button' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
+
+describe( 'empty_button: a button named by a label element', () => {
+	test.each( [
+		{ name: 'label for a button', html: '<label for="b">Close</label><button id="b"></button>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_button' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'empty_button: submit and reset buttons without a value', () => {
+	test.each( [
+		{ name: 'submit without a value', html: '<form><input type="submit"></form>' },
+		{ name: 'reset without a value', html: '<form><input type="reset"></form>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_button' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'empty_button: a button named by an element with role img or an svg named from outside', () => {
+	test.each( [
+		{ name: 'element with role img', html: '<button><span role="img" aria-label="Close"></span></button>' },
+		{ name: 'svg labelled from outside', html: '<span id="so">Close</span><button><svg role="img" aria-labelledby="so"></svg></button>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_button' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'empty_button: a label whose text is hidden', () => {
+	test.each( [
+		{ name: 'a label with only aria-hidden text', html: '<label for="b"><span aria-hidden="true">Close</span></label><button id="b"></button>' },
+		{ name: 'a label with only text that has the hidden attribute', html: '<label for="b"><span hidden>Close</span></label><button id="b"></button>' },
+	] )( 'reports $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_button' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );

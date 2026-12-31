@@ -1,3 +1,5 @@
+import { hasName } from '../helpers/accessibleName.js';
+
 export default {
 	id: 'button_is_empty',
 	evaluate( node ) {
@@ -133,7 +135,24 @@ export default {
 			}
 		}
 
-		// If none of the above checks pass, the button is empty
-		return true;
+		// Check for a <label>
+		// Read as a browser reads it for a name, so without hidden text inside it
+		const labelText = ( label ) => window.axe.commons.text.accessibleText( label, { inLabelledByContext: true } );
+		if ( Array.from( node.labels || [] ).some( ( label ) => labelText( label ).trim() ) ) {
+			return false;
+		}
+
+		// Browsers name a submit or reset button without a value by themselves
+		if ( node.matches( 'input[type="submit"]:not([value]), input[type="reset"]:not([value])' ) ) {
+			return false;
+		}
+
+		// axe names an empty value or image button by itself, but that says nothing
+		if ( node.tagName.toLowerCase() === 'input' && ( node.type === 'image' || node.hasAttribute( 'value' ) ) ) {
+			return true;
+		}
+
+		// Any other way to name it, such as an image by its role
+		return ! hasName( node );
 	},
 };
