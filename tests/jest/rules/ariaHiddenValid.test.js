@@ -392,3 +392,15 @@ describe( 'aria_hidden_validation: a focusable element with role none', () => {
 		expect( results.violations.length ).toBeGreaterThan( 0 );
 	} );
 } );
+
+describe( 'aria_hidden_validation: a nested icon in a control with a fallback role', () => {
+	test.each( [
+		{ name: 'role button link', html: '<div><div role="button link" aria-label="Close"><span><svg aria-hidden="true"></svg></span></div></div>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'aria_hidden_validation' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
