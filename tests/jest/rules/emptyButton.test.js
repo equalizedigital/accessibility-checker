@@ -412,3 +412,16 @@ describe( 'empty_button: submit and reset buttons without a value', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+describe( 'empty_button: a button named by an element with role img or an svg named from outside', () => {
+	test.each( [
+		{ name: 'element with role img', html: '<button><span role="img" aria-label="Close"></span></button>' },
+		{ name: 'svg labelled from outside', html: '<span id="so">Close</span><button><svg role="img" aria-labelledby="so"></svg></button>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'empty_button' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+} );
