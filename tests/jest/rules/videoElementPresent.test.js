@@ -112,6 +112,17 @@ describe( 'video_present rule', () => {
 			shouldPass: false,
 		},
 
+		{
+			name: 'detects a Vimeo channel video inside a player wrapper',
+			html: '<iframe src="https://cdn.embedly.com/widgets/media.html?url=https%3A%2F%2Fvimeo.com%2Fchannels%2Fstaffpicks%2F123456"></iframe>',
+			shouldPass: false,
+		},
+		{
+			name: 'detects a Vimeo group video inside a player wrapper',
+			html: '<iframe src="https://cdn.embedly.com/widgets/media.html?url=https%3A%2F%2Fvimeo.com%2Fgroups%2Fshortfilms%2Fvideos%2F123456"></iframe>',
+			shouldPass: false,
+		},
+
 		// Should not trigger violations
 		{
 			name: 'does not detect unrelated <div>',
