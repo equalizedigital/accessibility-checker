@@ -202,3 +202,25 @@ describe( 'link_blank: a warning that comes from an svg or a second id', () => {
 		expect( results.violations ).toHaveLength( 0 );
 	} );
 } );
+
+// WCAG technique G201 gives the warning this way, next to an icon that shows it
+describe( 'link_blank: a warning in the description', () => {
+	test.each( [
+		{ name: 'one id', html: '<a href="/x" target="_blank" aria-describedby="d">Annual report</a><span id="d" hidden>opens in a new window</span>' },
+		{ name: 'the second of two ids', html: '<a href="/x" target="_blank" aria-describedby="s d">Annual report</a><span id="s">2 MB</span><span id="d" hidden>Opens in a new tab</span>' },
+	] )( 'does not report $name', async ( { html } ) => {
+		document.body.innerHTML = html;
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations ).toHaveLength( 0 );
+	} );
+
+	test( 'reports a description that is not a warning', async () => {
+		document.body.innerHTML = '<a href="/x" target="_blank" aria-describedby="d">Annual report</a><span id="d">2 MB</span>';
+
+		const results = await axe.run( document.body, { runOnly: [ 'link_blank' ] } );
+
+		expect( results.violations.length ).toBeGreaterThan( 0 );
+	} );
+} );
