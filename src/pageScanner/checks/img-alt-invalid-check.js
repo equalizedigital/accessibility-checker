@@ -29,12 +29,13 @@ export default {
 		// Check if string begins with problematic phrases
 		const startsWithKeywords = [
 			'graphic of',
-			'bullet',
+			'bullet point',
 			'image of',
 			'an image',
 		];
 		for ( const keyword of startsWithKeywords ) {
-			if ( altTrimmed.startsWith( keyword ) ) {
+			// As a word, not the start of a longer one
+			if ( altTrimmed === keyword || altTrimmed.startsWith( `${ keyword } ` ) || altTrimmed.startsWith( `${ keyword }:` ) ) {
 				return false;
 			}
 		}
