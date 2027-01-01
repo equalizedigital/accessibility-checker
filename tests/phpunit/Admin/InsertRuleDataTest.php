@@ -248,4 +248,49 @@ class InsertRuleDataTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( '<strong>', $stored, 'An allowed tag should not be stored as live markup.' );
 		$this->assertStringNotContainsString( '<script', $stored, 'A disallowed tag should be stripped.' );
 	}
+
+	/**
+	 * Tests that extra data is stored as JSON, replaced on a rescan and cleared when a rescan has none.
+	 *
+	 * @covers \EDAC\Admin\Insert_Rule_Data::insert
+	 */
+	public function test_extra_data_is_stored_and_follows_the_latest_scan() {
+		global $wpdb;
+
+		$post      = $this->factory()->post->create_and_get();
+		$inserter  = new Insert_Rule_Data();
+		$selectors = [ 'selector' => [ 'p.low-contrast' ] ];
+		$args      = [ $post, 'color_contrast_failure', 'error', '<p class="low-contrast">Text</p>', null, null, $selectors ];
+
+		$row_id = $inserter->insert(
+			...array_merge(
+				$args,
+				[
+					[
+						'fgColor'       => '<b>#777777</b>',
+						'contrastRatio' => 4.47,
+					],
+				]
+			)
+		);
+		$this->assertIsInt( $row_id );
+
+		$stored = function () use ( $wpdb, $row_id ) {
+			return $wpdb->get_var( $wpdb->prepare( 'SELECT extra_data FROM %i WHERE id = %d', $this->table_name, $row_id ) ); // phpcs:ignore WordPress.DB -- caching not required for one time operation.
+		};
+
+		$this->assertSame(
+			[
+				'fgColor'       => '#777777',
+				'contrastRatio' => 4.47,
+			],
+			json_decode( $stored(), true )
+		);
+
+		$inserter->insert( ...array_merge( $args, [ [ 'contrastRatio' => 3.1 ] ] ) );
+		$this->assertSame( [ 'contrastRatio' => 3.1 ], json_decode( $stored(), true ) );
+
+		$inserter->insert( ...$args );
+		$this->assertNull( $stored() );
+	}
 }
