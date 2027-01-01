@@ -1,11 +1,22 @@
 name: E2E Tests
 
 on:
-  # Manual only: the suite starts a wp-env (Docker) site and drives real editors,
-  # which is too slow to run on every push or PR. Trigger from the Actions tab when
-  # you want to verify a branch.
+  # PRs run only the chunks that cover the changed files (tests/e2e/chunks.js);
+  # shared harness or bootstrap changes select all chunks. The suite starts a
+  # wp-env (Docker) site and drives real editors, so workflow_dispatch can also
+  # choose 'all', 'auto' or specific chunk names manually.
+  pull_request:
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
+      chunk:
+        description: "Chunks to run: all, auto (diff against base_ref), or comma-separated names: settings, scan-rules, scan-results, editor, highlighter, fixes, admin, roles, pro"
+        required: false
+        default: 'all'
+      base_ref:
+        description: 'Base ref used when chunk is auto (default origin/develop)'
+        required: false
+        default: 'origin/develop'
       e2e_slow:
         description: 'E2E_SLOW multiplier for the suite''s timeouts (raise if the runner is unusually slow)'
         required: false
@@ -19,7 +30,53 @@ permissions:
   contents: read
 
 jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      chunks: ${{ steps.select.outputs.chunks }}
+      specs: ${{ steps.select.outputs.specs }}
+      run: ${{ steps.select.outputs.run }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Check chunk map
+        run: node tests/e2e/chunks.js --check
+
+      - name: Select E2E chunks
+        id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          INPUT_CHUNK: ${{ inputs.chunk }}
+          INPUT_BASE_REF: ${{ inputs.base_ref }}
+        run: |
+          if [ "pull_request" = "$EVENT_NAME" ]; then
+            node tests/e2e/chunks.js --base "$PR_BASE_SHA" --head HEAD --github-output "$GITHUB_OUTPUT"
+          elif [ "auto" = "$INPUT_CHUNK" ]; then
+            BASE_REF="$INPUT_BASE_REF"
+            case "$BASE_REF" in
+              */*) ;;
+              *) BASE_REF="origin/$BASE_REF" ;;
+            esac
+            git fetch --no-tags origin "${BASE_REF#origin/}" || true
+            node tests/e2e/chunks.js --base "$BASE_REF" --head HEAD --github-output "$GITHUB_OUTPUT"
+          else
+            node tests/e2e/chunks.js --chunks "$INPUT_CHUNK" --github-output "$GITHUB_OUTPUT"
+          fi
+
   e2e:
+    needs: select
+    if: needs.select.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -58,8 +115,17 @@ jobs:
       # playwright.config.js and global-setup.js both pin channel: 'chrome' rather
       # than Playwright's own bundled Chromium — ubuntu-latest runners ship Google
       # Chrome preinstalled, so this skips an otherwise-unused ~100MB download.
-      - name: Run E2E suite
+      - name: Run E2E suite (all chunks)
+        if: needs.select.outputs.chunks == 'all'
         run: npm run test:e2e
+
+      - name: Run selected E2E chunks
+        if: needs.select.outputs.chunks != 'all'
+        env:
+          E2E_SPECS: ${{ needs.select.outputs.specs }}
+        run: |
+          read -r -a specs <<< "$E2E_SPECS"
+          npx playwright test --config tests/e2e/playwright.config.js "${specs[@]}"
 
       - name: Upload test artifacts
         if: failure()
