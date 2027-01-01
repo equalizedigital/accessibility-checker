@@ -57,6 +57,31 @@ The first start downloads Docker images and WordPress, so it takes several minut
 stays on one worker: the specs share one site and some change site options. Timeouts can be
 scaled with `E2E_SLOW`; Elementor's editor has its own `E2E_EDITOR_TIMEOUT` (default 240s).
 
+## Running chunks
+
+The suite is grouped into feature chunks so a PR only runs what its changed files touch:
+
+```bash
+# Show every chunk and its spec files
+node tests/e2e/chunks.js --list
+
+# Check which chunks a set of changed files selects
+node tests/e2e/chunks.js --changed-file admin/class-settings.php
+
+# Run one or more chunks locally
+npx playwright test --config tests/e2e/playwright.config.js \
+  tests/e2e/settings.spec.js tests/e2e/site-settings.spec.js \
+  tests/e2e/simplified-summary.spec.js tests/e2e/admin-settings-content.spec.js \
+  tests/e2e/admin-settings-sanitise.spec.js tests/e2e/admin-settings-scan.spec.js \
+  tests/e2e/admin-settings-system.spec.js tests/e2e/admin-posttype-purge.spec.js
+```
+
+Chunks: `settings`, `scan-rules`, `scan-results`, `editor`, `highlighter`, `fixes`, `admin`,
+`roles`, `pro`. The map and path triggers live in `tests/e2e/chunks.js`; every spec belongs
+to exactly one chunk, multi-surface source files can select more than one chunk, shared
+harness/bootstrap changes select all, and unknown paths default to all. A new spec needs an
+entry in `CHUNKS` (`node tests/e2e/chunks.js --check` fails if one is missing).
+
 ## What each spec covers
 
 `COVERAGE.md` is the index for the expanded suite: per-file counts, runtime tier,
@@ -115,6 +140,8 @@ covers that); Pro plugin interactions; responsive/zoom layouts; translated-local
 
 ## CI
 
-A manually-triggered workflow (`.github/workflows/e2e-tests.yml`, "E2E Tests" in the
-Actions tab → "Run workflow") runs this suite. It is not on the standard PR/push triggers —
-the suite is slow, so it stays opt-in rather than running on every push.
+`.github/workflows/e2e-tests.yml` ("E2E Tests") runs the chunks selected from a PR's changed
+files via `tests/e2e/chunks.js`, starting one wp-env site per run. Manual dispatch is still
+available: set `chunk` to `all`, `auto` (diff against `base_ref`), or a comma-separated list
+such as `settings,fixes`. PRs whose changes are ignored by the map (docs, translations only)
+skip the job.
